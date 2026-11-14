@@ -99,7 +99,7 @@ KXPLNT,Planet Fitness Inc.,PLNT,US,1637207,"Planet Fitness, Inc.",sec_name_match
 KXPLTR,Palantir Technologies Inc.,PLTR,US,1321655,Palantir Technologies Inc.,sec_name_match
 KXPM,Philip Morris International Inc,PM,US,1413329,Philip Morris International Inc.,sec_name_match
 KXPMA,Philip Morris International Inc,PM,US,1413329,Philip Morris International Inc.,sec_name_match
-KXPSKY,Paramount Skydance CORP,PSKY,,,,CHECK: ticker not in SEC list
+KXPSKY,Paramount Skydance CORP,PSKY,,,,UNRESOLVED: PSKY has only 16 patchy daily prices on Yahoo (Jul-Oct 2026) and SEC registers Skydance Corp as SKYD; excluded from the event study (decision 15 Nov 2026)
 KXRACE,Ferrari N.V.,RACE,US,1648416,Ferrari N.V.,sec_name_match
 KXRBLX,Roblox Corporation,RBLX,US,1315098,Roblox Corp,sec_name_match
 KXRDDT,Reddit Inc.,RDDT,US,1713445,"Reddit, Inc.",sec_name_match

@@ -13,7 +13,8 @@ Writes  data/interim/events.parquet, data/interim/kpi_history.parquet,
 Rules that matter (CLAUDE.md 2-5):
   * nothing is guessed: a settlement value that cannot be parsed or reconciled stays empty and is flagged;
   * release time = SEC EDGAR acceptance time of the matching filing (true UTC), flagged when doubtful;
-  * snapshots are taken strictly before min(release time, Kalshi market close).
+  * headline snapshot = 16:00 ET on the trading day before the release date; the precise snapshot
+    (last hourly candle before min(release time, Kalshi market close)) is for verified release times only.
 """
 import json
 import re
@@ -220,21 +221,23 @@ def release_session(release_ts):
     return "pre" if minutes < 570 else ("intraday" if minutes < 960 else "post")
 
 
-def snapshots(release_ts, close_ts):
-    """Snapshot times, all strictly before the information cut-off = min(release, Kalshi close):
-    snap_ts       end of the last hourly candle strictly before the cut-off
-    snap_safe_ts  last 16:00 ET strictly before the cut-off (guards against a filing that lags the release)
-    snap_7d_ts    snap_ts minus 7 days"""
+def snapshots(release_ts, close_ts, days=None):
+    """Snapshot times (decision of 15 Nov 2026).
+    snap_headline_ts  16:00 ET on the last trading day BEFORE the release date. It cannot contain
+                      post-release trades even if the SEC filing lags the press release by hours
+                      (Tesla Q1 2024: press release in the morning, 8-K accepted 16:47 ET).
+    snap_7d_ts        snap_headline_ts minus 7 days
+    snap_precise_ts   end of the last hourly candle strictly before min(release, Kalshi close).
+                      Robustness only, and only for events whose release time has been verified."""
     if pd.isna(release_ts):
-        return dict(info_cutoff_ts=pd.NaT, snap_ts=pd.NaT, snap_safe_ts=pd.NaT, snap_7d_ts=pd.NaT)
+        return dict(info_cutoff_ts=pd.NaT, snap_headline_ts=pd.NaT, snap_7d_ts=pd.NaT, snap_precise_ts=pd.NaT)
+    days = trading_days() if days is None else days
+    release_date = pd.Timestamp(release_ts.tz_convert(ET).date())
+    prev_day = days[days.searchsorted(release_date, side="left") - 1]   # last trading day < release date
+    headline = (prev_day + pd.Timedelta(hours=16)).tz_localize(ET).tz_convert("UTC")
     cut = min(release_ts, close_ts)
-    snap = (cut - pd.Timedelta(1, "ns")).floor("h")
-    et = (cut - pd.Timedelta(1, "ns")).tz_convert(ET)
-    safe = et.normalize() + pd.Timedelta(hours=16)
-    if safe > et:
-        safe = (et.normalize() - pd.Timedelta(days=1)) + pd.Timedelta(hours=16)
-    return dict(info_cutoff_ts=cut, snap_ts=snap, snap_safe_ts=safe.tz_convert("UTC"),
-                snap_7d_ts=snap - pd.Timedelta(days=7))
+    return dict(info_cutoff_ts=cut, snap_headline_ts=headline, snap_7d_ts=headline - pd.Timedelta(days=7),
+                snap_precise_ts=(cut - pd.Timedelta(1, "ns")).floor("h"))
 
 
 FORMS = ("8-K", "6-K", "10-Q", "10-K", "20-F", "40-F")
@@ -426,18 +429,19 @@ def add_release(ev, user_agent, overrides):
                 flags.append("intraday_acceptance_may_lag_release")
         standalone = bool(STANDALONE_HINT.search(r.kpi)) or (out["filing_form"] == "8-K" and "2.02" not in (out["filing_items"] or ""))
         out.update(release_type="standalone_or_check" if standalone else "with_earnings",
-                   release_session=release_session(ts), day0=day0(ts, days), **snapshots(ts, r.close_ts))
+                   release_session=release_session(ts), day0=day0(ts, days), **snapshots(ts, r.close_ts, days),
+                   release_verified=out["release_ts_source"] == "manual")
         out["rflags"] = flags
         rows.append(out)
     return pd.concat([ev.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
 
 
-def candle_checks(ev, m, raw=RAW / "kalshi" / "company"):
-    """Per event, from the hourly candles (one part file in memory at a time): last trade before the
-    snapshot, how many strikes traded before it, and whether the ladder already looked resolved at the
-    snapshot (every traded strike at <= 0.03 or >= 0.97), which would signal look-ahead."""
-    snap = m[["ticker", "event_ticker"]].merge(ev[["event_ticker", "snap_ts"]], on="event_ticker").dropna()
-    snap = snap.set_index("ticker").snap_ts
+def candle_checks(ev, m, snap_col, raw=RAW / "kalshi" / "company"):
+    """Per event, from the hourly candles up to the snapshot `snap_col` (one part file in memory at a
+    time): time of the last trade, number of strikes that traded, traded strike-hours, and whether every
+    traded strike was already at <= 0.03 or >= 0.97 (the ladder looked resolved: a look-ahead alarm)."""
+    snap = m[["ticker", "event_ticker"]].merge(ev[["event_ticker", snap_col]], on="event_ticker").dropna()
+    snap = snap.set_index("ticker")[snap_col]
     parts = []
     for p in sorted(raw.glob("candles_part*.parquet")):
         c = read_candles(p, columns=("price_last",))
@@ -448,15 +452,13 @@ def candle_checks(ev, m, raw=RAW / "kalshi" / "company"):
         del c
     t = pd.concat(parts).join(m.set_index("ticker").event_ticker)
     t["extreme"] = (t.last_price <= 0.03) | (t.last_price >= 0.97)
-    g = t.groupby("event_ticker").agg(last_trade_before_snap_ts=("last_trade_ts", "max"),
-                                      n_strikes_traded_before_snap=("last_price", "size"),
-                                      n_trade_hours_before_snap=("n_trade_hours", "sum"),
-                                      snap_all_extreme=("extreme", "all"))
-    ev = ev.merge(g, on="event_ticker", how="left")
-    ev["n_strikes_traded_before_snap"] = ev.n_strikes_traded_before_snap.fillna(0).astype(int)
-    ev["n_trade_hours_before_snap"] = ev.n_trade_hours_before_snap.fillna(0).astype(int)
-    ev["snap_all_extreme"] = ev.snap_all_extreme.fillna(False) & (ev.n_strikes_traded_before_snap >= 3)
-    return ev
+    g = t.groupby("event_ticker").agg(last_trade_ts=("last_trade_ts", "max"), n_strikes_traded=("last_price", "size"),
+                                      n_trade_hours=("n_trade_hours", "sum"), all_extreme=("extreme", "all"))
+    g = g.reindex(ev.event_ticker)
+    g["n_strikes_traded"] = g.n_strikes_traded.fillna(0).astype(int)
+    g["n_trade_hours"] = g.n_trade_hours.fillna(0).astype(int)
+    g["all_extreme"] = g.all_extreme.fillna(False).astype(bool) & (g.n_strikes_traded >= 3)
+    return g.reset_index(drop=True)
 
 
 def period_key(p):
@@ -533,7 +535,12 @@ def build_events(user_agent=None):
     op = REFERENCE / "release_overrides.csv"
     overrides = pd.read_csv(op).set_index("event_ticker") if op.exists() else pd.DataFrame(columns=["release_ts_et"])
     ev = add_release(ev, user_agent, overrides)
-    ev = candle_checks(ev, m)
+    head, prec = candle_checks(ev, m, "snap_headline_ts"), candle_checks(ev, m, "snap_precise_ts")
+    ev["last_trade_before_snap_ts"] = head.last_trade_ts          # the three trade counts refer to the headline snapshot
+    ev["n_strikes_traded_before_snap"], ev["n_trade_hours_before_snap"] = head.n_strikes_traded, head.n_trade_hours
+    ev["headline_looks_resolved"], ev["precise_looks_resolved"] = head.all_extreme, prec.all_extreme
+    # decision 15 Nov: an event whose ladder looked resolved at either snapshot is excluded from BOTH until checked
+    ev["snap_excluded"] = ev.headline_looks_resolved | ev.precise_looks_resolved
 
     # 4. KPI history and number of prior periods
     mp = REFERENCE / "kpi_history_manual.csv"
@@ -551,7 +558,9 @@ def build_events(user_agent=None):
     # 5. definition checks; collect flags
     ev["definition_flag"] = definitionkflags(ev)
     ev["flags"] = [";".join(a + b + (["snap_looks_resolved"] if s else []))
-                   for a, b, s in zip(ev.pop("kflags"), ev.pop("rflags"), ev.snap_all_extreme)]
+                   for a, b, s in zip(ev.pop("kflags"), ev.pop("rflags"), ev.snap_excluded)]
+    # usable in the event study: verified stock ticker and a day 0 (decision 15 Nov: Paramount Skydance is out)
+    ev["event_study_ok"] = ev.day0.notna() & (ev.series_ticker.map(fm.ticker_check) == "sec_name_match")
     ev["realized_filing"], ev["realized_source_url"], ev["verified_by"] = np.nan, "", ""
     ev["cik"] = ev.cik.astype("Int64")
     ev["day0"] = pd.to_datetime(ev.day0)

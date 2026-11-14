@@ -117,20 +117,27 @@ def test_day0(release_et, expected):
     assert pd.isna(ev.day0(pd.NaT))
 
 
-def test_snapshots_are_strictly_before_the_cutoff():
+def test_snapshots():
+    # headline = 16:00 ET on the trading day before the release DATE; precise = last hour before the cut-off
     rel, close = utc("2026-11-05 16:09"), utc("2026-11-05 16:31")
     s = ev.snapshots(rel, close)
-    assert s["snap_ts"] == utc("2026-11-05 16:00") and s["snap_safe_ts"] == utc("2026-11-05 16:00")
-    assert s["snap_7d_ts"] == s["snap_ts"] - pd.Timedelta(days=7) and s["info_cutoff_ts"] == rel   # exactly 168 hours
-    # release exactly on the hour: the candle ending at that instant is not used
+    assert s["snap_headline_ts"] == utc("2026-11-04 16:00") and s["snap_precise_ts"] == utc("2026-11-05 16:00")
+    assert s["snap_7d_ts"] == s["snap_headline_ts"] - pd.Timedelta(days=7) and s["info_cutoff_ts"] == rel
+    # Tesla Q1 2024: press release in the morning of 2 April, 8-K accepted 16:47 ET. The headline snapshot
+    # (1 April 16:00) is before the true release; the last 16:00 before the filing time (2 April) would not be.
+    s = ev.snapshots(utc("2024-04-02 16:47"), utc("2024-03-31 23:59"))
+    assert s["snap_headline_ts"] == utc("2024-04-01 16:00")
+    # Monday release: the trading day before is Friday; day after a holiday: skip the holiday; Saturday release
+    assert ev.snapshots(utc("2026-11-09 07:00"), utc("2026-11-09 09:00"))["snap_headline_ts"] == utc("2026-11-06 16:00")
+    assert ev.snapshots(utc("2026-11-27 07:00"), utc("2026-11-27 09:00"))["snap_headline_ts"] == utc("2026-11-25 16:00")
+    assert ev.snapshots(utc("2026-11-07 10:00"), utc("2026-11-07 12:00"))["snap_headline_ts"] == utc("2026-11-06 16:00")
+    # precise: a release exactly on the hour does not use the candle ending at that instant
     s = ev.snapshots(utc("2026-10-02 09:00"), utc("2026-10-02 09:43"))
-    assert s["snap_ts"] == utc("2026-10-02 08:00") and s["snap_safe_ts"] == utc("2026-10-01 16:00")
-    # market closed before the release: the cut-off is the market close
+    assert s["snap_precise_ts"] == utc("2026-10-02 08:00") and s["snap_headline_ts"] == utc("2026-10-01 16:00")
+    # market closed before the release: the precise cut-off is the market close
     s = ev.snapshots(utc("2024-04-02 09:00"), utc("2024-03-31 23:59"))
-    assert s["info_cutoff_ts"] == utc("2024-03-31 23:59") and s["snap_ts"] == utc("2024-03-31 23:00")
-    for k in ("snap_ts", "snap_safe_ts", "snap_7d_ts"):
-        assert s[k] < s["info_cutoff_ts"]
-    assert pd.isna(ev.snapshots(pd.NaT, close)["snap_ts"])
+    assert s["info_cutoff_ts"] == utc("2024-03-31 23:59") and s["snap_precise_ts"] == utc("2024-03-31 23:00")
+    assert pd.isna(ev.snapshots(pd.NaT, close)["snap_headline_ts"])
 
 
 def test_release_session():

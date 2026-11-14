@@ -24,6 +24,10 @@ in the "Cut list" (section 8) is deliberately not built unless the headline path
 | D7 | The `density.py` → image-builder interface is fixed by Tue 17 Nov. | Section 3a (already written down) |
 | D8 | EDGAR contact string is read from `SEC_USER_AGENT` in a git-ignored `.env`. | `.env`, `events.py::release_timestamps` |
 | D9 | **Density (M3).** Headline = DKW last trade with carry-forward. Robustness = bid/ask midpoint when the spread is ≤ 10c, else last trade. Staleness (hours since the last trade, per strike) is reported at every snapshot. | `density.py::carry_forward`, `survival.parquet`, `density.parquet` |
+| D11 | **Snapshots (15 Nov).** Headline = 16:00 ET close on the trading day **before the release date** (`snap_headline_ts`; `snap_7d_ts` is 7 days earlier). The precise snapshot (`snap_precise_ts`, last hourly candle before the release time) is robustness only, and only for events with `release_verified = True`. Events flagged `snap_excluded` (ladder already looked resolved at either snapshot; 15 today) are out of both until a human has checked them. | `events.py::snapshots`, `candle_checks`; M3 reads these columns |
+| D12 | **Paramount Skydance (15 Nov).** Ticker could not be confirmed from price data, so the event stays in density / calibration and is dropped from the event study (`event_study_ok = False`). | `firm_map.csv`, `events.py` |
+| D13 | **Headcount KPIs (15 Nov).** `good_news_sign` stays empty for the 13 headcount / employee events. They enter only unsigned tests (calibration, PIT, absolute CAR on implied dispersion), never signed-surprise regressions or the trading rule. | `eventstudy.py::surprises` must drop rows with an empty sign |
+| D14 | **Stock prices (15 Nov).** yfinance is the primary source; a fallback with retries/backoff is to be added before M6 and the source recorded per ticker. Stooq, the intended fallback, now answers scripts with a JavaScript browser check, so the fallback source is an open choice (see decisions.md). | price download (M1b), `io.load_prices` |
 | D10 | **Benchmarks (M4).** Calibration, PIT and event-study tests use **all** KPI events. The benchmark comparison is a **secondary table** restricted to firms with ≥ 4 prior quarters; prior values come from Kalshi settlements plus manual entries made during the 50-event verification. | `benchmarks.py`, `evaluation.py`, `eventstudy.py` |
 
 ---
@@ -174,9 +178,11 @@ Timestamps are `timestamp[ns, UTC]`; ET is derived only for day-0 logic. Strings
 
 > **As built (M2, 15 Nov):** the table below was the plan. The file now also has `strike_tickers`, `strike_mult`
 > (strikes x `strike_mult` are in contract units), `expiration_value_raw`, `realized_scale_k`, `filing_form`,
-> `filing_items`, `filing_pick`, `hours_release_to_close`, `info_cutoff_ts`, `snap_ts`, `snap_safe_ts`, `snap_7d_ts`
-> (replacing `snap_t1/t3/t7`), the candle checks (`last_trade_before_snap_ts`, `n_strikes_traded_before_snap`,
-> `n_trade_hours_before_snap`, `snap_all_extreme`), `n_prior_periods`, `flags` and `listing`. `period_end`,
+> `filing_items`, `filing_pick`, `hours_release_to_close`, `info_cutoff_ts`, `snap_headline_ts`, `snap_7d_ts`,
+> `snap_precise_ts` (replacing `snap_t1/t3/t7`, see D11), `release_verified`, the candle checks at the headline
+> snapshot (`last_trade_before_snap_ts`, `n_strikes_traded_before_snap`, `n_trade_hours_before_snap`),
+> `headline_looks_resolved`, `precise_looks_resolved`, `snap_excluded`, `event_study_ok`, `n_prior_periods`,
+> `flags` and `listing`. `period_end`,
 > `realized`, `realized_consistent` and `passes_liquidity` are not built yet. `firm_map.csv` lives in
 > `data/reference/` (tracked in git), not `data/interim/`. Details: `decisions.md`, M2.
 
@@ -384,7 +390,7 @@ unverified, so it enters only as a robustness column if at least ~70% of events 
 
 ### Ambiguities, with the reading I will adopt unless told otherwise
 
-**6.1 Snapshot definition.** KICKOFF says "close−1d", the methodology says "last daily close strictly before
+**6.1 Snapshot definition (settled by D11).** KICKOFF says "close−1d", the methodology says "last daily close strictly before
 the release". Adopted: T−1 = 16:00 ET on the last trading day strictly before `day0`; T−3 and T−7 are 2 and
 6 trading days earlier. If a market closed earlier than that, use its last trade and record it. If a market
 is still open after `release_ts`, nothing after the cut-off is ever read.
