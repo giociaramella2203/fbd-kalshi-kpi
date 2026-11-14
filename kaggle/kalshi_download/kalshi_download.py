@@ -5,7 +5,14 @@ MODE = "company"  -> all company KPI / earnings ladder events: market metadata (
                      rules text) + candlesticks for every strike.
 MODE = "pretrain" -> non-company ladder events (economics, financials, climate, crypto) for the
                      CNN pre-training pool. Economics is taken in full; other categories are
-                     sampled. Split into shards so each Kaggle run stays under the time limit.
+                     sampled with an equal cap per series, at random within a series (fixed seed).
+                     Split into shards so each Kaggle run stays under the time limit.
+
+Do not edit MODE / SHARD by hand: `python push.py company` or `python push.py pretrain <shard>`
+writes them and pushes to one Kaggle kernel per run (fbd-kalshi-company, fbd-kalshi-pretrain-0..3).
+
+Candle interval: company markets are always hourly (so the last price before a release can be
+taken exactly). Pre-train markets: daily if open >= 30 days, hourly if >= 6 hours, else 1 minute.
 
 Outputs (in /kaggle/working, or ./out when run locally):
   series.csv               series considered
@@ -20,6 +27,7 @@ API has both legacy (cents, integer) and newer (*_dollars / *_fp string) fields.
 import hashlib
 import json
 import os
+import random
 import time
 from datetime import datetime, timezone
 
@@ -27,8 +35,10 @@ import pandas as pd
 import requests
 
 # ------------------------------------------------------------------ CONFIG (edit before pushing)
-MODE = "company"            # "company" or "pretrain"
-SHARD, N_SHARDS = 0, 1      # pretrain: e.g. N_SHARDS = 4 and run SHARD = 0,1,2,3 as separate runs
+MODE = "company"            # "company" or "pretrain"   (set by push.py)
+SHARD, N_SHARDS = 0, 1      # pretrain: 4 shards, one kernel each (set by push.py)
+SEED = 20598                # fixed seed for the pre-train sample
+KEEP_PER_SERIES = 100       # pretrain: at most this many (randomly chosen) events kept per sampled series
 PRETRAIN_SAMPLE_PER_CATEGORY = {  # max ladder events per category in pretrain mode (None = all)
     "economics": None,
     "financials": 3000,
@@ -43,7 +53,6 @@ LADDER_MIN_STRIKES = 3
 
 BASE = "https://api.elections.kalshi.com/trade-api/v2"
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else "./out"
-os.makedirs(OUT, exist_ok=True)
 T0 = time.time()
 S = requests.Session()
 S.headers.update({"Accept": "application/json", "User-Agent": "bocconi-fbd-research/0.2"})
@@ -118,6 +127,23 @@ def in_shard(event_ticker):
     return h % N_SHARDS == SHARD
 
 
+def shuffled(series_ticker, events):
+    """Events of one series in a random order that is the same in every run and every shard."""
+    events = sorted(events)
+    random.Random(f"{SEED}:{series_ticker}").shuffle(events)
+    return events
+
+
+def series_cap(n_per_series, cap):
+    """Largest equal per-series cap c such that sum(min(n, c)) <= cap (None = no cap)."""
+    if cap is None:
+        return None
+    c = 0
+    while c < max(n_per_series, default=0) and sum(min(n, c + 1) for n in n_per_series) <= cap:
+        c += 1
+    return c
+
+
 def settled_markets(series_ticker, max_pages=None):
     live = paginate("/markets", {"series_ticker": series_ticker, "status": "settled"}, "markets", max_pages)
     hist = paginate("/historical/markets", {"series_ticker": series_ticker}, "markets", max_pages)
@@ -139,13 +165,30 @@ def to_ts(x):
     return int(pd.Timestamp(x).timestamp())
 
 
-def candles(series_ticker, m):
-    """Candlesticks for one market; interval chosen from the market's lifetime."""
+def flat(d, pre=""):
+    """Flatten nested candle dicts: {"price": {"close": 5}} -> {"price_close": 5}."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(flat(v, f"{pre}{k}_"))
+        else:
+            out[f"{pre}{k}"] = v
+    return out
+
+
+def candle_interval(life_s, company):
+    """Minutes per candle. Company: always hourly. Pre-train: daily / hourly / 1-minute by lifetime."""
+    if company:
+        return 60
+    return 1440 if life_s >= 30 * 86400 else (60 if life_s >= 6 * 3600 else 1)
+
+
+def candles(series_ticker, m, company):
+    """Candlesticks for one market."""
     o, c = to_ts(m.get("open_time")), to_ts(m.get("close_time"))
     if not o or not c or c <= o:
         return []
-    life = c - o
-    interval = 1440 if life >= 3 * 86400 else (60 if life >= 6 * 3600 else 1)
+    interval = candle_interval(c - o, company)
     step = interval * 60 * 4000  # keep each request well under any per-call candle limit
     paths = [f"/series/{series_ticker}/markets/{m['ticker']}/candlesticks",
              f"/historical/markets/{m['ticker']}/candlesticks"]
@@ -160,7 +203,7 @@ def candles(series_ticker, m):
                 break
             ok = True
             for k in data.get("candlesticks") or []:
-                k = pd.json_normalize(k, sep="_").iloc[0].to_dict()
+                k = flat(k)
                 k.update(ticker=m["ticker"], period_interval=interval)
                 rows.append(k)
         if ok:
@@ -186,41 +229,52 @@ def main():
             b = pretrain_bucket(s)
             if b:
                 chosen.append(dict(s, _bucket=b))
+    os.makedirs(OUT, exist_ok=True)
     pd.DataFrame(chosen).to_csv(f"{OUT}/series_{MODE}_shard{SHARD}.csv", index=False)
     print(f"{MODE}: {len(chosen)} series selected out of {len(series)}")
 
-    # collect settled ladder markets per series
-    per_bucket_count, todo = {}, []
+    # 1) list settled ladder events per series (pretrain: keep a random subset per sampled series)
+    kept = []  # (series_ticker, bucket, [[markets of event 1], [markets of event 2], ...] in random order)
     for s in chosen:
         if out_of_time():
             break
         mk = settled_markets(s["ticker"], max_pages=None if MODE == "company" else 20)
-        if not mk:
+        by_event = {}
+        for m in mk:
+            by_event.setdefault(m.get("event_ticker"), []).append(m)
+        ladders = [e for e, ms in by_event.items() if e and len(ms) >= LADDER_MIN_STRIKES]
+        if not ladders:
             continue
-        ev = pd.Series([m.get("event_ticker") for m in mk]).value_counts()
-        ladders = set(ev[ev >= LADDER_MIN_STRIKES].index)
-        for e in sorted(ladders):
-            if MODE == "pretrain":
-                if not in_shard(e):
-                    continue
-                cap = PRETRAIN_SAMPLE_PER_CATEGORY.get(s["_bucket"])
-                n = per_bucket_count.get(s["_bucket"], 0)
-                if cap is not None and n >= cap // N_SHARDS:
-                    continue
-                per_bucket_count[s["_bucket"]] = n + 1
-            for m in mk:
-                if m.get("event_ticker") == e:
-                    todo.append((s["ticker"], s["_bucket"], m))
-    print(f"markets to download: {len(todo)}; events per bucket: {per_bucket_count}")
+        order = shuffled(s["ticker"], ladders)
+        if MODE == "pretrain" and PRETRAIN_SAMPLE_PER_CATEGORY.get(s["_bucket"]) is not None:
+            order = order[:KEEP_PER_SERIES]
+        kept.append((s["ticker"], s["_bucket"], [by_event[e] for e in order]))
 
-    mrows, crows, part, done = [], [], 0, 0
+    # 2) equal cap per series within each bucket, then keep this shard's events
+    per_bucket_count, todo = {}, []
+    for bucket in sorted({b for _, b, _ in kept}):
+        rows = [(st, evs) for st, b, evs in kept if b == bucket]
+        cap = PRETRAIN_SAMPLE_PER_CATEGORY.get(bucket) if MODE == "pretrain" else None
+        c = series_cap([len(evs) for _, evs in rows], cap)
+        print(f"{bucket}: {len(rows)} series with ladders, per-series cap {c}")
+        for st, evs in rows:
+            for ms in (evs if c is None else evs[:c]):
+                if MODE == "pretrain" and not in_shard(ms[0]["event_ticker"]):
+                    continue
+                per_bucket_count[bucket] = per_bucket_count.get(bucket, 0) + 1
+                todo.extend((st, bucket, m) for m in ms)
+    print(f"markets to download: {len(todo)}; events per bucket (this shard): {per_bucket_count}")
+
+    mrows, crows, part, done, no_candles = [], [], 0, 0, 0
     for st, bucket, m in todo:
         if out_of_time():
             break
         rec = {k: m.get(k) for k in MARKET_FIELDS}
         rec.update(series_ticker=st, bucket=bucket)
         mrows.append(rec)
-        crows.extend(candles(st, m))
+        got = candles(st, m, company=MODE == "company")
+        no_candles += not got
+        crows.extend(got)
         done += 1
         if done % FLUSH_EVERY == 0:
             pd.DataFrame(mrows).to_parquet(f"{OUT}/markets_part{part:03d}.parquet", index=False)
@@ -234,10 +288,11 @@ def main():
     left = [m.get("ticker") for _, _, m in todo[done:]]
     json.dump({"mode": MODE, "shard": SHARD, "n_shards": N_SHARDS,
                "finished_utc": datetime.now(timezone.utc).isoformat(),
-               "markets_done": done, "markets_left": len(left), "left_tickers": left,
+               "seed": SEED, "markets_done": done, "markets_left": len(left), "left_tickers": left,
+               "markets_without_candles": no_candles,
                "hours": round((time.time() - T0) / 3600, 2), "events_per_bucket": per_bucket_count},
               open(f"{OUT}/progress.json", "w"), indent=2)
-    print(f"done: {done} markets, {len(left)} left, {(time.time() - T0) / 3600:.2f} h")
+    print(f"done: {done} markets ({no_candles} without candles), {len(left)} left, {(time.time() - T0) / 3600:.2f} h")
 
 
 if __name__ == "__main__":
