@@ -133,3 +133,9 @@ Decisions by Giovanni, recorded as D11–D14 in plan.md section 0. Code and tabl
 - Tests: 61 pass.
 - Open issues: (1) fill `TIINGO_API_KEY`, then re-run `python tools/download_prices.py` for the cross-check and ROKU; (2) the 54-event human check; (3) release-time overrides for the 12 events where the volume hint disagrees with the computed day 0; (4) pre-training shards: status not checked since 14 Nov.
 - Sanity check for the human: `reports/tables/price_sources.csv` should show 136 rows, all `yahoo`, and SPY with 971 rows.
+
+## 14 Nov 2026 — Tiingo run (D16)
+- `TIINGO_API_KEY` now in `.env`; `tools/download_prices.py` re-run. The fallback now triggers when Yahoo returns fewer than 100 rows (ROKU came back with 2, which the old "empty only" rule missed); Tiingo replaces Yahoo only if it has more rows.
+- **ROKU filled from Tiingo:** 966 rows, 3 Jan 2023 – 6 Nov 2026. PSKY stays on Yahoo (15 rows; Tiingo did not return more), still out of the event study (D12). Prices: 123,106 rows, 135 Yahoo + 1 Tiingo.
+- **Adjusted-close cross-check (20 tickers, `reports/tables/price_crosscheck.csv`):** return correlation ≥ 0.999999 everywhere, no day with a return difference above 10 bp, largest close difference 0.053% (AAL). **No ticker exceeds the 0.5% threshold**, so Yahoo is accepted as primary.
+- Pre-training shards 0–3: all four still `RUNNING` at the check on 14 Nov; nothing pulled yet. The Kaggle dataset (`giociara22/fbd-kalshi-data`) is **not created yet**: it should be built from finished shards only.

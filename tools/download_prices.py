@@ -5,7 +5,7 @@ Daily stock prices for every firm in data/reference/firm_map.csv plus SPY, and t
 
 Primary source: Yahoo via yfinance (retries with backoff). Second source: Tiingo (needs TIINGO_API_KEY in
 .env; free tier = 50 requests/hour, 1,000/day, 500 symbols/month), used
-  (a) as a fallback for tickers Yahoo does not return, and
+  (a) as a fallback for tickers Yahoo does not return or returns with < 100 rows, and
   (b) to cross-check adjusted closes on 20 tickers.
 Without a key both Tiingo steps are skipped and the log says so.
 
@@ -109,8 +109,10 @@ def main():
     frames, tiingo_calls = {}, 0
     for i, t in enumerate(tickers, 1):
         d = yahoo(t)
-        if not len(d) and key and tiingo_calls < TIINGO_MAX_REQUESTS:
-            d, tiingo_calls = tiingo(t, key), tiingo_calls + 1
+        if len(d) < 100 and key and tiingo_calls < TIINGO_MAX_REQUESTS:  # Yahoo empty or truncated (ROKU, PSKY)
+            td, tiingo_calls = tiingo(t, key), tiingo_calls + 1
+            if len(td) > len(d):
+                d = td
         frames[t] = d
         if i % 25 == 0:
             print(f"  {i}/{len(tickers)}", flush=True)
