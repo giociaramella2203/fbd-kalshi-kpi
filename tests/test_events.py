@@ -203,6 +203,43 @@ def test_kpi_history_counts_only_earlier_periods_and_manual_wins():
     assert h.conflict.tolist() == [False, False, True]        # manual and Kalshi disagree for 2025Q3: visible
 
 
+def test_likely_day0_by_volume_is_only_a_hint_for_flagged_events():
+    days = ev.trading_days("2024-01-01", "2024-12-31")
+    d = days[(days >= "2024-02-15") & (days <= "2024-04-05")]
+    vol = pd.Series(100.0, index=d)
+    vol[pd.Timestamp("2024-04-02")] = 150.0      # filing day
+    vol[pd.Timestamp("2024-04-01")] = 400.0      # the day before: the real reaction
+    prices = pd.DataFrame(dict(date=d, ticker="TSLA", volume=vol.values))
+    e = pd.DataFrame(dict(stock_ticker="TSLA", release_ts=[utc("2024-04-02 16:47")] * 2,
+                          day0=pd.Timestamp("2024-04-03"), flags=["filing_after_market_close", ""]))
+    h = ev.likely_day0_by_volume(e, prices, days)
+    assert h.likely_day0_by_volume[0] == pd.Timestamp("2024-04-01")
+    assert (h.abvol_filing_day[0], h.abvol_prev_day[0], h.abvol_day0[0]) == (1.5, 4.0, 1.0)
+    assert pd.isna(h.likely_day0_by_volume[1])                       # not flagged: no hint
+    assert pd.isna(ev.likely_day0_by_volume(e.assign(stock_ticker="NOPE"), prices, days).likely_day0_by_volume[0])
+
+
+def test_verification_file_keeps_what_humans_typed(tmp_path):
+    e = pd.DataFrame(dict(
+        event_ticker=["a", "b", "c"], firm="F", stock_ticker="T", kpi="k", unit="count", fiscal_period="2026Q1",
+        volume_contracts=[30.0, 20.0, 10.0], strikes=[[1.0, 2.0]] * 3, expiration_value_raw="1", realized_kalshi=1.0,
+        realized_lo=1.0, realized_hi=2.0, release_ts=utc("2026-05-06 06:56"), release_ts_source="edgar_8-k",
+        filing_form="8-K", filing_items="2.02", day0=pd.Timestamp("2026-05-06"), likely_day0_by_volume=pd.NaT,
+        abvol_prev_day=np.nan, abvol_filing_day=np.nan, abvol_day0=np.nan,
+        release_type="with_earnings", flags="", definition_flag=None, rules_text="r",
+        headline_looks_resolved=[False, False, True]))
+    path = tmp_path / "v.csv"
+    out = ev.write_verification_file(e, path, n=2)
+    assert out.event_ticker.tolist() == ["a", "b", "c"]               # top 2 by volume + the resolved one
+    assert out.notes.tolist() == ["", "", "find the actual KPI press release"]
+    typed = pd.read_csv(path, dtype=str, keep_default_na=False)
+    typed.loc[0, ["verified_value", "notes"]] = ["358023", "checked by GC"]
+    typed.to_csv(path, index=False)
+    again = ev.write_verification_file(e, path, n=2)
+    assert again.verified_value[0] == "358023" and again.notes[0] == "checked by GC"
+    assert again.notes[2] == "find the actual KPI press release"
+
+
 # ------------------------------------------------------------------ io helpers
 def test_env_reads_dotenv(tmp_path):
     p = tmp_path / ".env"

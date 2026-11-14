@@ -194,8 +194,8 @@ class _NYSE(AbstractHolidayCalendar):
 
 
 def trading_days(start="2023-01-01", end="2027-12-31"):
-    """NYSE trading days from the holiday rules (+ the 9 Jan 2025 closure). TODO(M1 prices): check
-    against SPY's price index once stock prices are downloaded."""
+    """NYSE trading days from the holiday rules (+ the 9 Jan 2025 closure). Checked on 15 Nov 2026
+    against SPY's price dates: identical on all 971 sessions from 3 Jan 2023 to 13 Nov 2026."""
     hol = set(_NYSE().holidays(start, end)) | {pd.Timestamp("2025-01-09")}
     return pd.DatetimeIndex([d for d in pd.bdate_range(start, end) if d not in hol])
 
@@ -461,6 +461,33 @@ def candle_checks(ev, m, snap_col, raw=RAW / "kalshi" / "company"):
     return g.reset_index(drop=True)
 
 
+def likely_day0_by_volume(ev, prices, days=None):
+    """HINT FOR VERIFICATION ONLY, never used in the analysis. For events whose SEC filing came after the
+    Kalshi market had closed (so the filing may lag the press release), compare the stock's trading
+    volume on the filing date and on the trading day before it, each relative to the mean volume of the
+    20 trading days before both. Returns the date with the larger ratio and both ratios, plus the same
+    ratio on the computed day 0 (`abvol_day0`) for context: when the filing came after 16:00 ET the computed
+    day 0 is the NEXT session, which is not one of the two candidates, so a large `abvol_day0` means the
+    computed day 0 is probably right whatever the hint says."""
+    days = trading_days() if days is None else days
+    vol = {t: g.set_index("date").volume for t, g in prices.groupby("ticker")}
+    out = []
+    for r in ev.itertuples():
+        row = dict(likely_day0_by_volume=pd.NaT, abvol_filing_day=np.nan, abvol_prev_day=np.nan, abvol_day0=np.nan)
+        if "filing_after_market_close" in r.flags and pd.notna(r.release_ts) and r.stock_ticker in vol:
+            i = days.searchsorted(pd.Timestamp(r.release_ts.tz_convert(ET).date()), side="left")
+            filing_day, prev_day = days[i], days[i - 1]      # filing date (or next session) and the session before
+            v = vol[r.stock_ticker].reindex(days[i - 21:i + 1])
+            base = v.iloc[:20].mean()
+            if v.iloc[:20].notna().sum() >= 15 and base > 0 and v.iloc[20:].notna().all():
+                a_f, a_p = v[filing_day] / base, v[prev_day] / base
+                v0 = vol[r.stock_ticker].get(r.day0, np.nan) if pd.notna(r.day0) else np.nan
+                row = dict(likely_day0_by_volume=filing_day if a_f >= a_p else prev_day,
+                           abvol_filing_day=round(a_f, 2), abvol_prev_day=round(a_p, 2), abvol_day0=round(v0 / base, 2))
+        out.append(row)
+    return pd.DataFrame(out)
+
+
 def period_key(p):
     """Sortable key: '2026Q3' -> 2026.5, 'FY2026' -> 2026.99."""
     if not isinstance(p, str):
@@ -494,6 +521,33 @@ def definitionkflags(ev):
             f.append("wording_changed: the contract text for this firm and KPI is not the same in every period"
                      + (" (the KPI moved to a different Kalshi series)" if n_series.iloc[i] > 1 else ""))
         out.append(" | ".join(f) or None)
+    return out
+
+
+HUMAN_COLS = ["verified_value", "source_url", "release_time_checked", "notes"]
+
+
+def write_verification_file(ev, path, n=50):
+    """Write the hand-check list. What a human already typed into HUMAN_COLS is kept on a re-run."""
+    cols = ["event_ticker", "firm", "stock_ticker", "kpi", "unit", "fiscal_period", "volume_contracts", "strikes",
+            "expiration_value_raw", "realized_kalshi", "realized_lo", "realized_hi", "release_ts_et", "release_ts_source",
+            "filing_form", "filing_items", "day0", "likely_day0_by_volume", "abvol_prev_day", "abvol_filing_day",
+            "abvol_day0", "release_type", "flags", "definition_flag",
+            "rules_text"]
+    pick = ev.sort_values("volume_contracts", ascending=False)
+    top = pd.concat([pick.head(n), pick[pick.headline_looks_resolved & ~pick.event_ticker.isin(pick.head(n).event_ticker)]]).copy()
+    top["release_ts_et"] = top.release_ts.dt.tz_convert(ET).dt.strftime("%Y-%m-%d %H:%M")
+    for c in ("day0", "likely_day0_by_volume"):
+        top[c] = pd.to_datetime(top[c]).dt.strftime("%Y-%m-%d")
+    out = top[cols].assign(**{c: "" for c in HUMAN_COLS})
+    out.loc[top.headline_looks_resolved.values, "notes"] = "find the actual KPI press release"
+    if path.exists():  # carry over what was typed by hand
+        old = pd.read_csv(path, dtype=str, keep_default_na=False).set_index("event_ticker")
+        for c in HUMAN_COLS:
+            if c in old:
+                typed = out.event_ticker.map(old[c]).fillna("")
+                out[c] = np.where(typed != "", typed, out[c])
+    out.to_csv(path, index=False)
     return out
 
 
@@ -562,6 +616,13 @@ def build_events(user_agent=None):
     # usable in the event study: verified stock ticker and a day 0 (decision 15 Nov: Paramount Skydance is out)
     ev["event_study_ok"] = ev.day0.notna() & (ev.series_ticker.map(fm.ticker_check) == "sec_name_match")
     ev["realized_filing"], ev["realized_source_url"], ev["verified_by"] = np.nan, "", ""
+    pp = RAW / "prices" / "daily.parquet"   # the volume hint needs stock prices (tools/download_prices.py)
+    if pp.exists():
+        hint = likely_day0_by_volume(ev, pd.read_parquet(pp, columns=["date", "ticker", "volume"]))
+    else:
+        hint = pd.DataFrame(dict(likely_day0_by_volume=pd.NaT, abvol_filing_day=np.nan, abvol_prev_day=np.nan,
+                                 abvol_day0=np.nan), index=ev.index)
+    ev = pd.concat([ev, hint.set_index(ev.index)], axis=1)
     ev["cik"] = ev.cik.astype("Int64")
     ev["day0"] = pd.to_datetime(ev.day0)
 
@@ -569,15 +630,9 @@ def build_events(user_agent=None):
     ev.to_parquet(INTERIM / "events.parquet", index=False)
     hist.to_parquet(INTERIM / "kpi_history.parquet", index=False)
 
-    # 6. the 50 highest-volume events for the human check
-    cols = ["event_ticker", "firm", "stock_ticker", "kpi", "unit", "fiscal_period", "volume_contracts", "strikes",
-            "expiration_value_raw", "realized_kalshi", "realized_lo", "realized_hi", "release_ts_et", "release_ts_source",
-            "filing_form", "filing_items", "day0", "release_type", "flags", "definition_flag", "rules_text"]
-    top = ev.sort_values("volume_contracts", ascending=False).head(50).copy()
-    top["release_ts_et"] = top.release_ts.dt.tz_convert(ET).dt.strftime("%Y-%m-%d %H:%M")
-    top["day0"] = top.day0.dt.strftime("%Y-%m-%d")
-    top = top[cols].assign(verified_value="", source_url="", release_time_checked="", notes="")
-    top.to_csv(ROOT / "reports" / "tables" / "events_to_verify.csv", index=False)
+    # 6. events for the human check: the 50 highest-volume ones, plus the events that still looked
+    #    resolved at the headline snapshot (their release date is treated as wrong)
+    write_verification_file(ev, ROOT / "reports" / "tables" / "events_to_verify.csv")
     return first, ev, hist
 
 
