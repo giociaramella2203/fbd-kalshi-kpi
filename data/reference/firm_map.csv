@@ -1,0 +1,154 @@
+series_ticker,firm,stock_ticker,listing,cik,sec_name,ticker_check
+KXAAL,American Airlines Group Inc.,AAL,US,6201,American Airlines Group Inc.,sec_name_match
+KXAAPLA,Apple Inc.,AAPL,US,320193,Apple Inc.,sec_name_match
+KXABNB,Airbnb Inc.,ABNB,US,1559720,"Airbnb, Inc.",sec_name_match
+KXAC,Air Canada,AC.TO,TSX,,,unverified (no SEC registration; home listing in Toronto)
+KXAFRM,"Affirm Holdings, Inc.",AFRM,US,1820953,"Affirm Holdings, Inc.",sec_name_match
+KXAFRMA,"Affirm Holdings, Inc.",AFRM,US,1820953,"Affirm Holdings, Inc.",sec_name_match
+KXALK,Alaska Air Group Inc.,ALK,US,766421,"ALASKA AIR GROUP, INC.",sec_name_match
+KXAMZN,"Amazon.com, Inc.",AMZN,US,1018724,AMAZON COM INC,sec_name_match
+KXATZ,Aritzia Inc.,ATZ.TO,TSX,,,unverified (no SEC registration; home listing in Toronto)
+KXAXP,American Express Company,AXP,US,4962,AMERICAN EXPRESS CO,sec_name_match
+KXBA,Boeing Company (The),BA,US,12927,BOEING CO,sec_name_match
+KXBBY,"Best Buy Co., Inc.",BBY,US,764478,BEST BUY CO INC,sec_name_match
+KXBOEING,The Boeing Company,BA,US,12927,BOEING CO,sec_name_match
+KXBROS,Dutch Bros Inc.,BROS,US,1866581,Dutch Bros Inc.,sec_name_match
+KXBTSG,"BrightSpring Health Services, Inc.",BTSG,US,1865782,"BrightSpring Health Services, Inc.",sec_name_match
+KXBULL,Webull CORP,BULL,US,1866364,Webull Corp,sec_name_match
+KXCAKE,The Cheesecake Factory Inc.,CAKE,US,887596,CHEESECAKE FACTORY INC,sec_name_match
+KXCART,Instacart,CART,US,1579091,Maplebear Inc.,sec_name_match
+KXCAVA,CAVA Group Inc.,CAVA,US,1639438,"CAVA GROUP, INC.",sec_name_match
+KXCBVOLUME,Coinbase Global Inc.,COIN,US,1679788,"Coinbase Global, Inc.",sec_name_match
+KXCCL,Carnival Corporation,CCL,US,815097,Carnival Corp Ltd.,sec_name_match
+KXCDE,"Coeur Mining, Inc.",CDE,US,215466,"Coeur Mining, Inc.",sec_name_match
+KXCHWY,Chewy Inc.,CHWY,US,1766502,"Chewy, Inc.",sec_name_match
+KXCHYM,"Chime Financial, Inc.",CHYM,US,1795586,"Chime Financial, Inc.",sec_name_match
+KXCMG,Chipotle Mexican Grill Inc.,CMG,US,1058090,CHIPOTLE MEXICAN GRILL INC,sec_name_match
+KXCOINBASE,Coinbase Global Inc.,COIN,US,1679788,"Coinbase Global, Inc.",sec_name_match
+KXCOST,Costco Wholesale Corporation,COST,US,909832,COSTCO WHOLESALE CORP /NEW,sec_name_match
+KXCRWV,"CoreWeave, Inc.",CRWV,US,1769628,"CoreWeave, Inc.",sec_name_match
+KXCTCQ,"Canadian Tire Corporation, Limited",CTC-A.TO,TSX,,,unverified (no SEC registration; home listing in Toronto)
+KXCVNA,Carvana Co.,CVNA,US,1690820,CARVANA CO.,sec_name_match
+KXDASH,DoorDash Inc.,DASH,US,1792789,"DoorDash, Inc.",sec_name_match
+KXDASHORDERS,"DoorDash, Inc.",DASH,US,1792789,"DoorDash, Inc.",sec_name_match
+KXDAVE,Dave Inc.,DAVE,US,1841408,Dave Inc./DE,sec_name_match
+KXDDOG,"Datadog, Inc.",DDOG,US,1561550,"Datadog, Inc.",sec_name_match
+KXDG,Dollar General Corporation,DG,US,29534,DOLLAR GENERAL CORP,sec_name_match
+KXDISNEYSUBS,The Walt Disney Company,DIS,US,1744489,Walt Disney Co,sec_name_match
+KXDKNG,DraftKings Inc.,DKNG,US,1883685,DraftKings Inc.,sec_name_match
+KXDKS,Dick's Sporting Goods Inc,DKS,US,1089063,"DICK'S SPORTING GOODS, INC.",sec_name_match
+KXDOL,Dollarama Inc.,DOL.TO,TSX,,,unverified (no SEC registration; home listing in Toronto)
+KXDPZ,Domino's Pizza Inc,DPZ,US,1286681,DOMINOS PIZZA INC,sec_name_match
+KXDUOL,Duolingo Inc.,DUOL,US,1562088,"Duolingo, Inc.",sec_name_match
+KXEBAY,eBay Inc.,EBAY,US,1065088,EBAY INC,sec_name_match
+KXETOR,eToro Group Ltd.,ETOR,US,1493318,eToro Group Ltd.,sec_name_match
+KXETSY,"Etsy, Inc.",ETSY,US,1370637,ETSY INC,sec_name_match
+KXEVLV,"Evolv Technologies Holdings, Inc.",EVLV,US,1805385,"Evolv Technologies Holdings, Inc.",sec_name_match
+KXF,Ford Motor Company,F,US,37996,FORD MOTOR CO,sec_name_match
+KXFDX,FedEx Corporation,FDX,US,1048911,FEDEX CORP,sec_name_match
+KXFIG,"Figma, Inc.",FIG,US,1579878,"Figma, Inc.",sec_name_match
+KXFSLR,First Solar Inc.,FSLR,US,1274494,"FIRST SOLAR, INC.",sec_name_match
+KXFUTU,Futu Holdings Limited,FUTU,US,1754581,Futu Holdings Ltd,sec_name_match
+KXGOOG,Alphabet Inc.,GOOGL,US,1652044,Alphabet Inc.,sec_name_match
+KXGRAB,Grab Holdings Limited,GRAB,US,1855612,Grab Holdings Ltd,sec_name_match
+KXGRND,Grindr Inc.,GRND,US,1820144,Grindr Inc.,sec_name_match
+KXGTLB,GitLab Inc.,GTLB,US,1653482,Gitlab Inc.,sec_name_match
+KXHD,Home Depot Inc.,HD,US,354950,"HOME DEPOT, INC.",sec_name_match
+KXHIMS,Hims & Hers Health Inc.,HIMS,US,1773751,"Hims & Hers Health, Inc.",sec_name_match
+KXHOOD,Robinhood Markets Inc.,HOOD,US,1783879,"Robinhood Markets, Inc.",sec_name_match
+KXINTC,Intel Corporation,INTC,US,50863,INTEL CORP,sec_name_match
+KXIOT,Samsara Inc.,IOT,US,1642896,Samsara Inc.,sec_name_match
+KXKLAR,Klarna Group plc,KLAR,US,2003292,Klarna Group plc,sec_name_match
+KXKR,The Kroger Co.,KR,US,56873,KROGER CO,sec_name_match
+KXKVYO,Klaviyo Inc.,KVYO,US,1835830,"Klaviyo, Inc.",sec_name_match
+KXLIF,"Life360, Inc.",LIF,US,1581760,"Life360, Inc.",sec_name_match
+KXLMND,Lemonade Inc.,LMND,US,1691421,"Lemonade, Inc.",sec_name_match
+KXLMT,Lockheed Martin Corporation,LMT,US,936468,LOCKHEED MARTIN CORP,sec_name_match
+KXLOB,Loblaw Companies Limited,L.TO,TSX,,,unverified (no SEC registration; home listing in Toronto)
+KXLOW,"Lowe's Companies, Inc.",LOW,US,60667,LOWES COMPANIES INC,sec_name_match
+KXLULU,Lululemon Athletica Inc,LULU,US,1397187,lululemon athletica inc.,sec_name_match
+KXLUV,Southwest Airlines Company,LUV,US,92380,SOUTHWEST AIRLINES CO,sec_name_match
+KXLYFT,Lyft Inc.,LYFT,US,1759509,"Lyft, Inc.",sec_name_match
+KXMAR,Marriott International,MAR,US,1048286,MARRIOTT INTERNATIONAL INC /MD/,sec_name_match
+KXMATCHPAYERS,"Match Group, Inc.",MTCH,US,891103,"Match Group, Inc.",sec_name_match
+KXMCD,McDonald's Corporation,MCD,US,63908,MCDONALDS CORP,sec_name_match
+KXMDT,Medtronic plc,MDT,US,1613103,Medtronic plc,sec_name_match
+KXMELI,"MercadoLibre, Inc.",MELI,US,1099590,MERCADOLIBRE INC,sec_name_match
+KXMETA,Meta Platforms Inc.,META,US,1326801,"Meta Platforms, Inc.",sec_name_match
+KXMETADAP,Meta Platforms Inc.,META,US,1326801,"Meta Platforms, Inc.",sec_name_match
+KXMETAHEADCOUNT,"Meta Platforms, Inc.",META,US,1326801,"Meta Platforms, Inc.",sec_name_match
+KXMNDY,monday.com Ltd.,MNDY,US,1845338,monday.com Ltd.,sec_name_match
+KXMNST,Monster Beverage Corporation,MNST,US,865752,Monster Beverage Corp,sec_name_match
+KXMO,Altria Group Inc.,MO,US,764180,"ALTRIA GROUP, INC.",sec_name_match
+KXMTCH,Match Group Inc.,MTCH,US,891103,"Match Group, Inc.",sec_name_match
+KXMTN,Vail Resorts Inc.,MTN,US,812011,VAIL RESORTS INC,sec_name_match
+KXNCLH,Norwegian Cruise Line Holdings Ltd.,NCLH,US,1513761,Norwegian Cruise Line Holdings Ltd.,sec_name_match
+KXNET,Cloudflare Inc.,NET,US,1477333,"Cloudflare, Inc.",sec_name_match
+KXNETFLIXSUBS,Netflix Inc.,NFLX,US,1065280,NETFLIX INC,sec_name_match
+KXNP,Neptune Insurance Holdings Inc.,NP,US,2067129,Neptune Insurance Holdings Inc.,sec_name_match
+KXNTRA,"Natera, Inc.",NTRA,US,1604821,"Natera, Inc.",sec_name_match
+KXNU,Nu Holdings Ltd.,NU,US,1691493,Nu Holdings Ltd.,sec_name_match
+KXNYT,The New York Times Company,NYT,US,71691,NEW YORK TIMES CO,sec_name_match
+KXNYTSUBS,The New York Times Company,NYT,US,71691,NEW YORK TIMES CO,sec_name_match
+KXOKTA,"Okta, Inc.",OKTA,US,1660134,"Okta, Inc.",sec_name_match
+KXPALANTIR,Palantir Technologies Inc.,PLTR,US,1321655,Palantir Technologies Inc.,sec_name_match
+KXPATH,UiPath Inc.,PATH,US,1734722,"UiPath, Inc.",sec_name_match
+KXPAY,Paymentus Holdings Inc.,PAY,US,1841156,"Paymentus Holdings, Inc.",sec_name_match
+KXPBR,Petroleo Brasileiro S.A.- Petrobras,PBR,US,1119639,PETROBRAS - PETROLEO BRASILEIRO SA,sec_name_match
+KXPLNT,Planet Fitness Inc.,PLNT,US,1637207,"Planet Fitness, Inc.",sec_name_match
+KXPLTR,Palantir Technologies Inc.,PLTR,US,1321655,Palantir Technologies Inc.,sec_name_match
+KXPM,Philip Morris International Inc,PM,US,1413329,Philip Morris International Inc.,sec_name_match
+KXPMA,Philip Morris International Inc,PM,US,1413329,Philip Morris International Inc.,sec_name_match
+KXPSKY,Paramount Skydance CORP,PSKY,,,,CHECK: ticker not in SEC list
+KXRACE,Ferrari N.V.,RACE,US,1648416,Ferrari N.V.,sec_name_match
+KXRBLX,Roblox Corporation,RBLX,US,1315098,Roblox Corp,sec_name_match
+KXRDDT,Reddit Inc.,RDDT,US,1713445,"Reddit, Inc.",sec_name_match
+KXRELY,"Remitly Global, Inc.",RELY,US,1782170,"Remitly Global, Inc.",sec_name_match
+KXRHGOLD,Robinhood Markets Inc.,HOOD,US,1783879,"Robinhood Markets, Inc.",sec_name_match
+KXRIVN,Rivian Automotive Inc.,RIVN,US,1874178,"Rivian Automotive, Inc. / DE",sec_name_match
+KXRKLB,Rocket Lab Corporation,RKLB,US,1819994,Rocket Lab Corp,sec_name_match
+KXROKU,Roku Inc.,ROKU,US,1428439,"ROKU, INC",sec_name_match
+KXSBUX,Starbucks Corporation,SBUX,US,829224,STARBUCKS CORP,sec_name_match
+KXSBUXA,Starbucks Corporation,SBUX,US,829224,STARBUCKS CORP,sec_name_match
+KXSCHW,Charles Schwab Corporation (The),SCHW,US,316709,SCHWAB CHARLES CORP,sec_name_match
+KXSE,Sea Ltd,SE,US,1703399,Sea Ltd,sec_name_match
+KXSEZL,Sezzle Inc.,SEZL,US,1662991,Sezzle Inc.,sec_name_match
+KXSG,Sweetgreen Inc.,SG,US,1477815,"Sweetgreen, Inc.",sec_name_match
+KXSHOP,Shopify Inc.,SHOP,US,1594805,SHOPIFY INC.,sec_name_match
+KXSNAP,Snap Inc.,SNAP,US,1564408,Snap Inc,sec_name_match
+KXSNOWFLAKE,Snowflake Inc.,SNOW,US,1640147,Snowflake Inc.,sec_name_match
+KXSOFI,"SoFi Technologies, Inc.",SOFI,US,1818874,"SoFi Technologies, Inc.",sec_name_match
+KXSOFIMEMBERS,"SoFi Technologies, Inc.",SOFI,US,1818874,"SoFi Technologies, Inc.",sec_name_match
+KXSPCX,SpaceX,SPCX,US,1181412,SPACE EXPLORATION TECHNOLOGIES CORP,sec_name_match
+KXSPOT,Spotify Technology S.A.,SPOT,US,1639920,Spotify Technology S.A.,sec_name_match
+KXSPOTIFYMAU,Spotify Technology S.A.,SPOT,US,1639920,Spotify Technology S.A.,sec_name_match
+KXSPOTIFYSUBS,Spotify Technology S.A.,SPOT,US,1639920,Spotify Technology S.A.,sec_name_match
+KXSTUB,"StubHub Holdings, Inc.",STUB,US,1337634,"StubHub Holdings, Inc.",sec_name_match
+KXSTZ,"Constellation Brands, Inc.",STZ,US,16918,"CONSTELLATION BRANDS, INC.",sec_name_match
+KXTESLA,Tesla Inc.,TSLA,US,1318605,"Tesla, Inc.",sec_name_match
+KXTESLAPROD,Tesla Inc.,TSLA,US,1318605,"Tesla, Inc.",sec_name_match
+KXTGT,Target Corporation,TGT,US,27419,TARGET CORP,sec_name_match
+KXTLN,Talen Energy Corporation,TLN,US,1622536,Talen Energy Corp,sec_name_match
+KXTOL,"Toll Brothers, Inc.",TOL,US,794170,"Toll Brothers, Inc.",sec_name_match
+KXTOST,"Toast, Inc.",TOST,US,1650164,"Toast, Inc.",sec_name_match
+KXTSLA,Tesla Inc.,TSLA,US,1318605,"Tesla, Inc.",sec_name_match
+KXTTAN,"ServiceTitan, Inc.",TTAN,US,1638826,"ServiceTitan, Inc.",sec_name_match
+KXUAL,United Airlines Holdings Inc.,UAL,US,100517,"United Airlines Holdings, Inc.",sec_name_match
+KXUBER,Uber Technologies Inc.,UBER,US,1543151,"Uber Technologies, Inc",sec_name_match
+KXUBERTRIPS,"Uber Technologies, Inc.",UBER,US,1543151,"Uber Technologies, Inc",sec_name_match
+KXULTA,Ulta Beauty Inc.,ULTA,US,1403568,"Ulta Beauty, Inc.",sec_name_match
+KXURBN,Urban Outfitters Inc.,URBN,US,912615,URBAN OUTFITTERS INC,sec_name_match
+KXVG,"Venture Global, Inc.",VG,US,2007855,"Venture Global, Inc.",sec_name_match
+KXVSXY,Victoria's Secret & Co.,VSXY,US,1856437,Victoria's Secret & Co.,sec_name_match
+KXVZ,Verizon Communications Inc,VZ,US,732712,VERIZON COMMUNICATIONS INC,sec_name_match
+KXWEN,Wendy's Company (The),WEN,US,30697,Wendy's Co,sec_name_match
+KXWH,Wyndham Hotels & Resorts Inc.,WH,US,1722684,"WYNDHAM HOTELS & RESORTS, INC.",sec_name_match
+KXWING,Wingstop Inc.,WING,US,1636222,Wingstop Inc.,sec_name_match
+KXWK,Workiva Inc.,WK,US,1445305,WORKIVA INC,sec_name_match
+KXWMT,Walmart Inc.,WMT,US,104169,Walmart Inc.,sec_name_match
+KXWSM,"Williams-Sonoma, Inc.",WSM,US,719955,WILLIAMS SONOMA INC,sec_name_match
+KXYOU,Clear Secure Inc.,YOU,US,1856314,"Clear Secure, Inc.",sec_name_match
+KXYUM,Yum! Brands Inc.,YUM,US,1041061,YUM BRANDS INC,sec_name_match
+KXZETA,Zeta Global Holdings Corp.,ZETA,US,1851003,Zeta Global Holdings Corp.,sec_name_match
+KXZM,"Zoom Communications, Inc.",ZM,US,1585521,"Zoom Communications, Inc.",sec_name_match
+KXZSA,"Zscaler, Inc.",ZS,US,1713683,"Zscaler, Inc.",sec_name_match

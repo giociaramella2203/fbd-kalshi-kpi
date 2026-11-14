@@ -172,6 +172,14 @@ Timestamps are `timestamp[ns, UTC]`; ET is derived only for day-0 logic. Strings
 
 ### 4.1 `events.parquet` — one row per settled company event
 
+> **As built (M2, 15 Nov):** the table below was the plan. The file now also has `strike_tickers`, `strike_mult`
+> (strikes x `strike_mult` are in contract units), `expiration_value_raw`, `realized_scale_k`, `filing_form`,
+> `filing_items`, `filing_pick`, `hours_release_to_close`, `info_cutoff_ts`, `snap_ts`, `snap_safe_ts`, `snap_7d_ts`
+> (replacing `snap_t1/t3/t7`), the candle checks (`last_trade_before_snap_ts`, `n_strikes_traded_before_snap`,
+> `n_trade_hours_before_snap`, `snap_all_extreme`), `n_prior_periods`, `flags` and `listing`. `period_end`,
+> `realized`, `realized_consistent` and `passes_liquidity` are not built yet. `firm_map.csv` lives in
+> `data/reference/` (tracked in git), not `data/interim/`. Details: `decisions.md`, M2.
+
 | Column | Type | Notes |
 |---|---|---|
 | event_ticker | string | primary key |

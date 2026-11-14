@@ -1,0 +1,217 @@
+"""Event-table logic on hand-made inputs (no network, no project data)."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from kpi import events as ev
+from kpi.io import env, read_candles
+
+
+def utc(s):
+    return pd.Timestamp(s, tz="America/New_York").tz_convert("UTC")
+
+
+# ------------------------------------------------------------------ classification
+@pytest.mark.parametrize("series, rule, expected", [
+    ("KXLYFT", "If Lyft Inc. reports Above 268000000 total rides in Q3 2026, then the market resolves to Yes.", ("kpi", "")),
+    ("KXTESLA", "If Tesla has at least 400000 total deliveries in Q3 2025, then the market resolves to Yes.", ("kpi", "")),
+    ("KXAMZNCC", "If the Carbon Arc Amazon Credit Card Spend (October 2026) for October 2026 is above 157, then ...",
+     ("excluded", "third_party_altdata_index")),
+    ("KXH100WS", "If the value of NVIDIA H100 compute per hour is above $4 on Aug 07, 2026 at 4 PM ET, then ...",
+     ("excluded", "gpu_memory_token_price")),
+    ("KXSPACEXCOUNT", "If SpaceX has more than 200 launches in 2025, then the market resolves to Yes.", ("excluded", "launch_count")),
+    ("KXIPO", "If Beast Industries confirms an IPO before Jan 1, 2026, then the market resolves to Yes.",
+     ("excluded", "corporate_action_or_person")),
+])
+def test_classify(series, rule, expected):
+    assert ev.classify(series, rule) == expected
+
+
+# ------------------------------------------------------------------ settlement value parser
+@pytest.mark.parametrize("text, value", [
+    ("386,810", 386810.0), ("497099", 497099.0), ("14.4B", 14.4e9), ("155M", 155e6), ("312 billion", 312e9),
+    ("271 Billion", 271e9), ("$393.1 billion", 393.1e9), ("9.33 million", 9.33e6), ("1.483e+08", 1.483e8),
+    ("89.1%", 89.1), ("-7.5%", -7.5), ("-12", -12.0), ("0.2", 0.2), ("24.7M", 24.7e6), ("17,074,272", 17074272.0),
+])
+def test_parse_value_numbers(text, value):
+    got, flag = ev.parse_value(text)
+    assert got == pytest.approx(value) and flag == ""
+
+
+@pytest.mark.parametrize("text, flag", [
+    ("", "empty"), (None, "empty"), (np.nan, "empty"), ("Yes", "yes_no"), ("No", "yes_no"),
+    ("Above 920 million", "bracket_only"), ("above 3.6 billion", "bracket_only"),
+    ("4.6+ GW", "unparsed"), ("John Ternus", "unparsed"), ("12 apples", "unparsed"),
+])
+def test_parse_value_never_guesses(text, flag):
+    assert ev.parse_value(text) == (None, flag)
+
+
+def test_settlement_bracket():
+    floors, res = [300, 325, 350, 375, 400], ["yes", "yes", "yes", "no", "no"]
+    assert ev.settlement_bracket(floors, res, inclusive=False) == (350, 375, True)
+    assert ev.settlement_bracket(floors, ["no"] * 5, False) == (None, 300, True)       # below the ladder
+    assert ev.settlement_bracket(floors, ["yes"] * 5, False) == (400, None, True)      # above the ladder
+    assert ev.settlement_bracket(floors, ["yes", "no", "yes", "no", "no"], False)[2] is False  # not monotone
+
+
+def test_reconcile_scale():
+    # Lyft: value and strikes in the same units
+    assert ev.reconcile(2.735e8, 2.72e8, 2.74e8, [2.58e8, 2.78e8]) == (2.735e8, 0, "")
+    # Coinbase 2024: strikes are in billions, the value is in dollars
+    v, k, flag = ev.reconcile(185e9, None, 200, [200, 250, 300, 350])
+    assert (v, k, flag) == (pytest.approx(185.0), -3, "rescaled_to_ladder")
+    # Petrobras: value in millions, strikes in thousands
+    v, k, flag = ev.reconcile(3.512, 3500, 3600, [3300, 3400, 3500, 3600])
+    assert (v, k, flag) == (pytest.approx(3512.0), 1, "rescaled_to_ladder")
+    # a small percentage near zero fits as written and is never rescaled
+    assert ev.reconcile(0.2, 0.0, 0.5, [-1.0, 0.0, 0.5, 4.0]) == (0.2, 0, "")
+    # Kalshi data error (a user count stored on a headcount ladder): left empty
+    assert ev.reconcile(3.64e9, 77000, None, [64000, 77000]) == (None, None, "outside_bracket")
+    assert ev.reconcile(None, 1, 2, [1, 2]) == (None, None, "")
+
+
+def test_strike_multiplier_from_contract_text():
+    r = "If Uber Technologies, Inc. reports Above 4.1 billion Trips in Q2, then the market resolves to Yes."
+    assert ev.strike_multiplier(r, 4.1) == 1e9
+    r = "If Lyft Inc. reports Above 268000000 total rides in Q3 2026, then the market resolves to Yes."
+    assert ev.strike_multiplier(r, 268000000.0) == 1.0
+    r = "If Life360, Inc. reports Above 108 million global monthly active users in Q3 2026, then ..."
+    assert ev.strike_multiplier(r, 108e6) == 1.0          # the digits in the firm name are not the threshold
+    r = "If Netflix adds 6 million subscribers or more in 2024 Q1, then the market resolves to Yes."
+    assert ev.strike_multiplier(r, 6.0, legacy=True) == 1e6
+    assert np.isnan(ev.strike_multiplier(r, 7.0, legacy=True))   # not a power of 1000: refuse
+    assert np.isnan(ev.strike_multiplier("If Coinbase reports above || Count || trading volume", 200.0, legacy=True))
+
+
+def test_parse_period():
+    close = pd.Timestamp("2026-08-05", tz="UTC")
+    assert ev.parse_period("Q3 2026") == ("2026Q3", "")
+    assert ev.parse_period("2024 Q1") == ("2024Q1", "")
+    assert ev.parse_period("fiscal 2026") == ("FY2026", "")
+    assert ev.parse_period("Q2", close) == ("2026Q2", "period_year_inferred")
+    assert ev.parse_period("this quarter", close) == (None, "period_unparsed")
+    assert ev.period_key("2026Q1") < ev.period_key("2026Q3") < ev.period_key("FY2026") < ev.period_key("2027Q1")
+
+
+# ------------------------------------------------------------------ day 0 and snapshots
+def test_trading_days_skip_holidays():
+    d = ev.trading_days()
+    for closed in ["2025-01-09", "2026-04-03", "2026-07-03", "2025-12-25", "2026-11-26", "2026-01-19", "2026-06-20"]:
+        assert pd.Timestamp(closed) not in d
+    assert pd.Timestamp("2026-11-27") in d and pd.Timestamp("2026-07-02") in d
+
+
+@pytest.mark.parametrize("release_et, expected", [
+    ("2026-11-04 06:55", "2026-11-04"),   # before the open, Wednesday: same day
+    ("2026-11-05 15:59", "2026-11-05"),   # during trading: same day
+    ("2026-11-05 16:00", "2026-11-06"),   # at the close: next day
+    ("2026-11-05 16:09", "2026-11-06"),   # after the close
+    ("2026-11-06 16:30", "2026-11-09"),   # Friday after the close: Monday
+    ("2026-11-07 10:00", "2026-11-09"),   # Saturday
+    ("2026-04-02 16:30", "2026-04-06"),   # Thursday before Good Friday
+    ("2026-11-26 08:00", "2026-11-27"),   # Thanksgiving morning
+])
+def test_day0(release_et, expected):
+    assert ev.day0(utc(release_et)) == pd.Timestamp(expected)
+    assert pd.isna(ev.day0(pd.NaT))
+
+
+def test_snapshots_are_strictly_before_the_cutoff():
+    rel, close = utc("2026-11-05 16:09"), utc("2026-11-05 16:31")
+    s = ev.snapshots(rel, close)
+    assert s["snap_ts"] == utc("2026-11-05 16:00") and s["snap_safe_ts"] == utc("2026-11-05 16:00")
+    assert s["snap_7d_ts"] == s["snap_ts"] - pd.Timedelta(days=7) and s["info_cutoff_ts"] == rel   # exactly 168 hours
+    # release exactly on the hour: the candle ending at that instant is not used
+    s = ev.snapshots(utc("2026-10-02 09:00"), utc("2026-10-02 09:43"))
+    assert s["snap_ts"] == utc("2026-10-02 08:00") and s["snap_safe_ts"] == utc("2026-10-01 16:00")
+    # market closed before the release: the cut-off is the market close
+    s = ev.snapshots(utc("2024-04-02 09:00"), utc("2024-03-31 23:59"))
+    assert s["info_cutoff_ts"] == utc("2024-03-31 23:59") and s["snap_ts"] == utc("2024-03-31 23:00")
+    for k in ("snap_ts", "snap_safe_ts", "snap_7d_ts"):
+        assert s[k] < s["info_cutoff_ts"]
+    assert pd.isna(ev.snapshots(pd.NaT, close)["snap_ts"])
+
+
+def test_release_session():
+    assert [ev.release_session(utc(t)) for t in ("2026-05-06 06:56", "2026-05-06 11:00", "2026-05-06 16:05")] == \
+        ["pre", "intraday", "post"]
+
+
+# ------------------------------------------------------------------ SEC filing choice
+def filings(rows):
+    return pd.DataFrame([dict(form=f, items=i, accepted=utc(t)) for f, i, t in rows])
+
+
+def test_pick_filing_prefers_the_earnings_8k_before_the_close():
+    f = filings([("8-K", "5.02", "2026-11-05 08:00"), ("8-K", "2.02,9.01", "2026-11-05 16:09"),
+                 ("10-Q", "", "2026-11-05 16:20"), ("8-K", "2.02,9.01", "2026-08-06 16:10")])
+    p = ev.pick_filing(f, utc("2026-11-05 16:31"))
+    assert p["accepted"] == utc("2026-11-05 16:09") and p["pick"] == "before_close"
+    assert p["later_periodic_before_close"]            # a 10-Q also landed before the market closed
+
+
+def test_pick_filing_market_closed_before_the_release():
+    f = filings([("8-K", "8.01", "2024-03-30 10:00"), ("8-K", "2.02,9.01", "2024-04-02 09:05")])
+    p = ev.pick_filing(f, utc("2024-03-31 23:59"))
+    assert p["accepted"] == utc("2024-04-02 09:05") and p["pick"] == "after_close"
+
+
+def test_pick_filing_foreign_filer_and_no_match():
+    f = filings([("6-K", "", "2026-07-30 07:00"), ("6-K", "", "2026-07-28 07:00"), ("424B2", "", "2026-07-30 09:00")])
+    p = ev.pick_filing(f, utc("2026-07-30 10:00"))
+    assert p["form"] == "6-K" and p["accepted"] == utc("2026-07-30 07:00") and p["n_candidates"] == 2
+    assert ev.pick_filing(f, utc("2026-01-10 10:00")) is None
+
+
+# ------------------------------------------------------------------ one event, end to end
+def test_one_event_handles_units_duplicates_and_bad_values():
+    firm = pd.Series(dict(firm="Coinbase", stock_ticker="COIN", listing="US", cik=1679788))
+    g = pd.DataFrame(dict(
+        ticker=["A-200", "A-250", "A-300", "A-300B"], series_ticker="KXCBVOLUME", floor=[200.0, 250.0, 300.0, 300.0],
+        vol=[10.0, 20.0, 5.0, 50.0], result=["no"] * 4, strike_type="greater", expiration_value="185 billion",
+        rules_primary=["If Coinbase has more than %d billion total volume in 2024 Q3, then ..." % x for x in (200, 250, 300, 300)],
+        rules_secondary="", title="Coinbase volume in Q3 2024?", yes_sub_title="",
+        open_time=utc("2024-07-29 10:00"), close_time=utc("2024-10-31 10:00")))
+    r = ev.one_event("CBVOLUME-Q3-24", g, firm)
+    assert r["strikes"] == [200.0, 250.0, 300.0] and r["strike_tickers"][2] == "A-300B"   # twin: more traded one
+    assert r["strike_mult"] == 1e9 and r["fiscal_period"] == "2024Q3" and r["volume_contracts"] == 85.0
+    assert r["realized_ladder_units"] == pytest.approx(185.0) and r["realized_hi"] == 200.0
+    assert "duplicate_strikes" in r["kflags"] and "rescaled_to_ladder" in r["kflags"]
+
+    r = ev.one_event("X", g.assign(expiration_value="No"), firm)                          # no number published
+    assert r["realized_ladder_units"] is None and "realized_yes_no" in r["kflags"]
+
+
+def test_kpi_history_counts_only_earlier_periods_and_manual_wins():
+    e = pd.DataFrame(dict(firm="T", stock_ticker="TSLA", kpi="total deliveries", unit="count",
+                          fiscal_period=["2025Q1", "2025Q2", "2025Q3"], realized_kalshi=[336681.0, np.nan, 497099.0],
+                          event_ticker=["a", "b", "c"], release_ts=pd.NaT))
+    manual = pd.DataFrame(dict(firm="T", stock_ticker="TSLA", kpi="total deliveries", unit="count",
+                               fiscal_period=["2025Q2", "2025Q3"], value=[384122.0, 497100.0], event_ticker="",
+                               release_ts=pd.NaT, source_url="https://example.org"))
+    h = ev.build_kpi_history(e, manual)
+    assert h.fiscal_period.tolist() == ["2025Q1", "2025Q2", "2025Q3"]
+    assert h.source.tolist() == ["kalshi_settlement", "manual", "manual"] and h.value.iloc[2] == 497100.0
+    assert h.conflict.tolist() == [False, False, True]        # manual and Kalshi disagree for 2025Q3: visible
+
+
+# ------------------------------------------------------------------ io helpers
+def test_env_reads_dotenv(tmp_path):
+    p = tmp_path / ".env"
+    p.write_text('# comment\nOTHER=1\nSEC_USER_AGENT="Bocconi FBD someone@example.org"\n', encoding="utf-8")
+    assert env("SEC_USER_AGENT", p) == "Bocconi FBD someone@example.org"
+    assert env("MISSING", p) == "" and env("X", tmp_path / "nope") == ""
+
+
+def test_read_candles_unifies_both_api_generations(tmp_path):
+    raw = pd.DataFrame(dict(
+        ticker=["LIVE", "LIVE", "HIST"], end_period_ts=[1764993600, 1764997200, 1764993600],
+        price_close_dollars=["0.5700", None, None], price_close=[None, None, "0.4900"],
+        volume_fp=["100.00", "0.00", None], volume=[None, None, "7"],
+        yes_bid_close_dollars=["0.55", "0.55", None], yes_bid_close=[None, None, "0.4800"],
+        yes_ask_close_dollars=["0.59", "0.60", None], yes_ask_close=[None, None, "0.5000"]))
+    raw.to_parquet(tmp_path / "c.parquet")
+    c = read_candles(tmp_path / "c.parquet")
+    assert c.price_last.tolist()[0] == 0.57 and np.isnan(c.price_last[1]) and c.price_last[2] == 0.49
+    assert c.volume.tolist() == [100.0, 0.0, 7.0] and c.yes_bid[2] == 0.48 and str(c.ts.dt.tz) == "UTC"
