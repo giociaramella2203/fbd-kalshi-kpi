@@ -23,6 +23,8 @@ in the "Cut list" (section 8) is deliberately not built unless the headline path
 | D6 | F8 and F10 proposals accepted. Standalone KPI releases are reported separately. | `evaluation.py`, `eventstudy.py` |
 | D7 | The `density.py` → image-builder interface is fixed by Tue 17 Nov. | Section 3a (already written down) |
 | D8 | EDGAR contact string is read from `SEC_USER_AGENT` in a git-ignored `.env`. | `.env`, `events.py::release_timestamps` |
+| D9 | **Density (M3).** Headline = DKW last trade with carry-forward. Robustness = bid/ask midpoint when the spread is ≤ 10c, else last trade. Staleness (hours since the last trade, per strike) is reported at every snapshot. | `density.py::carry_forward`, `survival.parquet`, `density.parquet` |
+| D10 | **Benchmarks (M4).** Calibration, PIT and event-study tests use **all** KPI events. The benchmark comparison is a **secondary table** restricted to firms with ≥ 4 prior quarters; prior values come from Kalshi settlements plus manual entries made during the 50-event verification. | `benchmarks.py`, `evaluation.py`, `eventstudy.py` |
 
 ---
 
@@ -84,7 +86,7 @@ No `scripts/` folder: each module has a `main()` under `if __name__ == "__main__
 - `build_events()`; `export_to_verify(n=50)` → `reports/tables/events_to_verify.csv`.
 
 ### `density.py` (Giovanni)
-- `carry_forward(candles, as_of_ts) -> DataFrame`: last trade per strike strictly before `as_of_ts`, with `stale_days`.
+- `carry_forward(candles, as_of_ts, price_rule="last") -> DataFrame`: per strike, the price strictly before `as_of_ts` and `stale_hours` = hours since that strike's last **trade** (D9). `price_rule="last"` is the headline: last trade price (`price_close`, carried forward over empty hours). `price_rule="mid"` is the robustness rule: the last hourly bid/ask midpoint if both quotes exist and the spread is ≤ 0.10, else the last trade. Staleness is always measured from the last trade, under either rule. The hourly candles have no trade in 97.8% of hours, so the carry-forward is the normal case, not the exception.
 - `to_survival(strikes, prices, ladder_type) -> (x, s)`: "above" ladders pass through; "bucket" ladders are normalized to sum 1 and cumulated.
 - `repair_dkw(x, s) -> s`: monotone outward from the mode.
 - `repair_isotonic(x, s, w=None) -> s`: `IsotonicRegression(increasing=False)`.
@@ -111,6 +113,7 @@ density.survival_path(markets_ev, candles_ev, as_of_ts) -> DataFrame
          strike  float64             outcome level x_j
          s       float64             repaired Pr(outcome > x_j), in [0,1], non-increasing in strike within a ts
          stale   bool                True if that strike did not trade in that period (price carried forward)
+         stale_hours float32         hours since that strike's last trade (NaN if it never traded before ts)
          volume  float64             contracts traded at that strike in that period (0 if none)
 
 density.snapshot_stats(path) -> (m: float, s: float)
@@ -126,6 +129,7 @@ cnn.images.build_image(path, m, s, lifetime_start_ts, K=16, T=30) -> float32[3, 
 ```
 
 ### `benchmarks.py` (Giovanni)
+Scope (D10): the benchmark comparison is a **secondary table**. Calibration and PIT (M4), the event study and the trading rule (M6–M7) run on **all** KPI events that pass the liquidity filter; they need only the crowd's own distribution and the realized value, not a benchmark. Only forecast-accuracy comparisons against random walk / seasonal growth / guidance (and the panel block test on them) use firms with ≥ 4 prior quarters. Both samples are reported with their size. Prior values: Kalshi settlements (`expiration_value`, parsed with units) plus manual entries made during the 50-event verification (`kpi_history_manual.csv`).
 - `random_walk(hist, event)`, `seasonal_growth(hist, event)` (A₍t−4₎ × A₍t−1₎/A₍t−5₎), `guidance_mid(hist, event)`.
 - `predictive_sigma(hist, forecaster, as_of)`: SD of that forecaster's past log errors for the firm, expanding window, pooled fallback when < 4 past errors.
 - `build_benchmarks()`: appends to `forecasts.parquet`; asserts `info_ts < snapshot_ts` on every row. Firms with fewer than 4 prior quarters in `kpi_history` get no benchmark rows (D5), and the count of excluded events is reported.
@@ -208,8 +212,9 @@ Timestamps are `timestamp[ns, UTC]`; ET is derived only for day-0 logic. Strings
 ### 4.3 `survival.parquet` — daily belief path, one row per event × day × strike
 
 `event_ticker` (string) · `ts` (timestamp, candle end) · `strike` (float64) · `price_last` (float64, 0–1) ·
-`stale_days` (int16) · `volume` (float64) · `yes_bid, yes_ask` (float64, nullable) ·
-`s_raw, s_dkw, s_iso` (float64).
+`stale_hours` (float32, hours since last trade) · `volume` (float64) · `yes_bid, yes_ask` (float64, nullable) ·
+`price_mid` (float64, nullable; set when both quotes exist and spread ≤ 0.10) ·
+`s_raw, s_dkw, s_iso, s_dkw_mid` (float64; `s_dkw_mid` = DKW repair of the D9 midpoint-rule prices).
 
 ### 4.4 `density.parquet` — one row per event × snapshot × method
 
@@ -220,12 +225,14 @@ Strictly ex-ante: **no realized-value columns**, so look-ahead is impossible by 
 | event_ticker | string | |
 | snapshot | string | `T-1`, `T-3`, `T-7` |
 | snapshot_ts | timestamp | |
-| method | string | `dkw` (headline), `isotonic`, `lognormal`, `skewnormal` |
+| method | string | `dkw` (headline, last trade), `dkw_mid` (D9 robustness: midpoint if spread ≤ 10c), `isotonic`, `lognormal`, `skewnormal` |
 | recalibrated | bool | Le correction applied |
 | median, mean, sd, skew, mode | float64 | KPI units |
 | q05, q10, q25, q75, q90, q95 | float64 | |
 | mu_log, sigma_log | float64 | lognormal summary used for CRPS-type scores |
-| n_strikes_used, n_stale, max_stale_days, n_violations | int16 | n_violations = monotonicity repairs |
+| n_strikes_used, n_violations | int16 | n_violations = monotonicity repairs |
+| median_stale_hours, max_stale_hours | float32 | hours since last trade per strike at the snapshot, summarised over the strikes used (D9); the per-strike values are in `survival.parquet` |
+| n_stale_24h | int16 | strikes whose last trade is more than 24 hours old at the snapshot |
 | tail_mass_low, tail_mass_high | float64 | mass outside the ladder |
 | median_bracketed | bool | 0.5 lies inside the ladder |
 | fit_rmse | float64 | parametric methods only |
@@ -281,7 +288,7 @@ Strictly ex-ante: **no realized-value columns**, so look-ahead is impossible by 
 |---|---|
 | `test_io.py` | cents and `*_dollars` inputs give the same [0,1] price; UTC parsing; duplicate tickers dropped |
 | `test_events.py` | day 0: 07:00 ET → same day, 16:05 ET → next trading day, Friday post-close → Monday, holiday skipped; snapshot strictly before release; realized bracket from yes/no settlements; a filing value outside the bracket sets `realized_consistent=False` |
-| `test_density.py` | **Lyft worked example** (S = .83/.34/.08 at 240/245/250 → mean 243.75, median 243.37, SD 4.15); Coinbase example (median ≈ 208.9); ladder sampled from a known lognormal recovers median within half a grid step and the fit recovers (μ, σ); non-monotone input → repaired output monotone and unchanged where already monotone; stale strike carried forward with correct `stale_days`; bucket ladder ≡ equivalent above ladder; masses sum to 1; CDF clipped; price observed *after* `as_of_ts` is never used |
+| `test_density.py` | **Lyft worked example** (S = .83/.34/.08 at 240/245/250 → mean 243.75, median 243.37, SD 4.15); Coinbase example (median ≈ 208.9); ladder sampled from a known lognormal recovers median within half a grid step and the fit recovers (μ, σ); non-monotone input → repaired output monotone and unchanged where already monotone; stale strike carried forward with correct `stale_hours`; midpoint rule used only when the spread is ≤ 0.10, last trade otherwise; bucket ladder ≡ equivalent above ladder; masses sum to 1; CDF clipped; price observed *after* `as_of_ts` is never used |
 | `test_benchmarks.py` | hand-computed RW / seasonal on a 6-quarter toy series; a value released after the snapshot is not used; `info_ts < snapshot_ts` |
 | `test_altdata.py` | TLC month published after the snapshot is excluded; ratio uses past quarters only (changing a future quarter does not change the nowcast); perfect-proportional toy data → zero error |
 | `test_evaluation.py` | DM-HLN on a hand-computed vector; DM size ≈ nominal under equal accuracy (simulation); PIT uniform under a calibrated simulation and U-shaped under an overconfident one; RPS = 0 for a perfect forecast; Fair–Shiller recovers planted (b_c, b_a); bootstrap reproducible with seed |
@@ -348,7 +355,7 @@ KPI database. This is the largest hidden workload. *Decision D5:* (i) `kpi_histo
 series (`expiration_value`, cross-checked against the settlement bracket); (ii) gaps are filled by hand
 during verification, recording the prior-quarter and year-ago values printed in the same release;
 (iii) benchmark comparisons are restricted to firms with ≥ 4 prior quarters, and the size of that subset is
-reported. Whether `expiration_value` is populated is unknown until the company download is inspected.
+reported. Checked on the company download (14 Nov): `expiration_value` holds the realized KPI as text with units for most KPI events (233 of 297 KPI-like events parse as plain numbers; the rest mostly carry words such as "billion"), so a unit-aware parser is needed; 19 series (97 events) have ≥ 4 events. Per D10 this restricts only the benchmark comparison, not the rest of the analysis.
 Guidance is collected only for the alt-data firms and the top-50 events.
 
 **F8. (Proposal accepted, D6.) Per-firm Fair–Shiller regressions are not estimable.** A firm has perhaps 4–8 Kalshi quarters; a
