@@ -57,13 +57,16 @@ reports/        figures/, tables/, slides material
 
 ## Kaggle workflow (for Kalshi data)
 
-Prereqs (human, once): Kaggle account **phone-verified** (needed for internet in kernels); API token at `~/.kaggle/kaggle.json`; `pip install kaggle`; set the `id` in `kaggle/kalshi_download/kernel-metadata.json` to `<kaggle-username>/fbd-kalshi-download`.
+Prereqs (human, once): Kaggle account **phone-verified** (needed for internet in kernels); API token at `~/.kaggle/kaggle.json`; `pip install kaggle`; `KAGGLE_USERNAME` set in the environment (`kernel-metadata.json` is only a template).
+
+One kernel per run; `push.py` fills in MODE / SHARD and the kernel id (never edit them by hand). Needs `KAGGLE_USERNAME` set.
 
 ```
-# edit MODE / SHARD at the top of kaggle/kalshi_download/kalshi_download.py, then:
-kaggle kernels push -p kaggle/kalshi_download
-kaggle kernels status <user>/fbd-kalshi-download        # poll until complete
-kaggle kernels output <user>/fbd-kalshi-download -p data/raw/kalshi/<mode>_<shard>
+python kaggle/kalshi_download/push.py company          # -> <user>/fbd-kalshi-company
+python kaggle/kalshi_download/push.py pretrain 0       # -> <user>/fbd-kalshi-pretrain-0   (shards 0..3)
+kaggle kernels status <user>/fbd-kalshi-company        # poll until complete
+kaggle kernels output <user>/fbd-kalshi-company -p data/raw/kalshi/company
+kaggle kernels output <user>/fbd-kalshi-pretrain-0 -p data/raw/kalshi/pretrain_0
 ```
 
 Kaggle kernels run up to ~12 h in the background; the downloader stops itself before its time budget and writes a `progress.json` listing what is left.

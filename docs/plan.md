@@ -3,8 +3,26 @@
 Scope: milestones 1–9 of `CLAUDE.md`, following `docs/methodology.md`. No code has been written yet.
 Deadlines: results freeze **Tue 1 Dec**, slides final **Fri 4 Dec**, presentation 7–8 Dec, submission Fri 11 Dec.
 
+**Status: approved by the team on 14 Nov 2026** with the decisions in section 0, which override anything
+older in this file. M1 started the same day.
+
 Guiding principle: one headline path per question, robustness only where a referee would ask. Everything
 in the "Cut list" (section 8) is deliberately not built unless the headline path is finished early.
+
+---
+
+## 0. Decisions taken at approval (14 Nov 2026)
+
+| # | Decision | Where it lands |
+|---|---|---|
+| D1 | Hourly candles for **all** company markets. Pre-training: hourly when lifetime < 30 days, daily otherwise (1-minute below 6 hours, unchanged). | `kalshi_download.py::candle_interval` — done |
+| D2 | Pre-training sample stratified by series: equal cap per series, random within series, fixed seed (20598). | `kalshi_download.py::series_cap`, `shuffled` — done |
+| D3 | One Kaggle kernel per run: `fbd-kalshi-company`, `fbd-kalshi-pretrain-0..3`. | `kaggle/kalshi_download/push.py` — done |
+| D4 | The CNN label snapshot is taken **before the measured period starts** (evening before for daily weather, before the hour for hourly markets), not mid-lifetime. | F5 below, `cnn/images.py` |
+| D5 | `kpi_history` is built first from Kalshi's own earlier settled events of the same series (`expiration_value`), gaps filled by hand during verification. Benchmark comparisons only for firms with ≥ 4 prior quarters. | F7 below, `events.py`, `benchmarks.py` |
+| D6 | F8 and F10 proposals accepted. Standalone KPI releases are reported separately. | `evaluation.py`, `eventstudy.py` |
+| D7 | The `density.py` → image-builder interface is fixed by Tue 17 Nov. | Section 3a (already written down) |
+| D8 | EDGAR contact string is read from `SEC_USER_AGENT` in a git-ignored `.env`. | `.env`, `events.py::release_timestamps` |
 
 ---
 
@@ -52,12 +70,14 @@ No `scripts/` folder: each module has a `main()` under `if __name__ == "__main__
 - `load_prices(tickers) -> DataFrame` (long: date, ticker, adj_close, high, low, volume), `load_ff_factors()`.
 - `trading_days() -> DatetimeIndex`: taken from SPY's own price index (no calendar dependency).
 - `read_table(name)`, `write_table(df, name)`: parquet in `data/interim|processed`, logs row count.
+- `env(key)`: reads `KEY=value` lines from `.env` (five lines of stdlib; no new dependency). Used for `SEC_USER_AGENT`.
 
 ### `events.py` (John)
 - `build_ladders(markets) -> DataFrame`: group strikes into events; classify `ladder_type` ("above" vs "bucket") from `strike_type`/`floor_strike`/`cap_strike`.
 - `parse_kpi(title, rules_text) -> (firm, kpi, unit, fiscal_period)`: regex + a hand-edited `data/interim/firm_map.csv` (series_ticker → firm, stock_ticker, kpi, good_news_sign). The CSV is the source of truth; the regex only proposes.
 - `realized_from_settlement(event_markets) -> (value, lo, hi)`: Kalshi `expiration_value` plus the bracket implied by which strikes settled yes/no.
-- `release_timestamps(firm_map) -> DataFrame`: SEC EDGAR 8-K `acceptanceDateTime` (free, to the second) as default source; manual override column.
+- `release_timestamps(firm_map) -> DataFrame`: SEC EDGAR 8-K `acceptanceDateTime` (free, to the second) as default source; manual override column. Sends `SEC_USER_AGENT` from `.env` and stops with a clear message if it is empty.
+- `build_kpi_history(events) -> DataFrame`: one row per firm × KPI × period from the settled Kalshi events themselves (D5); manual rows are merged from `data/interim/kpi_history_manual.csv`.
 - `day0(release_ts, trading_days) -> date`: release day if before 16:00 ET on a trading day, else next trading day.
 - `snapshot_times(release_ts) -> dict`: T−1/T−3/T−7 (definition in 6.1).
 - `liquidity_flags(events, candles)`; `definition_flags(events)` (Uber delivery, Lyft bikes/FREENOW, Coinbase spot-only, changed wording between quarters of the same series).
@@ -76,10 +96,39 @@ No `scripts/` folder: each module has a `main()` under `if __name__ == "__main__
 - `survival_path(event) -> DataFrame`: repaired S per day from open to snapshot (feeds CG tests, event study, CNN).
 - `build_density()`.
 
+### 3a. Interface between `density.py` and the CNN image builder (D7)
+
+Ion codes against this from day 1 using synthetic frames; Giovanni delivers the real functions by Tue 17 Nov.
+The functions take plain DataFrames for **one event**, so they work for every pool, not only company events.
+
+```
+density.survival_path(markets_ev, candles_ev, as_of_ts) -> DataFrame
+    in : markets_ev  one row per strike  (ticker, strike_type, floor_strike, cap_strike)
+         candles_ev  one row per ticker x candle  (ticker, ts, price_last, volume)
+         as_of_ts    snapshot timestamp (UTC); no candle with ts >= as_of_ts is read
+    out: long frame, one row per candle period x strike, sorted by (ts, strike)
+         ts      timestamp[ns, UTC]  candle end
+         strike  float64             outcome level x_j
+         s       float64             repaired Pr(outcome > x_j), in [0,1], non-increasing in strike within a ts
+         stale   bool                True if that strike did not trade in that period (price carried forward)
+         volume  float64             contracts traded at that strike in that period (0 if none)
+
+density.snapshot_stats(path) -> (m: float, s: float)
+    implied median and SD from the last ts in `path`; s > 0, else the event is dropped
+
+density.cdf_at(path, x) -> float
+    crowd CDF at outcome level x from the last ts in `path` (piecewise-linear inside the ladder,
+    lognormal tails outside, clipped to [0.005, 0.995]); used for the PIT label
+
+cnn.images.build_image(path, m, s, lifetime_start_ts, K=16, T=30) -> float32[3, K, T]
+    columns: T equal slices of [lifetime_start_ts, last ts]; rows: z = (x - m)/s on a grid from -3 to +3
+    channel 0 exceedance probability, 1 log volume, 2 staleness mask; empty slices are zero with mask 1
+```
+
 ### `benchmarks.py` (Giovanni)
 - `random_walk(hist, event)`, `seasonal_growth(hist, event)` (A₍t−4₎ × A₍t−1₎/A₍t−5₎), `guidance_mid(hist, event)`.
 - `predictive_sigma(hist, forecaster, as_of)`: SD of that forecaster's past log errors for the firm, expanding window, pooled fallback when < 4 past errors.
-- `build_benchmarks()`: appends to `forecasts.parquet`; asserts `info_ts < snapshot_ts` on every row.
+- `build_benchmarks()`: appends to `forecasts.parquet`; asserts `info_ts < snapshot_ts` on every row. Firms with fewer than 4 prior quarters in `kpi_history` get no benchmark rows (D5), and the count of excluded events is reported.
 
 ### `altdata.py` (Giovanni; John supplies the downloads)
 - `coinbase_quarterly(daily, as_of)`: USD-pair spot notional summed over the quarter, using days ≤ `as_of`.
@@ -152,7 +201,8 @@ Timestamps are `timestamp[ns, UTC]`; ET is derived only for day-0 logic. Strings
 ### 4.2 `kpi_history.parquet` — one row per firm × KPI × fiscal period (new table, see flag F7)
 
 `firm, kpi, fiscal_period` (string) · `period_end` (date) · `value` (float64, as first reported) ·
-`release_ts` (timestamp) · `source_url` (string) · `guidance_low, guidance_high` (float64, nullable) ·
+`source` (string: `kalshi_settlement` / `manual`) · `release_ts` (timestamp) · `source_url` (string) ·
+`guidance_low, guidance_high` (float64, nullable) ·
 `guidance_ts` (timestamp, nullable).
 
 ### 4.3 `survival.parquet` — daily belief path, one row per event × day × strike
@@ -245,13 +295,13 @@ Strictly ex-ante: **no realized-value columns**, so look-ahead is impossible by 
 
 ### Things I think are wrong or will break
 
-**F1. Daily candles cannot give a clean "last price before the release".** `kalshi_download.py:148` picks
+**F1. (Resolved, D1.) Daily candles cannot give a clean "last price before the release".** `kalshi_download.py:148` picks
 daily candles for any market open ≥ 3 days. If the daily candle boundary is not 16:00 ET (unconfirmed), the
 candle covering an after-close release day contains post-release trades, and the only safe choice is the
 previous day's candle, up to 24 h stale. *Fix before the first push:* download **hourly** candles for company
 markets (≈ 2,800 markets, one call each, minutes of runtime) and take the last trade before the cut-off in 6.1.
 
-**F2. The pre-training sample is not stratified.** `kalshi_download.py:206-210` fills each category cap
+**F2. (Resolved, D2 and D3.) The pre-training sample is not stratified.** `kalshi_download.py:206-210` fills each category cap
 first-come, in series order, so "3,000 climate events" would be the first few cities only, and
 `max_pages=20` truncates the biggest series from one end in time. *Fix:* cap per series (cap ÷ number of
 series in the bucket), choosing events by hash order. Two smaller points: there is no resume from
@@ -259,7 +309,7 @@ series in the bucket), choosing events by hash order. Two smaller points: there 
 probably overwrite each other's output (`kaggle kernels output` returns the latest version only; to verify)
 — use one slug per shard.
 
-**F3. Short pre-training markets get too few columns.** A 5-day market yields 5 daily candles for a 30-column
+**F3. (Resolved, D1.) Short pre-training markets get too few columns.** A 5-day market yields 5 daily candles for a 30-column
 image. With the lifetime-normalized axis the downloader should use hourly candles whenever lifetime < 30 days.
 Same one-line change as F1.
 
@@ -271,9 +321,20 @@ share of each type gets logged after the first download.
 **F5. The pre-training label is degenerate for continuously observed outcomes.** A daily-high or
 index-range market stays open while the outcome is being realized, so by the last candle the distribution
 has collapsed and u = F(realized) carries no uncertainty. Company events are the opposite (snapshot before
-any reveal). *Proposal:* for pools without a discrete release (climate, crypto, financials) put the snapshot
-at 50% of lifetime; for economics use the last candle before close; in all pools drop events whose largest
-bin mass at the snapshot exceeds 0.95. This choice is made before any training and logged.
+any reveal). *Decision D4 (replaces the earlier mid-lifetime proposal):* the snapshot is the last candle **before the
+measured period starts** — the evening before for a daily high/low, before the hour for an hourly range. The
+image then covers market open → snapshot. How this is implemented:
+- Each pre-training series gets a row in `data/interim/pretrain_series.csv` with its measured-period rule
+  (`daily_local_day`, `hourly`, `weekly`, `release`), filled from the series frequency and rules text.
+  Ion fills and checks it during pool QA (Mon 16 Nov). A series whose period cannot be determined is excluded,
+  not guessed.
+- Release-type series (CPI, payrolls: the period is over but the number is unpublished, exactly like a
+  company KPI) keep the last candle before the release. Confirmed by Giovanni on 14 Nov: "before the
+  measured period starts" applies only to continuously observed outcomes (weather, price ranges).
+- Events with no trade before the measured period starts are dropped, and the count per pool is logged.
+  If that removes most of a pool (e.g. hourly markets that only open at the start of the hour), the pool is
+  reported as unusable rather than relabelled.
+- Events whose largest bin mass at the snapshot exceeds 0.95 are still dropped.
 
 **F6. PIT surprises blow up at the edges.** With ~8 strikes, a realized value outside the ladder gives
 u = 0 or 1 and z = Φ⁻¹(u) = ±∞; inside the ladder u depends on within-bin interpolation. *Proposal:*
@@ -283,13 +344,14 @@ histogram at 4–5 bins, not 10).
 
 **F7. Benchmarks need KPI history that nothing in the plan collects.** Random walk needs A₍t−1₎, seasonal
 growth needs A₍t−4₎ and A₍t−5₎, and predictive SDs need several past errors — for ~150 firms, with no free
-KPI database. This is the largest hidden workload. *Proposal:* (i) new `kpi_history.parquet`; (ii) Kalshi's
-own earlier events for the same series give some history for free; (iii) while verifying each release, also
-record the prior-quarter and year-ago values printed in the same release; (iv) revenue/EPS-type KPIs from
-SEC XBRL `companyfacts`; (v) the benchmark comparison is run on the subset with complete history, and that
-subset's size is reported. Guidance is collected only for the alt-data firms and the top-50 events.
+KPI database. This is the largest hidden workload. *Decision D5:* (i) `kpi_history.parquet` is built first from Kalshi's own earlier settled events of the same
+series (`expiration_value`, cross-checked against the settlement bracket); (ii) gaps are filled by hand
+during verification, recording the prior-quarter and year-ago values printed in the same release;
+(iii) benchmark comparisons are restricted to firms with ≥ 4 prior quarters, and the size of that subset is
+reported. Whether `expiration_value` is populated is unknown until the company download is inspected.
+Guidance is collected only for the alt-data firms and the top-50 events.
 
-**F8. Per-firm Fair–Shiller regressions are not estimable.** A firm has perhaps 4–8 Kalshi quarters; a
+**F8. (Proposal accepted, D6.) Per-firm Fair–Shiller regressions are not estimable.** A firm has perhaps 4–8 Kalshi quarters; a
 regression with an intercept and two slopes on that is noise. *Proposal:* per firm, report errors side by
 side, the 50/50 combination vs each component, and the Chong–Hendry weight λ with a bootstrap interval
 (expected to be wide, said openly); run the Fair–Shiller regression only pooled with firm intercepts, as
@@ -299,7 +361,7 @@ descriptive. Multiple snapshots of one event are not independent observations an
 released after roughly 30 Oct 2026 cannot be in the drift regressions at the 1 Dec freeze. Announcement
 tests keep everything through the freeze; the drift sample size is reported separately.
 
-**F10. The KPI surprise is confounded with the earnings surprise.** Most KPIs are released with earnings, so
+**F10. (Proposal accepted, D6.) The KPI surprise is confounded with the earnings surprise.** Most KPIs are released with earnings, so
 CAR[0,+1] also reflects EPS, revenue and guidance news, which correlate with the KPI. The methodology only
 addresses this for Tesla. *Proposal:* (i) report standalone-release events separately; (ii) try yfinance
 `earnings_dates` (reported EPS, estimate, surprise %) as a free EPS-surprise control — coverage and accuracy
@@ -346,7 +408,8 @@ on signal (a), the crowd's median revision over [−10,−2]; signal (b) reporte
 
 - `requirements.txt` uses `>=`; `CLAUDE.md` says pin. Pin with the versions installed at M1. Add `wildboottest` (needed by `pyfixest`) and `fsspec`/`aiohttp` if TLC is read remotely.
 - TLC files are ~0.5 GB per month. Read only the `hvfhs_license_num` column remotely with pyarrow, or count on Kaggle; never store trip files. Publication dates: if no archive of first-publication dates is found, use a fixed conservative rule (month m available at the end of month m+2), checked against a few Wayback snapshots, and mark it TODO.
-- SEC EDGAR requires a contact address in the User-Agent. The team picks which address to use.
+- SEC EDGAR requires a contact address in the User-Agent: `SEC_USER_AGENT` in `.env` (git-ignored, D8). Filled in.
+- This machine's antivirus (Avast) re-signs HTTPS traffic, so Python's bundled certificate list rejects every site. Fixed on this machine with `pip install pip-system-certs` (see `decisions.md`, M1).
 - Several methodology citations are marked "unverified" or "prior knowledge" (including the KP-adjusted BMP formula and the JKX architecture details). Anything that reaches a slide is re-opened by a human first.
 
 ---
@@ -359,12 +422,12 @@ Checkpoints are 20-minute calls. Kaggle runs go in the background from day 1.
 
 | Day | Giovanni | John | Ion (CNN) |
 |---|---|---|---|
-| Sat 14 | Kaggle setup; downloader fixes F1–F3; push **company** run | Stock-price and FF download; Coinbase daily candles | Read JKX + Step 8; write image/label spec incl. F5 choice |
+| Sat 14 | Kaggle setup; downloader fixes F1–F3; push **company** run (done: `giociara22/fbd-kalshi-company`) | Stock-price and FF download; Coinbase daily candles | Read JKX + Step 8; write image/label spec incl. F5 choice |
 | Sun 15 | Pull company output; inspect fields (bid/ask, candle boundary, `expiration_value`); push **pre-train shards** (economics first) | TLC monthly counts by licence; publication-date rule | `test_cnn_images.py` + `images.py` on synthetic ladders |
-| Mon 16 | `io.py` + tests; `test_density.py` | `events.py`: ladders, `firm_map.csv`, KPI parsing | QA pre-train outputs as shards land (ladder types, lifetimes, label coverage); `model.py` |
-| Tue 17 | `density.py`: carry-forward, survival, DKW, isotonic, moments | Release timestamps (EDGAR), day 0, realized from settlement; export top-50 CSV | Hand-crafted-feature baselines; `time_split` + tests |
+| Mon 16 | `io.py` + tests; `test_density.py` | `events.py`: ladders, `firm_map.csv`, KPI parsing | QA pre-train outputs as shards land (ladder types, lifetimes, label coverage); fill `pretrain_series.csv` (D4); `model.py` |
+| Tue 17 | `density.py`: carry-forward, survival, DKW, isotonic, moments; **interface 3a delivered** | Release timestamps (EDGAR), day 0, realized from settlement; export top-50 CSV | Hand-crafted-feature baselines; `time_split` + tests |
 | Wed 18 | Parametric fit, CDF, `survival.parquet`, `density.parquet`, 6-event figure → **M3** | Human verification (all three, 17/17/16) incl. prior-quarter and year-ago values (F7) | Build economics-pool images with Giovanni's `density.py`; fix CNN test cutoff (6.8) |
-| Thu 19 | `kpi_history` assembly; `benchmarks.py` + tests | Resolve mismatches, definition flags, liquidity flags → **M2** | First pre-training run on economics (Kaggle GPU or local CPU) |
+| Thu 19 | `kpi_history` from Kalshi settlements + manual gaps (D5); `benchmarks.py` + tests | Resolve mismatches, definition flags, liquidity flags → **M2** | First pre-training run on economics (Kaggle GPU or local CPU) |
 | Fri 20 | **Checkpoint 1:** M1–M3 done; row counts in `decisions.md`; confirm sample size, filters, cutoff | | Remaining pre-train shards pulled |
 
 ### Week 2 — results (21–27 Nov)
@@ -407,7 +470,8 @@ whether stock prices reflect it**, then conclusions.
 |---|---|---|
 | Kaggle kernel cannot reach Kalshi or fields differ | Sun 15 | Colab fallback the same day; this blocks everything |
 | Far fewer than ~350 usable events after filters | Fri 20 | Relax liquidity filter, report both |
-| KPI history too costly (F7) | Thu 19 | Benchmarks on firms with ≥ 3 Kalshi events only |
+| Few firms reach 4 prior quarters (D5) | Thu 19 | Report the benchmark subset as is; fill history by hand for the highest-volume firms first |
+| D4 leaves a pre-training pool nearly empty | Mon 16 | Drop that pool from the ablation and say so |
 | Release timestamps missing for non-US filers | Tue 17 | Manual for top 50, drop the rest from the event study, keep them in accuracy tests |
 | CNN test set < 100 events | Wed 18 | Earlier cutoff; say so; report CIs |
 | CNN does not beat baselines | Tue 24 | Report it as is (methodology: a negative result supports the sufficiency of the final price); keep 3 slides |
