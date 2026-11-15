@@ -1,6 +1,6 @@
-bucket,events,removed_hourly_series,removed_no_traded_central,kept,pct_removed
-climate,2961,0,486,2475,16.41
-crypto,1487,1084,149,254,82.92
-economics,5742,0,209,5533,3.64
-financials,2993,694,799,1500,49.88
-total,13183,1778,1643,9762,25.95
+bucket,events,excluded_series,no_price_at_snapshot,keep,pct_removed
+climate,2961,892,151,1918,35.2
+crypto,1487,1487,0,0,100.0
+economics,5742,0,209,5533,3.6
+financials,2993,2119,534,340,88.6
+total,13183,4498,894,7791,40.9

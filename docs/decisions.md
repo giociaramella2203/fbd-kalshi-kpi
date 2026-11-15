@@ -431,3 +431,39 @@ Computed once, exactly as pre-specified above (the pre-specification is commit `
 **Notes.** 125 trades are held over [−1,+1] (after-close releases) and 88 over [0,+1]; one full-sample trade is not closed yet (day +1 after the last price date) and is left out. The Corwin–Schultz estimate with negatives set to zero is known to be biased upwards for liquid stocks, so the net figures are conservative; the gross figures already show there is nothing to net. The formula is from prior knowledge and is not checked against the paper (TODO). Not evaluated: trading the Kalshi contracts, the alt-data signal (b), any threshold other than zero.
 
 **Sanity check for the human.** `m7_rule_report.csv`: 85 and 212 trades. In `m7_trades.csv`, `entry_day` is before `day0` in every row (asserted in the script), and `position` has the sign of `signal`.
+
+## M9 review list (things to check before the slides)
+- **Kolari–Pynnönen adjusted BMP** (`eventstudy.bmp_test`, M6 step 2b): check the formula t_adj = t_BMP × √((1 − r̄)/(1 + (n − 1) r̄)) and our treatment of pairs on different days against the original paper.
+- **Corwin–Schultz spread** (`eventstudy.corwin_schultz`, M7): check the α, β, γ formulas and the handling of negative estimates and overnight gaps against the original paper.
+- The two Coinbase first prints (Q4'25, Q1'26) from the PDFs (Giovanni, M5 open issue 1).
+
+## M8 step 1 – label-snapshot rule per series, D19 filter v4 (15 Nov 2026)
+`tools/build_pretrain_series.py` → `data/interim/pretrain_series.csv` (git-ignored; committed copy `reports/tables/pretrain_series.csv`, 1,060 series). The filter kernel `kaggle/pretrain_filter/` now reads it (embedded at push time by the new `kaggle/_push.py`, which also lets later kernels carry `src/kpi` modules) and writes each event's snapshot. Outputs pulled to `reports/tables/pretrain_events_keep.csv` and `pretrain_filter_counts.csv` (`pretrain_dropped_series.csv` is replaced by the series table).
+
+**Rules** (the label is the PIT of the outcome under the crowd's distribution at the snapshot, so the snapshot must precede any observation of the outcome):
+
+| rule | pool | snapshot | why |
+|---|---|---|---|
+| `release` | economics (406 series, 5,742 events) | the market's close | these markets close before the number is published (jobless claims close 5 minutes before the release; daily AAA gas prices close the evening before), like a company KPI |
+| `before_local_day` | daily climate (55 series, 2,069 events) | close − 25 hours | checked on the markets tables: daily temperature markets close at about 01:00 local time after the measured day (05:00 UTC for New York, 08:00 UTC for Seattle), so close − 25 h is local midnight before it |
+| `before_et_day` | daily financials (23 series, 874 events) | midnight US Eastern at the start of the close date | before the measurement window (the trading day of the index close, FX fix or yield) opens |
+| `excluded` | crypto; hourly financials (D19); financials that are not daily (341 series with the hourly ones); climate that is not daily (117 series, 892 events) | – | D19, or the measured period cannot be read from the frequency (plan F5: excluded, not guessed) |
+
+- "Close" is the **earliest** close among the event's strikes (5% of events have strikes closing at different times).
+- **`partly_observed` flag**: 6 economics series (292 events, mostly weekly TSA check-ins and daily ERCOT peak demand) whose outcome accumulates while the market trades. They keep the release rule, as instructed for economics; the image builder drops events whose distribution has already collapsed (largest bin above 0.95), and the flag is kept in the image index so the ablation can be re-run without them. **Open question for Ion's QA.**
+
+**Filter result (kernel version 2).**
+
+| pool | events | excluded series | no price at snapshot | kept | kept, closed by 31 Jul 2026 |
+|---|---|---|---|---|---|
+| economics | 5,742 | 0 | 209 | 5,533 | 1,993 |
+| climate | 2,961 | 892 | 151 | 1,918 | 1,062 |
+| financials | 2,993 | 2,119 | 534 | 340 | 260 |
+| crypto | 1,487 | 1,487 | 0 | 0 | 0 |
+| total | 13,183 | 4,498 | 894 | 7,791 | 3,315 |
+
+- **Daily financials shrink to 340** (1,500 under the provisional proxy): most daily FX and index markets open on the day they measure, so nothing trades before the window opens. The financials stage of the ablation will be small.
+- **Climate drops from 2,475 to 1,918** because non-daily climate series are now excluded rather than given a guessed 24-hour lead.
+- **The downloaded pool is concentrated in Aug–Nov 2026** (4,476 of the 7,791 kept events). Hard rule 2 (splits by time) means the pre-training set must also stop at the company cutoff of 31 Jul 2026, otherwise the network would be trained on markets that traded during the test period. **Pre-training therefore uses the 3,315 events closed by 31 Jul 2026** (validation = the last two months, June–July 2026); the later ones are not used for training.
+
+**Sanity check for the human.** `reports/tables/pretrain_filter_counts.csv`: kept 5,533 / 1,918 / 340. In `pretrain_events_keep.csv`, a `KXHIGHTSEA` row has `snap_ts` exactly 25 hours before `close_ts`.
