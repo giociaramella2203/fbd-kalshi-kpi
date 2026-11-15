@@ -90,6 +90,30 @@ def predict(model, images, life_h, device="cpu"):
     return torch.softmax(logits, 1).cpu().numpy(), u.cpu().numpy()
 
 
+def predict_logits(model, images, life_h, device="cpu"):
+    """Raw class logits [n, 3] as a numpy array (for temperature scaling)."""
+    model.eval()
+    with torch.no_grad():
+        return model(*tensors(images, life_h, device=device))[0].cpu().numpy()
+
+
+def fit_temperature(logits, labels):
+    """The scalar T > 0 that minimises the log score of softmax(logits / T) on (validation) data."""
+    from scipy.optimize import minimize_scalar
+    z, y = np.asarray(logits, float), np.asarray(labels)
+
+    def nll(log_t):
+        a = z / np.exp(log_t)
+        return float((np.log(np.exp(a - a.max(1, keepdims=True)).sum(1)) + a.max(1) - a[np.arange(len(y)), y]).mean())
+    return float(np.exp(minimize_scalar(nll, bounds=(-3, 3), method="bounded").x))
+
+
+def softmax(logits, t=1.0):
+    a = np.asarray(logits, float) / t
+    e = np.exp(a - a.max(1, keepdims=True))
+    return e / e.sum(1, keepdims=True)
+
+
 def grad_cam(model, image, life_h, target, device="cpu"):
     """Grad-CAM map [16, 30] for one image: which regions of the last convolutional layer push the logit of
     class `target` up. Weights = mean gradient per filter; map = ReLU(weighted sum of the filters), resized."""

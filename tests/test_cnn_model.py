@@ -65,3 +65,14 @@ def test_five_channel_network_runs():
     net = md.BeliefCNN(channels=5)
     logits, u = net(torch.zeros(2, 5, 16, 30), torch.zeros(2))
     assert logits.shape == (2, 3) and u.shape == (2,)
+
+
+def test_temperature_scaling_recovers_overconfidence():
+    from kpi.cnn import model as md
+    rng = np.random.default_rng(0)
+    z = rng.normal(size=(20000, 3)) * 1.5
+    p = md.softmax(z)
+    y = (p.cumsum(1) < rng.random((20000, 1))).sum(1)    # labels drawn from the logits: z is calibrated
+    t = md.fit_temperature(3 * z, y)                     # ... made three times too confident
+    assert t == pytest.approx(3, rel=0.15)
+    assert md.softmax(3 * z, t).sum(1) == pytest.approx(np.ones(20000))
