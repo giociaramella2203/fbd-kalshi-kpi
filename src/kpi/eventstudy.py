@@ -117,11 +117,12 @@ def permutation_p(y, X, strata=None, j=1, n=9999, seed=20598):
 def surprise_regression(df, y, x, controls=(), cluster="week", n=9999, seed=20598):
     """y = a + b*x + controls, clustered by `cluster`. Returns one dict: b, its cluster SE and p-value
     (t distribution with G-1 degrees of freedom), wild-bootstrap p, permutation p (within cluster and
-    unrestricted), R2 and the sample sizes. Rows with a missing value are dropped."""
+    unrestricted), R2, the Spearman rank correlation of y and x, and the sample sizes. Rows with a missing value are dropped."""
     t = df[[y, x, *controls, cluster]].dropna()
     G = t[cluster].nunique()
     out = dict(y=y, x=x, controls="+".join(controls), n=len(t), n_clusters=G, beta=np.nan, se=np.nan, p_cluster=np.nan,
-               p_wild=np.nan, p_perm_within_week=np.nan, p_perm_all=np.nan, r2=np.nan, n_in_weeks_with_2plus=0)
+               p_wild=np.nan, p_perm_within_week=np.nan, p_perm_all=np.nan, r2=np.nan, n_in_weeks_with_2plus=0,
+               spearman=float(stats.spearmanr(t[y], t[x]).statistic) if len(t) > 2 else np.nan)      # rank correlation: not driven by outliers
     if len(t) < 10 or G < 5:
         return out                                               # too small to say anything
     Y, X, g = t[y].values.astype(float), np.column_stack([np.ones(len(t)), t[[x, *controls]].values.astype(float)]), t[cluster].values

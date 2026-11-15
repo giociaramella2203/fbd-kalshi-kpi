@@ -361,3 +361,24 @@ Code: `src/kpi/altdata.py` (real-time information sets, ratio nowcast), `fair_sh
 **Open issues.** (1) Everything is unverified; the main sample grows as release times are verified. (2) In the main sample the EPS control halves the KPI slope: with earnings-day releases the KPI surprise cannot be separated from the earnings news, and the EPS source is weak. (3) The Fama–French row is not comparable with the others until the factor file is refreshed (`tools/download_prices.py`). (4) Many firm-days carry more than one event (255 events on 218 firm-days in the full sample: same CAR, different z); week clusters cover it and the one-per-firm-day row agrees. (5) The wild-bootstrap p-values are well above the cluster p-values in the full sample (0.09 against 0.02): quote the bootstrap.
 
 **Sanity check for the human.** `reports/tables/m6_abs_ar_by_day.csv`: `day_+0` should be about three times every other column. `reports/tables/m6_regressions.csv`, first row: n 105, 39 clusters, beta 0.0110, se 0.0070. Figure: a slightly upward line through a wide cloud.
+
+## M6 step 2a – crowd revision T-7 → T-1 (15 Nov 2026, PROVISIONAL)
+The test for RQ part 2: do stock prices move with the crowd before the release, and does the crowd's revision predict the surprise? Code in `tools/run_m6.py`; table `reports/tables/m6_crowd_revision.csv`; new columns in `eventstudy.parquet` (`d_median`, `d_median_std`, `d_median_in_sd`, `car_m7_m1`, `car_between_snaps`).
+
+**Choices.**
+- **Revision** = change of the DKW implied median from the T-7 to the T-1 snapshot, signed so that + = towards better news: log change for level KPIs, points / 100 for percent KPIs; NaN if a median is ≤ 0 (6 events). **Standardized** = divided by its cross-sectional SD (3.5%), so slopes are per 1 SD. That SD is a full-sample constant: fine for scaling a regression, not usable as a trading threshold.
+- **Second version** (`d_median_in_sd`): the change in units of the crowd's own T-7 implied SD.
+- **Windows.** CAR[−10,−2] and CAR[−7,−1] as requested, plus the CAR over exactly the trading days between the two snapshots ([−5,−1] for pre-open releases, [−6,−2] for after-close releases, since T-1 is the close before the release date).
+- Same inference as M6 (week clusters, wild bootstrap, permutation, 9,999 draws); a Spearman rank correlation is added to every regression row because both revision measures have outliers.
+- Sample: 261 events have a median at both snapshots; 14 did not move. Main 106 events (41 weeks), full 260 (56 weeks). Only 43 (main) and 108 (full) pass the density quality filter at both snapshots.
+
+**Results.**
+- **Stock prices do not move with the crowd's revision.** Main sample, per 1 SD of revision: CAR[−10,−2] 0.0% (SE 0.4, p 0.95), CAR[−7,−1] −0.2% (p 0.45), between snapshots −0.1% (p 0.81). Full: +0.6% (cluster p 0.07, wild p 0.11), +0.3% (p 0.33), +0.1% (p 0.78). Rank correlations between −0.09 and +0.08. The largest estimate is the full sample with good densities at both snapshots: CAR[−7,−1] 1.7% (SE 1.1, cluster p 0.13, wild p 0.20, rank correlation 0.20; 108 events), not confirmed in the main sample (−0.8%, 43 events).
+- **The revision does not predict the surprise in its own direction.** PIT surprise on the standardized revision: +0.03 main (p 0.51), −0.02 full (p 0.67). If anything the sign is negative: rank correlation −0.15 in the full sample, the surprise has the same sign as the revision in 43% of the 219 events where the median moved, and in units of the T-7 SD the slope is −0.40 (cluster p 0.0003, wild p 0.05) full and −0.32 main (wild p 0.24).
+- **That negative sign is most likely measurement noise, not over-reaction.** A noisy T-1 median enters the revision with a plus sign and the surprise with a minus sign, which builds in a negative correlation. Consistent with this, the relation vanishes where both densities pass the quality filter (rank correlation −0.01 full, +0.07 main), and the eight largest SD-scaled revisions all fail it.
+
+**Reading for the research question.** With M6: the surprise moves the stock on the announcement (1.1–1.7% per unit of z), there is no clear pre-drift on the surprise, and the stock does not follow the crowd's last-week revision. So there is no evidence here that equity prices incorporate the crowd's information before the release, and no evidence against it either: the test has little power (R² below 1%).
+
+**Implication for M7.** A rule that trades on the direction of the crowd's revision has no support in these results. The only signal with support is the surprise itself, which is not known before the release.
+
+**Sanity check for the human.** `m6_crowd_revision.csv`, first row: n 106, 41 clusters, beta 0.0002. Row "reverse ... revision in units of the T-7 SD", full: beta −0.397.

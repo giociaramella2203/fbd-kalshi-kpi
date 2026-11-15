@@ -26,7 +26,7 @@ from kpi.io import INTERIM, RAW, ROOT
 
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
 BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
-WINDOWS = {"car_0_1": (0, 1), "car_m10_m2": (-10, -2), "car_2_20": (2, 20), "car_m1_1": (-1, 1), "car_m30_m20": (-30, -20)}
+WINDOWS = {"car_0_1": (0, 1), "car_m10_m2": (-10, -2), "car_2_20": (2, 20), "car_m1_1": (-1, 1), "car_m30_m20": (-30, -20), "car_m7_m1": (-7, -1)}
 N_DRAWS = 9999
 
 # ----------------------------------------------------------------------------- inputs
@@ -39,6 +39,7 @@ ff = ff.reindex(ret.index)                                                      
 close = prices.pivot(index="date", columns="ticker", values="close").reindex(ret.index)
 pit = pd.read_csv(TAB / "m4_pit_values.csv").set_index("event_ticker").pit                        # crowd CDF at the realised value, T-1
 dens = pd.read_parquet(PROC / "density.parquet")
+dens7 = dens[(dens.method == "dkw") & (dens.snapshot == "T-7")].set_index("event_ticker")
 dens = dens[(dens.method == "dkw") & (dens.snapshot == "T-1")].set_index("event_ticker")
 eps_file = RAW / "eps" / "yahoo_earnings_dates.csv"
 eps = pd.read_csv(eps_file) if eps_file.exists() else pd.DataFrame(columns=["ticker", "earnings_ts", "eps_estimate", "eps_reported"])
@@ -66,6 +67,21 @@ for e in events[events.event_study_ok].itertuples():
     # relative dispersion: sd / median for level KPIs; for percent KPIs (growth rates, margins) the sd in points / 100,
     # which is the same quantity (a 1-point sd on a growth rate is a 1% sd on the level)
     row["implied_sd_rel"] = np.nan if d is None else d.sd / 100 if e.unit == "percent" else d.sd / abs(d["median"])
+    # crowd revision: change of the implied median from the T-7 to the T-1 snapshot (both before the release), signed so
+    # that + = the crowd moved towards better news. Log change for level KPIs, points / 100 for percent KPIs.
+    if d is not None and e.event_ticker in dens7.index:
+        d7 = dens7.loc[e.event_ticker]
+        m1, m7 = d["median"], d7["median"]
+        change = (m1 - m7) / 100 if e.unit == "percent" else np.log(m1 / m7) if min(m1, m7) > 0 else np.nan
+        row["d_median"] = e.good_news_sign * change
+        row["d_median_in_sd"] = e.good_news_sign * (m1 - m7) / d7.sd if d7.sd > 0 else np.nan     # in units of the crowd's own T-7 SD
+        row["d_median_quality_ok"] = bool(d.quality_ok and d7.quality_ok)
+        # stock CAR over exactly the trading days between the two snapshots (after the T-7 close, up to the T-1 close)
+        day = lambda ts: ts.tz_convert("America/New_York").tz_localize(None).normalize()
+        i0 = ret.index.get_indexer([e.day0])[0]
+        a = ret.index.searchsorted(day(d7.snapshot_ts), side="right") - i0
+        b = ret.index.searchsorted(day(d.snapshot_ts), side="right") - 1 - i0
+        row["car_between_snaps"], row["between_snaps_window"] = es.car(r, spy, m, e.day0, (a, b)), f"[{a},{b}]"
     # F10: EPS surprise from Yahoo, matched on the earnings date (within one day of the release date), scaled by the
     # close of day -1. Source quality: unverified third-party estimate.
     rel = pd.Timestamp(e.release_ts.tz_convert("America/New_York").date())
@@ -81,6 +97,7 @@ t["log_implied_sd"] = np.log(t.implied_sd_rel)      # logs: the ratio is right-s
 t["standalone"] = t.release_type != "with_earnings"
 lo, hi = t.eps_surprise.quantile([0.01, 0.99])
 t["eps_surprise"] = t.eps_surprise.clip(lo, hi)                                                    # winsorised 1/99
+t["d_median_std"] = t.d_median / t.d_median.std()      # in cross-sectional SDs (a constant: scaling only)
 t["n_same_day"] = t.groupby("day0").stock_ticker.transform("nunique")
 t["signed_car_0_1"] = np.sign(t.z_pit) * t.car_0_1
 t.to_parquet(PROC / "eventstudy.parquet", index=False)
@@ -152,6 +169,25 @@ for sname, s in SAMPLES.items():
 regs = pd.DataFrame(rows)
 regs.to_csv(TAB / "m6_regressions.csv", index=False)
 
+# ----------------------------------------------------------------------------- crowd revision T-7 -> T-1 (RQ part 2)
+# (a) do stock prices move with the crowd before the release?  (b) does the revision predict the surprise that follows?
+rows = []
+for sname, s in SAMPLES.items():
+    q = s[s.d_median_quality_ok.fillna(False).astype(bool)]
+    reg("pre-release CAR on crowd revision", sname, "all releases", s, "car_m10_m2", "d_median_std")
+    reg("pre-release CAR on crowd revision", sname, "all releases", s, "car_m7_m1", "d_median_std")
+    reg("pre-release CAR on crowd revision", sname, "all releases", s, "car_between_snaps", "d_median_std")
+    reg("pre-release CAR on crowd revision", sname, "with earnings", s[~s.standalone], "car_m7_m1", "d_median_std")
+    reg("pre-release CAR on crowd revision", sname, "standalone KPI release", s[s.standalone], "car_m7_m1", "d_median_std")
+    reg("robustness: density quality at both snapshots", sname, "all releases", q, "car_m7_m1", "d_median_std")
+    reg("robustness: revision in units of the crowd's T-7 SD", sname, "all releases", s, "car_m7_m1", "d_median_in_sd")
+    reg("robustness: events where the median moved", sname, "all releases", s[s.d_median != 0], "car_m7_m1", "d_median_std")
+    reg("reverse: PIT surprise on crowd revision", sname, "all releases", s, "z_pit", "d_median_std")
+    reg("reverse: PIT surprise on crowd revision", sname, "all releases, density quality at both snapshots", q, "z_pit", "d_median_std")
+    reg("reverse: PIT surprise on crowd revision", sname, "all releases, revision in units of the T-7 SD", s, "z_pit", "d_median_in_sd")
+rev = pd.DataFrame(rows)
+rev.to_csv(TAB / "m6_crowd_revision.csv", index=False)
+
 # ----------------------------------------------------------------------------- figure
 main = t[t.day0_confident & t.z_pit.notna() & t.car_0_1.notna()]
 fig, axes = plt.subplots(1, 2, figsize=(12, 4.3), facecolor=BG, gridspec_kw=dict(width_ratios=[1.25, 1]))
@@ -188,4 +224,6 @@ print(counts.to_string(index=False))
 print(by_day.round(4).to_string(index=False))
 print(car_tab.round(4).to_string(index=False))
 print(regs.drop(columns=["x", "controls"]).round(4).to_string(index=False))
+print(rev.drop(columns=["controls"]).round(4).to_string(index=False))
+print(t.d_median.describe().round(4).to_string(), "| unchanged median:", int((t.d_median == 0).sum()), "| windows between snapshots:", t.between_snaps_window.value_counts().to_dict())
 print(f"EPS coverage of earnings-day events: {t[~t.standalone].eps_surprise.notna().mean():.0%}")
