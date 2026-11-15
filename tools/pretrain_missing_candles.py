@@ -12,7 +12,7 @@ for n in range(4):
             have |= set(pd.read_parquet(f, columns=["ticker"])["ticker"].unique())
     m["shard"] = n; m["has_candles"] = m.ticker.isin(have); M.append(m)
 m = pd.concat(M, ignore_index=True)
-o, c = pd.to_datetime(m.open_time, utc=True, errors="coerce"), pd.to_datetime(m.close_time, utc=True, errors="coerce")
+o, c = pd.to_datetime(m.open_time, utc=True, format="ISO8601"), pd.to_datetime(m.close_time, utc=True, format="ISO8601")
 life = (c - o).dt.total_seconds()
 m["interval"] = np.where(life.isna() | (life <= 0), -1, np.where(life >= 30*86400, 1440, np.where(life >= 6*3600, 60, 1)))
 m["vol"] = pd.to_numeric(m.volume_fp, errors="coerce").fillna(0)

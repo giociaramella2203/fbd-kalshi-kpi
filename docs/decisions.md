@@ -182,19 +182,22 @@ Decisions by Giovanni, recorded as D11–D14 in plan.md section 0. Code and tabl
   - **Central strikes** (the strike(s) around the realised value: the `yes` strike for bucket ladders, the last-yes/first-no pair for threshold ladders; the realised value is a proxy for the implied median): events losing at least one central strike = climate 7 of 2,650, crypto 12 of 1,376, economics 82 of 5,374 (1.5%), **financials 234 of 2,546 (9.2%)**; 223 of those 234 lose all their central strikes (the event is effectively untraded). Total 335 events of 11,946 (2.8%), none of them with volume at any central strike.
   - Consequence: for the CNN these are untraded ladders, not lost data. Drop events with no traded central strike (or with fewer than 3 traded strikes) at image-building time. Financials loses the most (hourly FX series); it should be reported when the ablation economics → +financials → +weather is described. Re-downloading would not help.
 
-## 15 Nov 2026 — Event filters for the CNN image builder (D19)
-For Ion's image builder, applied to the 13,183 pre-training events. `tools/pretrain_filters.py` → `reports/tables/pretrain_events_keep.csv` (one row per event with `reason` = keep / drop_series / no_traded_central) and `reports/tables/pretrain_filter_counts.csv`.
-1. **Drop series `KXEURUSDH` and `KXUSDJPYH` entirely** (hourly FX ladders, 99% and 95% of strikes never traded; D18 follow-up).
-2. **Drop events with no traded strike in the central region.** Central region = the strikes at the realised value (the `yes` bucket, or the last-yes / first-no pair of a threshold ladder) plus one neighbouring strike on each side; "traded" = the market has candles (equivalent to volume > 0, D18 follow-up). The realised value stands in for the implied median.
-3. Order: series first, then central filter on what is left.
+## 15 Nov 2026 — Event filters for the CNN image builder (D19, v2)
+For Ion's image builder, applied to the 13,183 pre-training events. `tools/pretrain_filters.py` → `reports/tables/pretrain_events_keep.csv` (one row per event: `reason` = keep / drop_series / no_traded_central, the central strike and its price) and `reports/tables/pretrain_filter_counts.csv`.
+- **Why v1 was replaced.** The first version defined the central region around the *realised* value. That conditions the sample on the outcome and would drop exactly the tail surprises the CNN has to learn from. v2 uses only information available at the label snapshot.
+1. **Drop series `KXEURUSDH` and `KXUSDJPYH` entirely** (hourly FX ladders; 99% and 95% of strikes never traded).
+2. **Central region** = the strike whose last price at the label snapshot is closest to 0.50 (bucket ladders: the highest-priced bucket), plus one neighbour on each side. **Drop events with no strike priced at the snapshot**, i.e. no traded strike in the central region (the central strike is chosen among priced strikes, so this is the same as "no trade before the snapshot").
+3. Order: series first, then the central filter.
+- **Snapshot proxy (to be replaced).** `data/interim/pretrain_series.csv` (measured-period rule per series, plan F5/D4) does not exist yet, so the label snapshot is approximated: economics = last candle before close (release-type); other categories = close − 24 h if the event's lifetime is ≥ 24 h (daily measured period), else close − 1 h (hourly). Price = last candle close (`price_close` or `price_close_dollars`) at or before the snapshot. Re-run once Ion has filled `pretrain_series.csv`.
 
 | category | events | removed: 2 FX series | removed: no traded central | kept | % removed |
 |---|---|---|---|---|---|
-| economics | 5,742 | 0 | 54 | 5,688 | 0.9 |
-| financials | 2,993 | 126 | 102 | 2,765 | 7.6 |
-| climate | 2,961 | 0 | 5 | 2,956 | 0.2 |
-| crypto | 1,487 | 0 | 5 | 1,482 | 0.3 |
-| total | 13,183 | 126 | 166 | 12,891 | 2.2 |
+| economics | 5,742 | 0 | 209 | 5,533 | 3.6 |
+| financials | 2,993 | 126 | 1,234 | 1,633 | 45.4 |
+| climate | 2,961 | 0 | 486 | 2,475 | 16.4 |
+| crypto | 1,487 | 0 | 1,219 | 268 | 82.0 |
+| total | 13,183 | 126 | 3,148 | 9,909 | 24.8 |
 
-- 1,237 kept events have no determinable central region (no `yes` market, or all/none resolved yes); they are kept, since the filter cannot be evaluated. Ion may want to drop them if images need the realised value.
-- Region is wider (±1 strike) than the central strikes counted in D18's follow-up (335 events), hence fewer events removed here.
+- **Reading it.** The removal is concentrated in events with lifetime < 24 h (hourly markets that open shortly before the measured hour): crypto 1,054 of 1,056 short events have no price at close − 1 h, financials 667 of 1,069, climate 386 of 395. This is plan F5's warning: under D4 the hourly pools (crypto in particular) are close to unusable (268 events left, none of them near an hour-level market), and should be reported as such rather than relabelled. Long-lived events lose little (climate 100 of 2,566, economics 30 of 2,323 daily-or-longer).
+- Median price of the central strike among kept events is 0.47–0.49 (climate, economics, financials) and 0.22 for crypto (many crypto ladders have all strikes far from 0.5 at the snapshot).
+- **Correction to the D18 follow-up.** The "125 markets with no valid open/close time (3.3%)" came from reading timestamps with `errors="coerce"` and a format inferred from the first row, which turned fractional-second timestamps into NaT. With `format="ISO8601"` it is 80 markets (financials, all without volume). The other D18 numbers are unchanged (daily 0.7%, 1-minute 1.5%, 60-minute 9.4%).
