@@ -108,3 +108,36 @@ def calibration_slope(p, y):
     """Slope of a linear regression of the outcome on the price (1 = calibrated, < 1 = prices too extreme)."""
     t = pd.DataFrame({"p": p, "y": y}).dropna()
     return float(np.polyfit(t.p, t.y, 1)[0]) if t.p.nunique() > 1 else np.nan
+
+
+# ----------------------------------------------------------------------------- encompassing (M5)
+def _ols_hc3(y, X):
+    import statsmodels.api as sm
+    return sm.OLS(y, X).fit(cov_type="HC3")
+
+
+def fair_shiller(g, g_crowd, g_alt, firm):
+    """Pooled Fair-Shiller regression with firm intercepts and HC3 standard errors:
+    g = a_firm + b_c * g_crowd + b_a * g_alt + u, all in log growth over the last reported value.
+    b_c != 0: the crowd has information beyond the alt-data nowcast (and vice versa). Descriptive only
+    with a handful of firms (plan F8). NaN if there are fewer than 3 residual degrees of freedom."""
+    t = pd.DataFrame({"g": g, "c": g_crowd, "a": g_alt, "f": firm}).dropna()
+    X = pd.concat([t[["c", "a"]], pd.get_dummies(t.f, dtype=float)], axis=1)
+    nan = dict(b_crowd=np.nan, se_crowd=np.nan, p_crowd=np.nan, b_alt=np.nan, se_alt=np.nan, p_alt=np.nan, r2=np.nan, n=len(t))
+    if len(t) - X.shape[1] < 3:
+        return nan
+    r = _ols_hc3(t.g, X)
+    return dict(b_crowd=r.params["c"], se_crowd=r.bse["c"], p_crowd=r.pvalues["c"], b_alt=r.params["a"], se_alt=r.bse["a"],
+                p_alt=r.pvalues["a"], r2=r.rsquared, n=len(t))
+
+
+def chong_hendry(ln_a, ln_f_crowd, ln_f_alt):
+    """Chong-Hendry form: (ln A - ln F_alt) = lambda * (ln F_crowd - ln F_alt) + u, no intercept, HC3.
+    lambda is the weight on the crowd in the best log-linear combination (1 = crowd only, 0 = nowcast only)."""
+    t = pd.DataFrame({"y": np.asarray(ln_a, float) - np.asarray(ln_f_alt, float),
+                      "x": np.asarray(ln_f_crowd, float) - np.asarray(ln_f_alt, float)}).dropna()
+    if len(t) < 4:
+        return dict(lambda_crowd=np.nan, se=np.nan, p_vs_0=np.nan, p_vs_1=np.nan, n=len(t))
+    r = _ols_hc3(t.y, t[["x"]])
+    lam, se = r.params["x"], r.bse["x"]
+    return dict(lambda_crowd=lam, se=se, p_vs_0=float(r.pvalues["x"]), p_vs_1=float(2 * stats.norm.sf(abs((lam - 1) / se))), n=len(t))

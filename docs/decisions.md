@@ -291,3 +291,38 @@ The freshness rule is the one that binds: it removes about a third of the events
 **Caveats.** (1) Nothing is verified; 12 events with gaps above 50% in M3's check are still in. (2) The benchmark comparison rests on 3–5 firms (Tesla, Coinbase, Robinhood and a few more) and on Kalshi settlements as history; Tesla's 2025Q4 value is missing from the history, which breaks the chain for 2026 Tesla events. (3) Block tests for percent KPIs have 1–2 blocks and are not usable. (4) DM p-values treat events as independent; the block test is the one to quote. (5) The 72-hour rule halves the T-7 sample, so the horizon profile compares 74 events, not 150.
 
 **Sanity check for the human.** `reports/tables/m4_benchmarks.csv`, first row: 12 events, crowd MAE 0.031, random-walk MAE 0.191. `reports/figures/m4_reliability.png`: the points should sit close to the diagonal.
+
+## M5 – alt-data nowcasts and encompassing (15 Nov 2026)
+Code: `src/kpi/altdata.py` (real-time information sets, ratio nowcast), `fair_shiller` / `chong_hendry` in `src/kpi/evaluation.py`, tests in `tests/test_altdata.py` (92 tests pass in total). Run: `python tools/run_m5.py`. Outputs: `reports/tables/m5_{coinbase_definitions,nowcast_vs_crowd,summary,encompassing}.csv`, `reports/figures/m5_errors_by_quarter.png`. Coinbase, Lyft and Uber are done; Tesla is not (no alt-data source).
+
+**Targets.** The values the firms reported, not Kalshi's settlement strings: `data/reference/altdata_reported.csv` (64 rows; every row has an EDGAR URL and the verbatim text containing the number, asserted when the file is built). Rebuild: `python tools/fetch_earnings_releases.py <cache dir>` then `python tools/build_altdata_reported.py <cache dir>`. Release time = EDGAR acceptance of that quarter's own earnings 8-K.
+
+**Choices.**
+- **Nowcast** = signal of the quarter × mean(reported / signal) over the last 4 previous quarters (at least 2). Only reported values released before the snapshot enter the ratio (tested).
+- **Snapshot** = the T-1 snapshot of the Kalshi event; the crowd forecast is the DKW median at T-1. Quarters without a Kalshi event get 20:00 UTC on the day before the release and are context rows only.
+- **Coinbase signal:** USD notional of the Exchange daily candles, days strictly before the snapshot's UTC date; always the full quarter.
+- **TLC signal:** month m counts as public from the end of month m+2 (conservative). At the snapshot **2 of the 3 months** of the quarter are known (1 of 3 in two Uber quarters); the ratio is estimated on the same months of past quarters. A full-quarter version is in the table as `nowcast_full_quarter_hindsight` and is **not real time**.
+- **Coinbase definition (rule 4).** To Q3'25 the target is Consumer + Institutional spot volume as first printed in the shareholder letters; Kalshi settled on exactly that (5 of 5 quarters with a settlement value, plus one with no value). From Q4'25 the letter's table is not machine-readable and the 2026 decks split spot into crypto spot and stablecoin trading. Kalshi's settlements for Q4'25 (271) and Q1'26 (202) equal **crypto spot + stablecoin trading** (271.2, 202.3), not crypto spot alone and not the total including derivatives (8 times larger). That sum continues the target and the three quarters are flagged `definition_break`; in the two overlap quarters it is 2.6% and 3.5% above the first-reported figure, so the series is not exactly continuous.
+- **Encompassing.** Fair–Shiller in log growth over the last reported value, firm intercepts, HC3; Chong–Hendry weight on the crowd, HC3 and an iid bootstrap over quarters. With 3 firms and 17 quarters the pooled p-values are **descriptive only** (rule 7); the per-firm rows and MAEs are the result. Lyft (3 quarters) and Uber (4) are too short for a regression.
+
+**Results (mean absolute log error, Kalshi quarters).**
+
+| firm | quarters | nowcast | crowd | 50/50 | random walk | crowd closer |
+|---|---|---|---|---|---|---|
+| Coinbase, clean definition | 7 | 1.9% | 4.4% | 1.9% | 41.8% | 2 of 7 |
+| Coinbase, all | 10 | 2.0% | 5.2% | 2.4% | 35.8% | 3 of 10 |
+| Lyft | 3 | 5.2% | 1.6% | 3.4% | 5.7% | 1 of 3 |
+| Uber | 4 | 7.4% | 1.2% | 3.1% | 5.1% | 4 of 4 |
+
+- **Coinbase: the exchange data are as good as the crowd or better.** The coverage ratio is stable (1.12–1.15). The crowd's mean error is driven by two quarters, 2024Q3 (−24%) and 2026Q1 (−17%); without them the two are equal (1.5% nowcast, 1.4% crowd), and the medians over all 10 are 1.4% and 1.7%. Only 5 of the 10 crowd densities pass the M3 quality filter (2024Q3 does not, 2026Q1 does). Chong–Hendry weight on the crowd, Coinbase only: 0.18 (bootstrap 0.17 to 0.78).
+- **Lyft and Uber: NYC trips add nothing to the crowd.** The Uber nowcast is too low in all 14 quarters with a nowcast (mean +8.9%): NYC is a shrinking share of a KPI that includes Delivery, so the ratio drifts up (79 → 125) and a trailing mean lags it. It is worse than the random walk. Lyft over 12 quarters: 7.8% against 4.3% for the random walk; 2026Q3 is off by 12% even with the full quarter in hindsight. Chong–Hendry weight on the crowd for Uber: 0.87 (4 quarters).
+- **Pooled** (clean definitions, 14 quarters, 3 firms): crowd 2.9%, nowcast 4.2%, 50/50 2.6%; Chong–Hendry weight on the crowd 0.45 (se 0.46; bootstrap 0.23 to 0.96): neither forecast encompasses the other, and nothing is significant.
+
+**Open issues.**
+1. **Possible small look-ahead in the Coinbase target for Q4'25 and Q1'26.** Their crypto-spot and stablecoin values are read from the Q2'26 and Q3'26 decks (the first prints are not readable) but dated at their own release. They enter the coverage ratio and the random walk of the 2026Q1 and 2026Q2 nowcasts. The two decks agree with each other and with Kalshi's settlements to rounding (271 / 202), so any restatement is below 0.2%. TODO (human): read the two first prints from the PDFs.
+2. Uber 2025Q4: Kalshi settled at 3,800 against 3,751 reported (flag `kalshi_rounded`, 1.3%); the reported value is the target. Three events have no Kalshi settlement value (Coinbase 2025Q3, Lyft 2026Q1, Uber 2026Q1).
+3. Lyft rides definition (bikes/scooters, FREENOW) is not checked against the contract rules beyond the flag column.
+4. The crowd side is unverified until the 54-event check (same caveat as M4).
+5. The earnings-release cache (146 text files) is outside the repo; re-fetch it to rebuild the CSV.
+
+**Sanity check for the human.** `reports/tables/m5_coinbase_definitions.csv`: rows 2025Q4 and 2026Q1, `kalshi_settlement_bn` 271 and 202 next to `crypto_spot_plus_stablecoin_bn` 271.2 and 202.3. `reports/figures/m5_errors_by_quarter.png`: Coinbase lines overlap except in 2024Q3 and 2026Q1; the Uber nowcast line is always above zero.
