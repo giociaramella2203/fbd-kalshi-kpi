@@ -482,3 +482,40 @@ Fixed now so that nothing is chosen on the test events. Code: `src/kpi/cnn/{imag
 - **Scores**: log score, Brier, RPS. Differences: HLN-corrected DM on the week means of the loss differential, and a week-block bootstrap interval (9,999 draws).
 - **Decision rule**: the extension "works" only if the headline model beats all three baselines on the log score with a bootstrap interval that excludes zero. Otherwise it is reported as not adding information beyond the final distribution.
 - **Network**: two blocks (5×3 convolution, batch norm, leaky ReLU, max-pool; 32 and 64 filters), dropout 0.5. Smaller than JKX (who start at 64 filters with millions of images). JKX's exact layer details are not checked against the paper (added to the M9 review list).
+
+## M8 steps 2–3 – CNN, RESULT (16 Nov 2026, PROVISIONAL)
+Run once, exactly as pre-specified above (pre-specification = commit `eb17945`, 19:39 on 15 Nov; the training kernel `giociara22/fbd-kalshi-cnn-train` ran at 19:51 on the committed `train.py`, GPU, 5 seeds). Outputs in `reports/tables/cnn/`: `cnn_scores.csv`, `cnn_tests.csv`, `cnn_predictions.csv` (one row per test event, every model's probabilities), `cnn_pretrain_log.csv`, `cnn_samples.csv`; figure `reports/figures/cnn_gradcam.png`.
+
+**Samples.** Company: 127 training events (43 weeks), **166 test events (13 weeks, Aug–Nov 2026)**. Pre-training (closed by 31 Jul 2026): economics 1,135 train / 295 validation; + financials 1,262 / 330; + climate 1,953 / 648 (validation = 9 weeks).
+
+**Test scores on the 166 company events (losses: lower is better).**
+
+| model | log score | Brier | RPS | accuracy |
+|---|---|---|---|---|
+| baseline 1: class frequencies (final distribution alone) | **1.031** | 0.619 | 0.182 | 52% |
+| baseline 2: path features, logistic | 1.181 | 0.667 | 0.192 | 52% |
+| baseline 2: path features, gradient boosting | 1.096 | 0.657 | 0.188 | 53% |
+| baseline 2: path features, logistic trained also on pre-training events | 1.055 | 0.623 | 0.188 | 52% |
+| baseline 3: CNN from scratch, company only | 1.133 | 0.674 | 0.196 | 49% |
+| **headline: CNN pre-trained on all pools, fine-tuned** | **1.283** | 0.732 | 0.211 | 46% |
+| CNN pre-trained on economics, fine-tuned | 1.161 | 0.682 | 0.200 | 49% |
+| CNN pre-trained on economics + financials, fine-tuned | 1.185 | 0.693 | 0.202 | 48% |
+| CNN pre-trained on economics, not fine-tuned | 1.015 | 0.606 | 0.180 | 52% |
+| CNN pre-trained on economics + financials, not fine-tuned | 1.024 | 0.612 | 0.182 | 52% |
+| CNN pre-trained on all pools, not fine-tuned | 1.040 | 0.619 | 0.185 | 52% |
+
+**Verdict by the pre-specified decision rule: the extension does not work.** The headline model is the *worst* of the eleven. Its log score is 0.25 above the class frequencies (week-block bootstrap 95%: +0.17 to +0.33; DM on week means p = 0.04; worse in 12 of 13 weeks), 0.15 above the CNN from scratch (+0.09 to +0.21) and 0.10 above the feature logistic regression (−0.01 to +0.22). It is reported as **not adding information beyond the final distribution**. No baseline beats the class frequencies either: the shape of the belief path does not predict on which side of the crowd's distribution the outcome falls. This agrees with M4 (the crowd is calibrated) and M7.
+
+**What went wrong with the headline model (description, not a fix).** Fine-tuning the heads for 30 epochs on 127 events makes every pre-trained network worse (economics: 1.015 before, 1.161 after), and more pre-training data makes it worse still. The fine-tuned model is over-confident (mean probability of the middle class 0.66 against a frequency of 0.52). The 30 epochs were fixed before training because there is no validation split; they are not changed after seeing the test set.
+
+**Ablation (pre-training validation, June–July 2026, log score minus class frequencies):** economics −0.011 (−0.025 to +0.002), + financials −0.018 (−0.035 to −0.001), + climate −0.018 (−0.039 to +0.001). Early stopping ends after 6 to 11 epochs. So on its own kind of market the network learns very little, and climate adds nothing.
+
+**Secondary, NOT pre-specified as the headline: the networks without fine-tuning.** The economics-only network applied to company events as it is scores 0.016 below the class frequencies (bootstrap −0.040 to +0.002, DM p = 0.045). It is one of three such variants, the interval includes zero, and the gain disappears with more pre-training pools (+0.009 with all three). To be shown as an exploratory row, not as a result.
+
+**Notes.**
+- The DM statistic (unweighted mean of 13 week means, one week has a single event) and the bootstrap mean (weighted by events; weeks 44–45 hold 75 of 166 events) can disagree in sign, e.g. pooled feature logistic vs class frequencies: mean +0.024, DM statistic −1.34. Report the bootstrap interval first.
+- Grad-CAM (six most confident test calls of the headline model): 5 of 6 are wrong, and the weight sits on single slices with no common pattern. Usable on a slide only as an illustration of a model that learned nothing.
+- **Open issue:** the image kernel dropped 47 pre-training events (25 climate, 17 financials, 5 economics, 0 company) with a `ZeroDivisionError` in the image builder (`image_drops.csv`). Not investigated; under 1% of the images and no company event, so the verdict cannot depend on it.
+- JKX layer details still unchecked (M9 review list).
+
+**Sanity check for the human.** `cnn_scores.csv`: `n_test` = 166 in every row and the first row's log score is 1.031. In `cnn_predictions.csv`, every `close_ts` is after 31 Jul 2026 and the three `prior_class_frequencies_p*` columns are the same in every row (0.192 / 0.592 / 0.215).
