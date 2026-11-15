@@ -28,10 +28,18 @@ CANDLE_FIELDS = {"price_last": ("price_close_dollars", "price_close"), "volume":
 
 def read_candles(path, columns=("price_last", "volume", "yes_bid", "yes_ask")):
     """One candle part file with unified numeric columns: ticker, ts (candle end, UTC) + `columns`.
-    price_last is NaN in hours without a trade."""
-    raw = pd.read_parquet(path, columns=["ticker", "end_period_ts"] + [f for c in columns for f in CANDLE_FIELDS[c]])
+    price_last is NaN in hours without a trade. An empty part file (0 rows, no columns: the downloader
+    writes one when a batch has no candles) gives an empty frame, and a part that only has one
+    generation of field names is read from the fields it has."""
+    import pyarrow.parquet as pq
+    have = set(pq.ParquetFile(path).schema_arrow.names)
+    if not {"ticker", "end_period_ts"} <= have:
+        return pd.DataFrame({"ticker": pd.Series(dtype="object"), "ts": pd.Series(dtype="datetime64[ns, UTC]"),
+                             **{c: pd.Series(dtype="float64") for c in columns}})
+    fields = [f for c in columns for f in CANDLE_FIELDS[c] if f in have]
+    raw = pd.read_parquet(path, columns=["ticker", "end_period_ts"] + fields)
     out = pd.DataFrame({"ticker": raw.ticker, "ts": pd.to_datetime(raw.end_period_ts, unit="s", utc=True)})
     for c in columns:
-        new, old = CANDLE_FIELDS[c]
-        out[c] = pd.to_numeric(raw[new].fillna(raw[old]), errors="coerce")
+        vals = [pd.to_numeric(raw[f], errors="coerce") for f in CANDLE_FIELDS[c] if f in have]
+        out[c] = vals[0].fillna(vals[1]) if len(vals) == 2 else vals[0] if vals else float("nan")
     return out
