@@ -95,3 +95,17 @@ def test_permutation_within_week_keeps_weeks_intact():
 def test_date_portfolio_counts_a_date_once():
     r = es.car_tests([0.02, 0.02, 0.02, -0.01, 0.01], ["a", "a", "a", "b", "c"])
     assert r["n"] == 5 and r["n_dates"] == 3 and r["mean_date_portfolio"] == pytest.approx(0.02 / 3)
+
+
+def test_bmp_and_kolari_pynnonen():
+    s = np.array([1.0, 2.0, 3.0, 2.0])                           # mean 2, sd 0.8165, n 4 -> t = 2 / (0.8165 / 2)
+    r = es.bmp_test(s)
+    assert r["t_bmp"] == pytest.approx(4.899, abs=0.001) and r["t_kp"] == r["t_bmp"]
+    assert es.bmp_test(s, r_bar=0.2)["t_kp"] == pytest.approx(4.899 * np.sqrt(0.8 / 1.6), abs=0.001)   # correlation shrinks t
+
+
+def test_twoway_equals_oneway_when_both_groupings_coincide():
+    t = panel(b=0.4)
+    X = np.column_stack([np.ones(len(t)), t.x.values])
+    b, se2 = es.twoway_cluster_se(t.y.values, X, t.week.values, t.week.values)
+    assert se2 == pytest.approx(es.cluster_ols(t.y.values, X, t.week.values)[1])

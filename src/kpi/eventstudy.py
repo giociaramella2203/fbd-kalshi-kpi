@@ -135,3 +135,28 @@ def surprise_regression(df, y, x, controls=(), cluster="week", n=9999, seed=2059
     for c, bc, sc in zip(controls, b[2:], se[2:]):
         out[f"beta_{c}"], out[f"se_{c}"] = bc, sc
     return out
+
+
+# ----------------------------------------------------------------------------- robustness (Step 7)
+def twoway_cluster_se(y, X, g1, g2):
+    """Two-way cluster-robust standard errors (Cameron, Gelbach & Miller 2011): the variance clustered by
+    g1 plus the variance clustered by g2 minus the variance clustered by their intersection.
+    Returns (coef, se); se is NaN where the combination is negative."""
+    both = pd.factorize(pd.Series(g1).astype(str) + "|" + pd.Series(g2).astype(str))[0]
+    b, s1 = cluster_ols(y, X, g1)
+    s2, s12 = cluster_ols(y, X, g2)[1], cluster_ols(y, X, both)[1]
+    return b, np.sqrt(np.where(s1**2 + s2**2 - s12**2 > 0, s1**2 + s2**2 - s12**2, np.nan))
+
+
+def bmp_test(scar, r_bar=0.0):
+    """Boehmer-Musumeci-Poulsen test of mean CAR = 0 on standardised CARs (CAR / its own standard
+    deviation), which is robust to the variance rising on the event day. With r_bar, the average
+    correlation between the events' abnormal returns, it becomes the Kolari-Pynnonen (2010) adjusted
+    test: t_adj = t_BMP x sqrt((1 - r_bar) / (1 + (n - 1) r_bar)). Returns dict(n, t_bmp, p_bmp, t_kp, p_kp)."""
+    s = np.asarray(scar, float)
+    s = s[np.isfinite(s)]
+    n = len(s)
+    t_bmp = s.mean() / (s.std(ddof=1) / np.sqrt(n))
+    t_kp = t_bmp * np.sqrt((1 - r_bar) / (1 + (n - 1) * r_bar))
+    p = lambda t: float(2 * stats.t.sf(abs(t), n - 1))
+    return dict(n=n, t_bmp=t_bmp, p_bmp=p(t_bmp), r_bar=r_bar, t_kp=t_kp, p_kp=p(t_kp))

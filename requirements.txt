@@ -5,6 +5,7 @@ scipy>=1.12
 scikit-learn>=1.4
 statsmodels>=0.14
 pyfixest>=0.18
+wildboottest>=0.3   # optional: only for the cross-check in tools/run_m6_robustness.py
 matplotlib>=3.8
 requests>=2.31
 fsspec>=2024.6   # tools/download_tlc.py (range reads of remote parquet)
