@@ -83,5 +83,5 @@ Kaggle kernels run up to ~12 h in the background; the downloader stops itself be
 | 5 | Alt-data nowcasts + encompassing (Coinbase first, then Lyft, Uber, Tesla if data) | Real-time information sets respected; Fair–Shiller / Chong–Hendry tables per firm |
 | 6 | Event study | CARs [0,+1], pre-drift [−10,−2], post-drift [+2,+20]; regressions on PIT surprise and implied dispersion; week-clustered SEs, wild bootstrap, permutation placebo |
 | 7 | Trading rule | Pre-specified rule, hit rate with exact CI, week-block bootstrap, net of spread estimate |
-| 8 | CNN extension (Kaggle GPU) | Image builder with tests; pre-train (economics → +financials → +weather ablation); fine-tune; beats or fails vs 3 baselines out of sample, reported honestly |
+| 8 | CNN extension (Kaggle GPU) | Image builder with tests; pre-train (economics → +daily financials → +climate ablation, D19; no crypto stage); fine-tune; beats or fails vs 3 baselines out of sample, reported honestly |
 | 9 | Slides + write-up | ~10 slides; every number traceable to a file in `reports/` |
