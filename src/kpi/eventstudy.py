@@ -160,3 +160,39 @@ def bmp_test(scar, r_bar=0.0):
     t_kp = t_bmp * np.sqrt((1 - r_bar) / (1 + (n - 1) * r_bar))
     p = lambda t: float(2 * stats.t.sf(abs(t), n - 1))
     return dict(n=n, t_bmp=t_bmp, p_bmp=p(t_bmp), r_bar=r_bar, t_kp=t_kp, p_kp=p(t_kp))
+
+
+# ----------------------------------------------------------------------------- trading rule (Step 7)
+def corwin_schultz(high, low):
+    """Corwin-Schultz (2012) bid-ask spread from daily highs and lows, as a fraction of the price.
+    Idea: the high-low range of one day contains the spread once and one day of volatility; the range
+    over two days contains the spread once and two days of volatility, so the two can be separated.
+    Returns the mean of the two-day estimates, negative ones set to zero. No overnight-gap adjustment.
+    Formula from prior knowledge; check against the paper before quoting (TODO)."""
+    h, l = np.asarray(high, float), np.asarray(low, float)
+    beta = np.log(h[:-1] / l[:-1])**2 + np.log(h[1:] / l[1:])**2
+    gamma = np.log(np.maximum(h[:-1], h[1:]) / np.minimum(l[:-1], l[1:]))**2
+    k = 3 - 2 * np.sqrt(2)
+    a = (np.sqrt(2 * beta) - np.sqrt(beta)) / k - np.sqrt(gamma / k)
+    return float(np.nanmean(np.maximum(2 * (np.exp(a) - 1) / (1 + np.exp(a)), 0)))
+
+
+def rule_report(trades, n=9999, seed=20598):
+    """Report for a long/short rule. `trades` has one row per trade: position (+1 / -1), hedged (the
+    hedged stock return over the holding period, before the position sign), cost (full spread), week.
+    Hit rate with a Clopper-Pearson interval, mean gross and net return with week-block bootstrap
+    intervals, and the percentile of the actual mean among placebos with the positions shuffled."""
+    from kpi.evaluation import block_bootstrap
+    t = trades.dropna(subset=["position", "hedged", "cost"]).copy()
+    t["gross"] = t.position * t.hedged
+    t["net"] = t.gross - t.cost
+    wins = int((t.gross > 0).sum())
+    hit = stats.binomtest(wins, len(t)).proportion_ci(0.95, method="exact")
+    boot = block_bootstrap(t, "week", lambda x: [x.gross.mean(), x.net.mean()], n=n, seed=seed)
+    (g_lo, n_lo), (g_hi, n_hi) = np.percentile(boot, [2.5, 97.5], axis=0)
+    rng = np.random.default_rng(seed)
+    placebo = np.array([(rng.permutation(t.position.values) * t.hedged.values).mean() for _ in range(n)])
+    return dict(n_trades=len(t), n_weeks=t.week.nunique(), share_long=(t.position > 0).mean(), hit_rate=wins / len(t),
+                hit_ci_low=hit.low, hit_ci_high=hit.high, mean_gross=t.gross.mean(), gross_ci_low=g_lo, gross_ci_high=g_hi,
+                mean_cost=t.cost.mean(), mean_net=t.net.mean(), net_ci_low=n_lo, net_ci_high=n_hi,
+                placebo_percentile=float(100 * (placebo < t.gross.mean()).mean()))

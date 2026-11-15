@@ -412,3 +412,22 @@ One rule, no variants, no tuning. Whatever it gives is reported.
 **What is reported (methodology Step 7), for each sample:** number of trades, distinct weeks and firms; share long; hit rate (share of trades with a positive gross return) with a Clopper–Pearson 95% interval; mean return per trade gross and net of the spread, each with a 95% interval from a week-block bootstrap (9,999 draws); the percentile of the actual mean gross return among 9,999 placebos in which the long/short signs are shuffled across trades. No annualised Sharpe ratio. Not evaluated: trading the Kalshi contracts themselves, and signal (b) of the methodology (alt-data nowcast minus crowd), which has 17 firm-quarters.
 
 **Decision rule for the slides.** The rule "works" only if, in the main sample, the net mean return's bootstrap interval excludes zero and the placebo percentile is above 97.5 or below 2.5. Otherwise it is reported as not profitable.
+
+## M7 – trading rule, RESULT (15 Nov 2026, PROVISIONAL)
+Computed once, exactly as pre-specified above (the pre-specification is commit `a53882b`, pushed before `tools/run_m7.py` was written). Code: `corwin_schultz` and `rule_report` in `src/kpi/eventstudy.py` (tested; 105 tests pass). Outputs: `reports/tables/m7_trades.csv` (one row per trade), `reports/tables/m7_rule_report.csv`.
+
+| | main (day 0 confident) | full |
+|---|---|---|
+| Trades / weeks / firms | 85 / 39 / 46 | 212 / 54 / 112 |
+| Share long | 56% | 51% |
+| Hit rate (Clopper–Pearson 95%) | 47% (36% to 58%) | 50% (43% to 57%) |
+| Mean gross return per trade (week-block bootstrap 95%) | +0.19% (−1.81% to +2.02%) | +0.21% (−1.03% to +1.53%) |
+| Mean spread cost (Corwin–Schultz) | 0.76% | 0.85% |
+| Mean net return per trade | −0.57% (−2.60% to +1.27%) | −0.64% (−1.85% to +0.67%) |
+| Percentile among 9,999 shuffled-sign placebos | 52 | 59 |
+
+**Verdict by the pre-specified decision rule: the rule is not profitable.** The hit rate is a coin flip, the gross return is indistinguishable from zero, the placebo percentile is in the middle of the distribution, and the spread turns the mean negative. The mirror-image (contrarian) rule would earn −0.19% gross before costs, so it does not work either. This matches the expectation recorded before computing and the Step 2a result: the crowd's last-week revision carries no tradable information about the announcement return.
+
+**Notes.** 125 trades are held over [−1,+1] (after-close releases) and 88 over [0,+1]; one full-sample trade is not closed yet (day +1 after the last price date) and is left out. The Corwin–Schultz estimate with negatives set to zero is known to be biased upwards for liquid stocks, so the net figures are conservative; the gross figures already show there is nothing to net. The formula is from prior knowledge and is not checked against the paper (TODO). Not evaluated: trading the Kalshi contracts, the alt-data signal (b), any threshold other than zero.
+
+**Sanity check for the human.** `m7_rule_report.csv`: 85 and 212 trades. In `m7_trades.csv`, `entry_day` is before `day0` in every row (asserted in the script), and `position` has the sign of `signal`.

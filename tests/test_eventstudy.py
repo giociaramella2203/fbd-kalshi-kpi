@@ -109,3 +109,23 @@ def test_twoway_equals_oneway_when_both_groupings_coincide():
     X = np.column_stack([np.ones(len(t)), t.x.values])
     b, se2 = es.twoway_cluster_se(t.y.values, X, t.week.values, t.week.values)
     assert se2 == pytest.approx(es.cluster_ols(t.y.values, X, t.week.values)[1])
+
+
+def test_corwin_schultz_recovers_a_pure_spread():
+    high, low = np.full(21, 100 * 1.005), np.full(21, 100 * 0.995)     # no volatility: the range is the 1% spread
+    assert es.corwin_schultz(high, low) == pytest.approx(0.01, abs=0.0002)
+    assert es.corwin_schultz(np.full(21, 100.0), np.full(21, 100.0)) == 0
+
+
+def test_rule_report_on_known_trades():
+    rng = np.random.default_rng(2)
+    pos = rng.choice([-1.0, 1.0], 80)
+    t = pd.DataFrame({"position": pos, "hedged": pos * 0.02 + rng.normal(0, 0.01, 80), "cost": 0.005, "week": rng.integers(0, 20, 80)})
+    r = es.rule_report(t, n=499)
+    assert r["n_trades"] == 80 and r["hit_rate"] > 0.9 and r["hit_ci_low"] < r["hit_rate"] < r["hit_ci_high"]
+    assert r["mean_gross"] == pytest.approx(0.02, abs=0.005) and r["mean_net"] == pytest.approx(r["mean_gross"] - 0.005)
+    assert r["gross_ci_low"] > 0 and r["placebo_percentile"] > 99
+    ci = stats_ci = es.stats.binomtest(8, 10).proportion_ci(0.95, method="exact")                 # Clopper-Pearson, known value
+    assert ci.low == pytest.approx(0.4439, abs=0.001) and ci.high == pytest.approx(0.9748, abs=0.001)
+    noise = t.assign(hedged=rng.normal(0, 0.01, 80))
+    assert 1 < es.rule_report(noise, n=499)["placebo_percentile"] < 99
