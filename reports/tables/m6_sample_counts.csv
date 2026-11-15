@@ -1,0 +1,7 @@
+sample,group,events,with_market_model,with_pit,signed_regression_sample,firms,firm_days,day0_dates,weeks,with_drift_window,with_eps_surprise,density_quality_ok
+main (day 0 confident),all releases,127,127,106,105,46,85,62,39,71,79,78
+main (day 0 confident),with earnings,101,101,85,84,42,73,53,31,51,79,59
+main (day 0 confident),standalone KPI release,26,26,21,21,4,12,10,10,20,0,19
+full,all releases,323,320,268,255,114,218,108,55,159,217,172
+full,with earnings,286,283,239,226,105,198,97,47,134,217,147
+full,standalone KPI release,37,37,29,29,9,20,18,17,25,0,25

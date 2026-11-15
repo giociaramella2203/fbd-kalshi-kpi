@@ -1,0 +1,136 @@
+"""Event study (methodology Step 6 and 7).
+
+Abnormal returns: factor model estimated on trading days [-250, -30] before day 0 (one factor = market
+model against SPY; three = Fama-French robustness). CAR = sum of abnormal returns over a window.
+Inference for CAR-on-surprise regressions: week-clustered standard errors, a wild cluster bootstrap and a
+permutation placebo. Everything is plain numpy so each step can be read and explained.
+"""
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+
+# ----------------------------------------------------------------------------- returns and CARs
+def daily_returns(prices, market="SPY"):
+    """Simple daily returns from adj_close, one column per ticker, on the market's trading dates.
+    A price missing for one day is carried forward (a foreign holiday: zero return that day and the whole
+    move on the next); longer gaps stay NaN."""
+    wide = prices.pivot(index="date", columns="ticker", values="adj_close").sort_index()
+    wide = wide[wide[market].notna()].ffill(limit=1)
+    return wide.pct_change(fill_method=None)
+
+
+def fit_model(ret, factors, day0, est=(-250, -30), min_days=100):
+    """OLS of the stock return on the factor returns over trading days [day0-250, day0-30].
+    `ret` (Series) and `factors` (DataFrame) share the same trading-date index.
+    Returns dict(alpha, beta (array), resid_sd, n_est_days), or None if day 0 is not a trading day or
+    fewer than `min_days` days are usable."""
+    i = factors.index.get_indexer([pd.Timestamp(day0)])[0]
+    if i < 0:
+        return None
+    rows = slice(max(0, i + est[0]), max(0, i + est[1] + 1))
+    y, X = ret.iloc[rows].values, factors.iloc[rows].values
+    ok = np.isfinite(y) & np.isfinite(X).all(axis=1)
+    if ok.sum() < min_days:
+        return None
+    Xc = np.column_stack([np.ones(ok.sum()), X[ok]])
+    coef = np.linalg.lstsq(Xc, y[ok], rcond=None)[0]
+    resid = y[ok] - Xc @ coef
+    return dict(alpha=coef[0], beta=coef[1:], resid_sd=resid.std(ddof=Xc.shape[1]), n_est_days=int(ok.sum()))
+
+
+def car(ret, factors, model, day0, window):
+    """Cumulative abnormal return over trading days [day0+a, day0+b] (both included).
+    NaN if there is no model, the window runs off the data, or a return in it is missing."""
+    i = factors.index.get_indexer([pd.Timestamp(day0)])[0]
+    a, b = i + window[0], i + window[1]
+    if model is None or i < 0 or a < 0 or b >= len(factors):
+        return np.nan
+    ar = ret.iloc[a:b + 1].values - model["alpha"] - factors.iloc[a:b + 1].values @ model["beta"]
+    return float(ar.sum()) if np.isfinite(ar).all() else np.nan
+
+
+def pit_surprise(pit, sign):
+    """z = sign x Phi^-1(PIT): how far the realised KPI landed in the crowd's distribution, in normal
+    units, positive = better news than expected. NaN when the KPI has no good-news sign (headcount, D13)."""
+    return sign * stats.norm.ppf(pit)
+
+
+# ----------------------------------------------------------------------------- tests on mean CARs
+def car_tests(cars, dates):
+    """Mean CAR with a plain t-test and a date-portfolio t-test (average the CARs that share a day 0,
+    then test across dates, so that events on the same day count once)."""
+    c = pd.DataFrame({"car": np.asarray(cars, float), "d": np.asarray(dates)}).dropna()
+    port = c.groupby("d").car.mean()
+    plain, by_date = stats.ttest_1samp(c.car, 0), stats.ttest_1samp(port, 0)
+    return dict(n=len(c), mean=c.car.mean(), t_plain=plain.statistic, p_plain=plain.pvalue,
+                n_dates=len(port), mean_date_portfolio=port.mean(), t_date=by_date.statistic, p_date=by_date.pvalue)
+
+
+# ----------------------------------------------------------------------------- regressions with week clusters
+def cluster_ols(y, X, groups):
+    """OLS coefficients and cluster-robust standard errors (CR1, the Stata default).
+    X must already contain the constant. Returns (coef, se)."""
+    codes = pd.factorize(groups)[0]
+    G, (n, k) = codes.max() + 1, X.shape
+    XtX_inv = np.linalg.inv(X.T @ X)
+    b = XtX_inv @ X.T @ y
+    scores = np.zeros((G, k))
+    np.add.at(scores, codes, X * (y - X @ b)[:, None])          # sum of x_i * residual_i within each cluster
+    V = XtX_inv @ scores.T @ scores @ XtX_inv * G / (G - 1) * (n - 1) / (n - k)
+    return b, np.sqrt(np.diag(V))
+
+
+def wild_cluster_p(y, X, groups, j=1, n=9999, seed=20598):
+    """Wild cluster bootstrap-t p-value for H0: coefficient j = 0 (Cameron, Gelbach & Miller 2008).
+    The null is imposed: residuals of the regression without column j get one random sign per cluster,
+    a new y is built, and the cluster t-statistic is recomputed; p = share of |t*| >= |t|."""
+    codes = pd.factorize(groups)[0]
+    b, se = cluster_ols(y, X, codes)
+    Xr = np.delete(X, j, axis=1)
+    fitted = Xr @ np.linalg.lstsq(Xr, y, rcond=None)[0]
+    resid = y - fitted
+    rng = np.random.default_rng(seed)
+    t = np.empty(n)
+    for i in range(n):
+        signs = rng.choice([-1.0, 1.0], codes.max() + 1)[codes]
+        bb, sb = cluster_ols(fitted + signs * resid, X, codes)
+        t[i] = bb[j] / sb[j]
+    return float((np.abs(t) >= abs(b[j] / se[j])).mean())
+
+
+def permutation_p(y, X, strata=None, j=1, n=9999, seed=20598):
+    """Placebo test: shuffle column j of X (the surprise) across events and re-estimate the coefficient;
+    p = share of shuffles with |coef| >= the actual one. With `strata` (the week) the shuffle is within
+    stratum only, which keeps week-level shocks in place; an event alone in its week then never moves."""
+    codes = np.zeros(len(y), int) if strata is None else pd.factorize(strata)[0]
+    base = np.argsort(codes, kind="stable")
+    actual = abs(np.linalg.lstsq(X, y, rcond=None)[0][j])
+    rng = np.random.default_rng(seed)
+    Xp, hits = X.copy(), 0
+    for _ in range(n):
+        Xp[base, j] = X[np.lexsort((rng.random(len(y)), codes)), j]      # random order inside each stratum
+        hits += abs(np.linalg.lstsq(Xp, y, rcond=None)[0][j]) >= actual - 1e-12
+    return (1 + hits) / (n + 1)
+
+
+def surprise_regression(df, y, x, controls=(), cluster="week", n=9999, seed=20598):
+    """y = a + b*x + controls, clustered by `cluster`. Returns one dict: b, its cluster SE and p-value
+    (t distribution with G-1 degrees of freedom), wild-bootstrap p, permutation p (within cluster and
+    unrestricted), R2 and the sample sizes. Rows with a missing value are dropped."""
+    t = df[[y, x, *controls, cluster]].dropna()
+    G = t[cluster].nunique()
+    out = dict(y=y, x=x, controls="+".join(controls), n=len(t), n_clusters=G, beta=np.nan, se=np.nan, p_cluster=np.nan,
+               p_wild=np.nan, p_perm_within_week=np.nan, p_perm_all=np.nan, r2=np.nan, n_in_weeks_with_2plus=0)
+    if len(t) < 10 or G < 5:
+        return out                                               # too small to say anything
+    Y, X, g = t[y].values.astype(float), np.column_stack([np.ones(len(t)), t[[x, *controls]].values.astype(float)]), t[cluster].values
+    b, se = cluster_ols(Y, X, g)
+    resid = Y - X @ b
+    out.update(beta=b[1], se=se[1], p_cluster=float(2 * stats.t.sf(abs(b[1] / se[1]), G - 1)),
+               p_wild=wild_cluster_p(Y, X, g, n=n, seed=seed), p_perm_within_week=permutation_p(Y, X, g, n=n, seed=seed),
+               p_perm_all=permutation_p(Y, X, None, n=n, seed=seed), r2=1 - resid.var() / Y.var(),
+               n_in_weeks_with_2plus=int(t[cluster].map(t[cluster].value_counts()).ge(2).sum()))
+    for c, bc, sc in zip(controls, b[2:], se[2:]):
+        out[f"beta_{c}"], out[f"se_{c}"] = bc, sc
+    return out

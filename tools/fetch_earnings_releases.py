@@ -1,6 +1,6 @@
 """Fetch the text of every earnings 8-K (item 2.02) exhibit of the alt-data firms since 2023 into a cache
 folder, one document at a time (M5: reported-KPI history for Coinbase, Lyft, Uber). No interpretation here.
-usage: python tools/fetch_earnings_releases.py <cache dir>"""
+usage: python tools/fetch_earnings_releases.py [cache dir]   (default data/raw/earnings_releases, git-ignored)"""
 import html
 import os
 import re
@@ -13,9 +13,9 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from kpi.events import edgar_filings
-from kpi.io import env
+from kpi.io import RAW, env
 
-OUT = sys.argv[1]
+OUT = sys.argv[1] if len(sys.argv) > 1 else str(RAW / "earnings_releases")
 os.makedirs(OUT, exist_ok=True)
 UA = env("SEC_USER_AGENT") or sys.exit("SEC_USER_AGENT missing in .env")
 FIRMS = {"COIN": 1679788, "LYFT": 1759509, "UBER": 1543151}

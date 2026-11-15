@@ -1,0 +1,97 @@
+"""Tests for kpi.eventstudy on simulated prices and regressions with known answers."""
+import numpy as np
+import pandas as pd
+import pytest
+import statsmodels.api as sm
+
+from kpi import eventstudy as es
+
+
+def simulated(n=400, beta=1.3, jump=0.03, seed=1):
+    rng = np.random.default_rng(seed)
+    dates = pd.bdate_range("2024-01-01", periods=n)
+    mkt = pd.DataFrame({"SPY": rng.normal(0, 0.01, n)}, index=dates)
+    ret = pd.Series(0.0002 + beta * mkt.SPY.values + rng.normal(0, 0.002, n), index=dates)
+    day0 = dates[300]
+    ret.iloc[300] += jump                                        # planted announcement return
+    return ret, mkt, day0
+
+
+def test_planted_jump_is_in_the_announcement_window_only():
+    ret, mkt, day0 = simulated()
+    m = es.fit_model(ret, mkt, day0)
+    assert m["beta"][0] == pytest.approx(1.3, abs=0.05) and m["n_est_days"] == 221      # days -250 .. -30
+    assert es.car(ret, mkt, m, day0, (0, 1)) == pytest.approx(0.03, abs=0.008)
+    assert abs(es.car(ret, mkt, m, day0, (-10, -2))) < 0.02
+    assert abs(es.car(ret, mkt, m, day0, (2, 20))) < 0.03
+    ret2 = ret.copy(); ret2.iloc[300:] += 0.5                    # the model never sees day 0 or later
+    assert es.fit_model(ret2, mkt, day0)["alpha"] == m["alpha"]
+
+
+def test_too_little_data_gives_nan():
+    ret, mkt, day0 = simulated()
+    assert es.fit_model(ret, mkt, ret.index[120]) is None                      # 91 estimation days
+    assert es.fit_model(ret, mkt, pd.Timestamp("2024-01-06")) is None          # a Saturday
+    assert np.isnan(es.car(ret, mkt, None, day0, (0, 1)))
+    m = es.fit_model(ret, mkt, day0)
+    assert np.isnan(es.car(ret, mkt, m, ret.index[-5], (2, 20)))               # window runs past the data
+    hole = ret.copy(); hole.iloc[301] = np.nan
+    assert np.isnan(es.car(hole, mkt, m, day0, (0, 1)))
+
+
+def test_daily_returns_carry_one_missing_day():
+    d = pd.bdate_range("2024-01-01", periods=5)
+    p = pd.DataFrame({"date": list(d) * 2, "ticker": ["SPY"] * 5 + ["X"] * 5,
+                      "adj_close": [100, 101, 102, 103, 104, 10, np.nan, 11, np.nan, np.nan]})
+    r = es.daily_returns(p)
+    assert r.X.iloc[1] == 0 and r.X.iloc[2] == pytest.approx(0.1) and np.isnan(r.X.iloc[4])
+
+
+def test_pit_surprise_sign_and_headcount():
+    z = es.pit_surprise(np.array([0.5, 0.975, 0.975, 0.9]), np.array([1, 1, -1, np.nan]))
+    assert z[0] == 0 and z[1] == pytest.approx(1.96, abs=0.01) and z[2] == pytest.approx(-1.96, abs=0.01) and np.isnan(z[3])
+
+
+def panel(n=120, weeks=30, b=0.0, seed=0):
+    rng = np.random.default_rng(seed)
+    week = rng.integers(0, weeks, n)
+    x = rng.normal(0, 1, n)
+    y = b * x + rng.normal(0, 1, weeks)[week] * 0.5 + rng.normal(0, 1, n)      # common week shock
+    return pd.DataFrame({"y": y, "x": x, "week": week})
+
+
+def test_cluster_ols_matches_statsmodels():
+    t = panel(b=0.4)
+    X = sm.add_constant(t[["x"]]).values
+    b, se = es.cluster_ols(t.y.values, X, t.week.values)
+    ref = sm.OLS(t.y.values, X).fit(cov_type="cluster", cov_kwds={"groups": t.week.values})
+    assert b == pytest.approx(ref.params) and se == pytest.approx(ref.bse)
+
+
+def test_planted_effect_is_found_and_null_is_not():
+    r = es.surprise_regression(panel(b=0.6, seed=3), "y", "x", n=499)
+    assert r["beta"] == pytest.approx(0.6, abs=0.25) and r["p_wild"] < 0.02 and r["p_perm_all"] < 0.02 and r["n_clusters"] <= 30
+    assert es.surprise_regression(panel(n=8), "y", "x", n=99)["n"] == 8        # too small: no estimate, no crash
+
+
+def test_p_values_are_roughly_uniform_under_the_null():
+    wild, perm = [], []
+    for s in range(120):
+        t = panel(seed=100 + s)
+        X = np.column_stack([np.ones(len(t)), t.x.values])
+        wild.append(es.wild_cluster_p(t.y.values, X, t.week.values, n=199, seed=s))
+        perm.append(es.permutation_p(t.y.values, X, t.week.values, n=199, seed=s))
+    for p in (np.array(wild), np.array(perm)):
+        assert 0.4 < p.mean() < 0.6 and (p < 0.10).mean() < 0.20
+
+
+def test_permutation_within_week_keeps_weeks_intact():
+    t = panel(n=40, weeks=40)
+    t["week"] = np.arange(40)                                    # every event alone in its week: nothing can move
+    X = np.column_stack([np.ones(40), t.x.values])
+    assert es.permutation_p(t.y.values, X, t.week.values, n=50) == 1.0
+
+
+def test_date_portfolio_counts_a_date_once():
+    r = es.car_tests([0.02, 0.02, 0.02, -0.01, 0.01], ["a", "a", "a", "b", "c"])
+    assert r["n"] == 5 and r["n_dates"] == 3 and r["mean_date_portfolio"] == pytest.approx(0.02 / 3)

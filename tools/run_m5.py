@@ -121,6 +121,10 @@ for name, col in (("nowcast", "nowcast"), ("crowd", "crowd_median"), ("combo", "
     t[f"logerr_{name}"] = np.log(t.target / t[col])
 t["clean_definition"] = ~t.definition_flag.str.contains("definition_break|MISMATCH", na=False)
 t["in_comparison"] = t.crowd_median.notna() & t.nowcast.notna()
+# Coinbase quarters from Q4'25 on: Kalshi settles on a different series (crypto spot + stablecoin trading), so a crowd miss
+# there may be a disagreement about the definition, not about volume. Do not read it as a pure forecasting error.
+t["definition_break_period"] = (t.stock_ticker == "COIN") & (pd.PeriodIndex(t.fiscal_period, freq="Q") >= pd.Period("2025Q4"))
+t["crowd_miss_over_10pct"] = t.logerr_crowd.abs() > 0.10
 t.to_csv(TAB / "m5_nowcast_vs_crowd.csv", index=False)
 
 # ----------------------------------------------------------------------------- summaries
@@ -129,7 +133,9 @@ for tk, g in t.groupby("stock_ticker"):
     for label, x in (("Kalshi quarters, clean definition", g[g.in_comparison & g.clean_definition]), ("Kalshi quarters, all", g[g.in_comparison]),
                      ("all quarters with a nowcast (no crowd)", g[g.nowcast.notna()])):
         rows.append(dict(stock_ticker=tk, sample=label, n_quarters=len(x), **{f"mae_{k}": x[f"logerr_{k}"].abs().mean() for k in ("nowcast", "crowd", "combo", "rw")},
-                         bias_nowcast=x.logerr_nowcast.mean(), crowd_closer_than_nowcast=int((x.logerr_crowd.abs() < x.logerr_nowcast.abs()).sum())))
+                         bias_nowcast=x.logerr_nowcast.mean(), crowd_closer_than_nowcast=int((x.logerr_crowd.abs() < x.logerr_nowcast.abs()).sum()),
+                         crowd_misses_over_10pct=int(x.crowd_miss_over_10pct.sum()),
+                         misses_in_definition_break_period=int((x.crowd_miss_over_10pct & x.definition_break_period).sum())))
 summ = pd.DataFrame(rows)
 summ.to_csv(TAB / "m5_summary.csv", index=False)
 
@@ -152,7 +158,7 @@ for label, z in (("clean definitions, all three firms", x[x.clean_definition]), 
                  ("Lyft only", x[x.stock_ticker == "LYFT"]), ("Uber only", x[x.stock_ticker == "UBER"])):
     fs = ev.fair_shiller(z.g, z.g_crowd, z.g_alt, z.stock_ticker)
     ch = ev.chong_hendry(np.log(z.target), np.log(z.crowd_median), np.log(z.nowcast))
-    lo, hi = lam_boot(z) if len(z) >= 4 else (np.nan, np.nan)
+    lo, hi = lam_boot(z) if len(z) >= 6 else (np.nan, np.nan)
     rows.append(dict(sample=label, n=len(z), n_firms=z.stock_ticker.nunique(), **{f"fs_{k}": v for k, v in fs.items() if k != "n"},
                      ch_lambda_crowd=ch["lambda_crowd"], ch_se=ch["se"], ch_p_vs_0=ch["p_vs_0"], ch_p_vs_1=ch["p_vs_1"], ch_boot_ci95=f"{lo:.2f} to {hi:.2f}",
                      mae_crowd=z.logerr_crowd.abs().mean(), mae_nowcast=z.logerr_nowcast.abs().mean(), mae_combo=z.logerr_combo.abs().mean()))
@@ -184,6 +190,6 @@ pd.set_option("display.width", 260, "display.max_columns", 40, "display.max_colw
 print(dt[["kalshi_settlement_bn", "spot_first_reported_bn", "crypto_spot_bn", "crypto_spot_plus_stablecoin_bn", "total_incl_derivatives_bn", "definition_flag"]].round(1).to_string())
 k = t[t.in_comparison]
 print(k[["stock_ticker", "fiscal_period", "target", "data_known", "coverage_ratio", "n_prior_quarters", "nowcast", "crowd_median", "a_prev",
-         "logerr_nowcast", "logerr_crowd", "logerr_combo", "logerr_rw", "clean_definition", "crowd_quality_ok"]].round(3).to_string(index=False))
+         "logerr_nowcast", "logerr_crowd", "logerr_combo", "logerr_rw", "clean_definition", "definition_break_period", "crowd_miss_over_10pct", "crowd_quality_ok"]].round(3).to_string(index=False))
 print(summ.round(4).to_string(index=False))
 print(enc.round(3).T.to_string())

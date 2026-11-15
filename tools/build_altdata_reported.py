@@ -2,7 +2,7 @@
 fetch_earnings_releases.py. Output: data/reference/altdata_reported.csv, one row per firm x series x quarter
 with the value, its release time (EDGAR acceptance of that quarter's own earnings 8-K), source URL and the
 verbatim text it was read from. A row is written only if its value occurs in the quoted text.
-usage: python tools/build_altdata_reported.py <cache dir>
+usage: python tools/build_altdata_reported.py [cache dir]   (default data/raw/earnings_releases)
 
 Series
   LYFT  rides (millions)             table "Rides <current> <previous quarter> <year ago>"
@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pandas as pd
 
-D = sys.argv[1]
 ROOT = Path(__file__).parents[1]
+D = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "data" / "raw" / "earnings_releases")
 fil = pd.read_csv(f"{D}/_filings.csv", parse_dates=["accepted"])
 fil["q"] = [(pd.Period(a.tz_convert("America/New_York").tz_localize(None), freq="Q") - 1) for a in fil.accepted]   # the quarter reported
 
