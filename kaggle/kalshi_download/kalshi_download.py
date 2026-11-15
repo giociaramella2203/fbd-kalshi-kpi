@@ -35,8 +35,9 @@ import pandas as pd
 import requests
 
 # ------------------------------------------------------------------ CONFIG (edit before pushing)
-MODE = "company"            # "company" or "pretrain"   (set by push.py)
+MODE = "company"            # "company", "pretrain", "extra_count" or "extra"   (set by push.py)
 SHARD, N_SHARDS = 0, 1      # pretrain: 4 shards, one kernel each (set by push.py)
+EXTRA_SERIES = []           # extra modes: [(series_ticker, bucket)] of the daily climate / financials series (set by push.py)
 SEED = 20598                # fixed seed for the pre-train sample
 KEEP_PER_SERIES = 100       # pretrain: at most this many (randomly chosen) events kept per sampled series
 PRETRAIN_SAMPLE_PER_CATEGORY = {  # max ladder events per category in pretrain mode (None = all)
@@ -120,6 +121,13 @@ def pretrain_bucket(s):
         if k in cat:
             return v
     return None
+
+
+def already_downloaded():
+    """Event tickers already in the attached dataset (extra modes download only what is missing)."""
+    import glob
+    files = glob.glob("/kaggle/input/**/markets_part*.parquet", recursive=True)
+    return set(pd.concat(pd.read_parquet(f, columns=["event_ticker"]) for f in files).event_ticker) if files else set()
 
 
 def in_shard(event_ticker):
@@ -220,8 +228,13 @@ MARKET_FIELDS = ["ticker", "event_ticker", "title", "subtitle", "yes_sub_title",
 
 
 def main():
-    series = paginate("/series", {}, "series")
-    if MODE == "company":
+    extra = MODE.startswith("extra")
+    series = [] if extra else paginate("/series", {}, "series")
+    have = already_downloaded() if extra else set()
+    if extra:
+        chosen = [dict(ticker=t, _bucket=b) for t, b in EXTRA_SERIES]
+        print(f"{MODE}: {len(chosen)} series, {len(have)} events already in the dataset")
+    elif MODE == "company":
         chosen = [dict(s, _bucket="company") for s in series if is_company_series(s)]
     else:
         chosen = []
@@ -231,24 +244,36 @@ def main():
                 chosen.append(dict(s, _bucket=b))
     os.makedirs(OUT, exist_ok=True)
     pd.DataFrame(chosen).to_csv(f"{OUT}/series_{MODE}_shard{SHARD}.csv", index=False)
-    print(f"{MODE}: {len(chosen)} series selected out of {len(series)}")
+    if not extra:
+        print(f"{MODE}: {len(chosen)} series selected out of {len(series)}")
 
     # 1) list settled ladder events per series (pretrain: keep a random subset per sampled series)
+    counts = []
     kept = []  # (series_ticker, bucket, [[markets of event 1], [markets of event 2], ...] in random order)
     for s in chosen:
         if out_of_time():
             break
-        mk = settled_markets(s["ticker"], max_pages=None if MODE == "company" else 20)
+        mk = settled_markets(s["ticker"], max_pages=20 if MODE == "pretrain" else None)
         by_event = {}
         for m in mk:
             by_event.setdefault(m.get("event_ticker"), []).append(m)
         ladders = [e for e, ms in by_event.items() if e and len(ms) >= LADDER_MIN_STRIKES]
+        counts.append(dict(series_ticker=s["ticker"], bucket=s["_bucket"], events_listed=len(ladders), events_already=sum(e in have for e in ladders),
+                           events_remaining=sum(e not in have for e in ladders), markets_remaining=sum(len(by_event[e]) for e in ladders if e not in have)))
+        ladders = [e for e in ladders if e not in have]
         if not ladders:
             continue
         order = shuffled(s["ticker"], ladders)
         if MODE == "pretrain" and PRETRAIN_SAMPLE_PER_CATEGORY.get(s["_bucket"]) is not None:
             order = order[:KEEP_PER_SERIES]
         kept.append((s["ticker"], s["_bucket"], [by_event[e] for e in order]))
+
+    if MODE == "extra_count":                      # listing run: metadata only, no candles
+        pd.DataFrame(counts).to_csv(f"{OUT}/extra_counts.csv", index=False)
+        t = pd.DataFrame(counts).groupby("bucket")[["events_listed", "events_already", "events_remaining", "markets_remaining"]].sum()
+        print(t.to_string())
+        print(f"shards of 90,000 markets: {-(-int(t.markets_remaining.sum()) // 90000)}")
+        return
 
     # 2) equal cap per series within each bucket, then keep this shard's events
     per_bucket_count, todo = {}, []
@@ -259,7 +284,7 @@ def main():
         print(f"{bucket}: {len(rows)} series with ladders, per-series cap {c}")
         for st, evs in rows:
             for ms in (evs if c is None else evs[:c]):
-                if MODE == "pretrain" and not in_shard(ms[0]["event_ticker"]):
+                if MODE in ("pretrain", "extra") and not in_shard(ms[0]["event_ticker"]):
                     continue
                 per_bucket_count[bucket] = per_bucket_count.get(bucket, 0) + 1
                 todo.extend((st, bucket, m) for m in ms)
