@@ -150,3 +150,29 @@ Decisions by Giovanni, recorded as D11–D14 in plan.md section 0. Code and tabl
 - **Ion — attach it to a Kaggle GPU notebook:** new Notebook → right panel Settings → Accelerator = GPU (T4 or P100) → "Add Input" (top of the right panel) → Datasets → "Your Datasets" (or search `fbd-kalshi-data`) → "+" . The files then appear read-only under `/kaggle/input/`; run `!ls /kaggle/input` once to see the exact folder (usually `/kaggle/input/fbd-kalshi-data/company/`; the path format has changed on Kaggle before, so check rather than hard-code). Read with `pd.read_parquet`. The notebook owner must be Giovanni or a collaborator on the dataset. Internet can stay off, so the notebook cannot reach Kalshi.
 - Not tested by me: the collaborator step and the notebook attach (I have no second account); the steps above are standard Kaggle UI, to be confirmed by Ion the first time.
 - Open: add the four pretrain shards as version 2 when finished, and report row counts per category (task from 14 Nov).
+
+## 15 Nov 2026 — Pre-training shards pulled, dataset v2 (D18)
+- All four kernels `COMPLETE`. Pulled to `data/raw/kalshi/pretrain_<n>/`; counts by `tools/pretrain_counts.py` (one part file at a time, ticker column only) → `reports/tables/pretrain_counts.csv`. The market counts in the files equal `markets_done` in each `progress.json`, and the no-candle counts equal `markets_without_candles`.
+
+| shard | markets_done | markets_left | no candles | % | hours | est. (2.5–6.5 h) |
+|---|---|---|---|---|---|---|
+| 0 | 99,252 | 0 | 5,650 | 5.7% | 7.35 | above range |
+| 1 | 84,492 | 0 | 4,462 | 5.3% | 6.36 | within (top) |
+| 2 | 90,442 | 0 | 4,845 | 5.4% | 6.77 | above range |
+| 3 | 92,461 | 0 | 4,221 | 4.6% | 6.91 | above range |
+
+- **Flags.** `markets_left` = 0 in every shard. **All four shards exceed the 2% no-candle threshold (4.6–5.7%)**; almost all of it is `financials` (3,666–5,022 per shard, about 16–18% of financials markets), while climate, crypto and economics are at 0.4–1.5%. Not investigated further: likely short-lived markets with no trades (M3/M4 should drop them or check). All shards are also above my market estimate (26k–39k per shard, actual 84k–99k, because crypto ladders have about 110 strikes per event and the others 4–15) and three of four ran above the 6.5 h upper estimate, though all stayed under the 11 h budget (worst case 8 h held).
+- **Events / markets / candles (all shards):**
+
+| category | events | markets | candles |
+|---|---|---|---|
+| economics | 5,742 | 85,396 | 2,879,163 |
+| financials | 2,993 | 95,043 | 2,973,992 |
+| climate | 2,961 | 20,951 | 888,164 |
+| crypto | 1,487 | 165,257 | 2,219,390 |
+| total | 13,183 | 366,647 | 8,960,709 |
+
+  Per-shard rows are in `pretrain_counts.csv`. Economics (5,742, census 5,573) is taken in full; financials, climate and crypto are at or about half of their caps (3,000 / 3,000 / 1,500): climate 2,961 and financials 2,993 are essentially at cap, crypto 1,487 too.
+- **Empty file.** `pretrain_3/candles_part157.parquet` has 0 rows and no columns (schema-less); it breaks `pd.read_parquet(columns=...)`. `tools/pretrain_counts.py` skips empty parts; `io.py` readers must do the same. Not deleted.
+- **Kaggle dataset** `giociara22/fbd-kalshi-data`: **version 2** = `company/` (41 files) + `pretrain/pretrain_0..3/` (1,480 files; 1,521 in total), status `ready`; listing checked file by file. Private as before. John and Ion: `kaggle datasets download giociara22/fbd-kalshi-data -p data/raw/kalshi --unzip --force`.
+- Sanity check for the human: `pretrain_counts.csv` totals (13,183 events, 366,647 markets) against the sum of `markets_done` over the four `progress.json` files (366,647).
