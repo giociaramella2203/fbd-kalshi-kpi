@@ -1,6 +1,6 @@
-bucket,events,removed_series_KXEURUSDH_KXUSDJPYH,removed_no_traded_central,kept,pct_removed
+bucket,events,removed_hourly_series,removed_no_traded_central,kept,pct_removed
 climate,2961,0,486,2475,16.41
-crypto,1487,0,1219,268,81.98
+crypto,1487,1084,149,254,82.92
 economics,5742,0,209,5533,3.64
-financials,2993,126,1234,1633,45.44
-total,13183,126,3148,9909,24.84
+financials,2993,694,799,1500,49.88
+total,13183,1778,1643,9762,25.95

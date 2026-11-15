@@ -29,7 +29,8 @@ Positioning: we extend Gómez-Cram, Guo, Jensen & Kung (2025), who study single-
 6. **Lead with the median** of implied distributions; tails are distorted by the favorite-longshot bias.
 7. **Inference:** cluster by week/date (event-date clustering), wild-cluster bootstrap and permutation/placebo tests; with ≤ 4 firms in the alt-data subsample, report per-firm results and effect sizes, not a pooled p-value.
 8. **Never invent data, citations or results.** If a number cannot be computed or verified, say so in the output and leave a TODO.
-9. Ask the user before: deleting data, changing the research question, paying for anything, or pushing to a shared remote branch other than your own.
+9. **Pre-training candles (about 9 million rows) are never loaded on this machine (D20).** Anything that reads them runs as a Kaggle kernel on the dataset `<user>/fbd-kalshi-data`; locally only the markets tables and kernel outputs.
+10. Ask the user before: deleting data, changing the research question, paying for anything, or pushing to a shared remote branch other than your own.
 
 ## Repository layout
 

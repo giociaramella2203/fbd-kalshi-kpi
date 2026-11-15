@@ -201,3 +201,21 @@ For Ion's image builder, applied to the 13,183 pre-training events. `tools/pretr
 - **Reading it.** The removal is concentrated in events with lifetime < 24 h (hourly markets that open shortly before the measured hour): crypto 1,054 of 1,056 short events have no price at close − 1 h, financials 667 of 1,069, climate 386 of 395. This is plan F5's warning: under D4 the hourly pools (crypto in particular) are close to unusable (268 events left, none of them near an hour-level market), and should be reported as such rather than relabelled. Long-lived events lose little (climate 100 of 2,566, economics 30 of 2,323 daily-or-longer).
 - Median price of the central strike among kept events is 0.47–0.49 (climate, economics, financials) and 0.22 for crypto (many crypto ladders have all strikes far from 0.5 at the snapshot).
 - **Correction to the D18 follow-up.** The "125 markets with no valid open/close time (3.3%)" came from reading timestamps with `errors="coerce"` and a format inferred from the first row, which turned fractional-second timestamps into NaT. With `format="ISO8601"` it is 80 markets (financials, all without volume). The other D18 numbers are unchanged (daily 0.7%, 1-minute 1.5%, 60-minute 9.4%).
+
+## 15 Nov 2026 — D20 (Kaggle-only for pre-training candles) and D19 v3
+- **D20.** Anything that loads the pre-training candles (about 9 million rows) runs as a Kaggle kernel that reads the dataset `giociara22/fbd-kalshi-data`, not on this machine. Reason: memory (a local job was already stopped once for low memory) and the local candle files are the same data as the dataset. Local code may read the small markets tables and the kernel outputs. First user: `kaggle/pretrain_filter/` (`push.py`, kernel `giociara22/fbd-kalshi-pretrain-filter`, internet off). The D18 diagnosis scripts (`tools/pretrain_counts.py`, `tools/pretrain_missing_candles.py`) were run locally before this rule; they are kept as the record, and any re-run goes to a kernel. Rule added to CLAUDE.md.
+- **D19 v3** (replaces v2; the local `tools/pretrain_filters.py` is deleted, the filter now lives in `kaggle/pretrain_filter/pretrain_filter.py`).
+  1. **Drop series with Kalshi `frequency` hourly or fifteen_min in crypto and financials** (from the `series_*.csv` the downloader saved). Daily financials stay. The 2 FX series of v1/v2 are included in this. Dropped: 15 crypto series (all `KX…`BTC/ETH/SOL/XRP/DOGE/HYPE/BNB range and above/below, plus `KXCRYPTOLEAD15M`) and 12 financials (`KX{2,5,7,10,30}YRRATEH`, `KXDJI`, `KXINXU`, `KXNASDAQ100U`, `KXNKY`, `KXEURUSDH`, `KXUSDJPYH`, `INXI`); list in `reports/tables/pretrain_dropped_series.csv`. Note this removes hourly above/below series too, not only range series (there is no hourly range financials series other than these, and `frequency` does not separate the two); say if the above/below ones should stay.
+  2. **Drop events with no strike priced at the label snapshot** (central region as in v2: price closest to 0.50, highest-priced bucket for bucket ladders, ±1 neighbour; realised value never used).
+  3. **Snapshot proxy is PROVISIONAL** until `data/interim/pretrain_series.csv` defines per-series snapshots (economics: last candle before close; others close − 24 h if lifetime ≥ 24 h, else close − 1 h). Re-run the kernel when it exists.
+
+| category | events | removed: hourly series | removed: no traded central | kept | % removed |
+|---|---|---|---|---|---|
+| economics | 5,742 | 0 | 209 | 5,533 | 3.6 |
+| financials | 2,993 | 694 | 799 | 1,500 | 49.9 |
+| climate | 2,961 | 0 | 486 | 2,475 | 16.4 |
+| crypto | 1,487 | 1,084 | 149 | 254 | 82.9 |
+| total | 13,183 | 1,778 | 1,643 | 9,762 | 26.0 |
+
+- Crypto is left with 254 events (daily Shiba, monthly, annual and one-off series): too few to be a pre-training stage of its own; treat the ablation as economics, +financials (daily), +climate.
+- Outputs: `reports/tables/pretrain_events_keep.csv`, `pretrain_filter_counts.csv`, `pretrain_dropped_series.csv` (pulled from the kernel output).
