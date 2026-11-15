@@ -29,6 +29,7 @@ in the "Cut list" (section 8) is deliberately not built unless the headline path
 | D13 | **Headcount KPIs (15 Nov).** `good_news_sign` stays empty for the 13 headcount / employee events. They enter only unsigned tests (calibration, PIT, absolute CAR on implied dispersion), never signed-surprise regressions or the trading rule. | `eventstudy.py::surprises` must drop rows with an empty sign |
 | D14 | **Stock prices (15 Nov, revised).** yfinance is the primary source (retries with backoff). Tiingo is the second source (`TIINGO_API_KEY` in `.env`): fallback for tickers Yahoo does not return, and a cross-check of adjusted closes on 20 tickers. Stooq is dropped. The source is recorded per ticker in `reports/tables/price_sources.csv`. | `tools/download_prices.py` |
 | D15 | **Wrong release dates (15 Nov).** The 5 events still resolved at the headline snapshot are treated as having a wrong release date: they stay excluded and are in `events_to_verify.csv` with the note "find the actual KPI press release". For the 33 `filing_after_market_close` events, `likely_day0_by_volume` (larger abnormal volume of filing date vs previous trading day, against the trailing 20-day mean) is a hint for the human check only; it is never used in the analysis. | `events.py::likely_day0_by_volume`, `write_verification_file` |
+| D21 | **Density conventions (15 Nov).** Candles ending at or before the snapshot are used. Snapshots T-1 (headline), T-3, T-7. Normal fit where lognormal is impossible. Main sample = ≥ 3 priced strikes, median inside the ladder, central strikes traded within 72 h; full sample as robustness. | `density.py`, `tools/run_m4.py` |
 | D18 | **Pre-training data (15 Nov).** Shards 0–3 pulled; Kaggle dataset `fbd-kalshi-data` v2 = `company/` + `pretrain/pretrain_<n>/`. No-candle rate 4.6–5.7% (financials), see decisions.md. | `tools/pretrain_counts.py` |
 | D10 | **Benchmarks (M4).** Calibration, PIT and event-study tests use **all** KPI events. The benchmark comparison is a **secondary table** restricted to firms with ≥ 4 prior quarters; prior values come from Kalshi settlements plus manual entries made during the 50-event verification. | `benchmarks.py`, `evaluation.py`, `eventstudy.py` |
 
@@ -92,7 +93,7 @@ No `scripts/` folder: each module has a `main()` under `if __name__ == "__main__
 - `build_events()`; `export_to_verify(n=50)` → `reports/tables/events_to_verify.csv`.
 
 ### `density.py` (Giovanni)
-- `carry_forward(candles, as_of_ts, price_rule="last") -> DataFrame`: per strike, the price strictly before `as_of_ts` and `stale_hours` = hours since that strike's last **trade** (D9). `price_rule="last"` is the headline: last trade price (`price_close`, carried forward over empty hours). `price_rule="mid"` is the robustness rule: the last hourly bid/ask midpoint if both quotes exist and the spread is ≤ 0.10, else the last trade. Staleness is always measured from the last trade, under either rule. The hourly candles have no trade in 97.8% of hours, so the carry-forward is the normal case, not the exception.
+- `carry_forward(candles, as_of_ts, price_rule="last") -> DataFrame`: per strike, the last price in candles ending at or before `as_of_ts` (D21) and `stale_hours` = hours since that strike's last **trade** (D9). `price_rule="last"` is the headline: last trade price (`price_close`, carried forward over empty hours). `price_rule="mid"` is the robustness rule: the last hourly bid/ask midpoint if both quotes exist and the spread is ≤ 0.10, else the last trade. Staleness is always measured from the last trade, under either rule. The hourly candles have no trade in 97.8% of hours, so the carry-forward is the normal case, not the exception.
 - `to_survival(strikes, prices, ladder_type) -> (x, s)`: "above" ladders pass through; "bucket" ladders are normalized to sum 1 and cumulated.
 - `repair_dkw(x, s) -> s`: monotone outward from the mode.
 - `repair_isotonic(x, s, w=None) -> s`: `IsotonicRegression(increasing=False)`.
@@ -113,7 +114,7 @@ The functions take plain DataFrames for **one event**, so they work for every po
 density.survival_path(markets_ev, candles_ev, as_of_ts) -> DataFrame
     in : markets_ev  one row per strike  (ticker, strike_type, floor_strike, cap_strike)
          candles_ev  one row per ticker x candle  (ticker, ts, price_last, volume)
-         as_of_ts    snapshot timestamp (UTC); no candle with ts >= as_of_ts is read
+         as_of_ts    snapshot timestamp (UTC); candles ending at or before as_of_ts are read (ts is the candle END), none with ts > as_of_ts (D21)
     out: long frame, one row per candle period x strike, sorted by (ts, strike)
          ts      timestamp[ns, UTC]  candle end
          strike  float64             outcome level x_j

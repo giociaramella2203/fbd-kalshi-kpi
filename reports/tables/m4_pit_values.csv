@@ -1,0 +1,269 @@
+event_ticker,pit,firm,stock_ticker,kpi,unit,realized_kalshi,release_ts,n_strikes,percent,human_verified,block,week,quality_ok
+CBVOLUME-Q1-24,0.36131045580204013,Coinbase Global Inc.,COIN,total trading volume,USD,312000000000.0,2024-05-02 20:02:51+00:00,4,False,False,2024Q2,2024-W18,False
+CBVOLUME-Q2-24,0.6705068218348148,Coinbase Global Inc.,COIN,total trading volume,USD,226000000000.0,2024-08-01 20:12:12+00:00,3,False,False,2024Q3,2024-W31,False
+CBVOLUME-Q3-24,0.3003919199424093,Coinbase Global Inc.,COIN,total trading volume,USD,185000000000.0,2024-10-30 20:10:05+00:00,4,False,False,2024Q4,2024-W44,False
+KXAAL-26OCTPLF,0.10124774638715636,American Airlines Group Inc.,AAL,passenger load factor,percent,83.4,2026-10-22 11:00:25+00:00,13,True,False,2026Q4,2026-W43,True
+KXAAPLA-28JANHEAD,0.06000000000000005,Apple Inc.,AAPL,total full-time equivalent employees,count,167000.0,2026-11-02 21:30:23+00:00,6,False,False,2026Q4,2026-W45,True
+KXABNB-26AUGNEB,0.806,Airbnb Inc.,ABNB,nights & seats booked,count,148300000.0,2026-08-06 20:02:53+00:00,10,False,False,2026Q3,2026-W32,True
+KXABNB-26NOVNEB,0.91,Airbnb Inc.,ABNB,nights & experiences booked,count,155000000.0,2026-11-05 21:02:09+00:00,10,False,False,2026Q4,2026-W45,True
+KXAFRM-26NOVGMV,0.424,"Affirm Holdings, Inc.",AFRM,gross merchandise volume,count,14400000000.0,2026-11-05 21:04:08+00:00,8,False,False,2026Q4,2026-W45,True
+KXAFRMA-26AUGGMV,0.6539999999999999,"Affirm Holdings, Inc.",AFRM,gross merchandise volume,count,50200000000.0,2026-08-27 20:31:12+00:00,6,False,False,2026Q3,2026-W35,True
+KXALK-26OCTPLF,0.251999999999999,Alaska Air Group Inc.,ALK,passenger load factor,percent,82.8,2026-10-20 21:09:36+00:00,11,True,False,2026Q4,2026-W43,True
+KXAMZN-26OCTEMP,0.818,"Amazon.com, Inc.",AMZN,"employees (full-time & part-time, excl. contractors/temps)",count,1638000.0,2026-10-29 20:05:27+00:00,8,False,False,2026Q4,2026-W44,True
+KXAMZN-26OCTHEAD,0.995,"Amazon.com, Inc.",AMZN,employees (full-time and part-time; excludes contractors & temporary personnel),count,1595000.0,2026-07-30 20:06:23+00:00,7,False,False,2026Q3,2026-W31,True
+KXAXP-26OCTCARDS,0.2819999999999999,American Express Company,AXP,cards-in-force (total),count,155400000.0,2026-10-23 11:00:36+00:00,10,False,False,2026Q4,2026-W43,True
+KXBBY-26AUGDOMCOMP,0.9763430339239788,"Best Buy Co., Inc.",BBY,domestic comparable store sales,percent,4.5,2026-08-27 11:00:56+00:00,6,True,False,2026Q3,2026-W35,True
+KXBROS-26NOVSHOPS,0.376,Dutch Bros Inc.,BROS,total shops,count,1273.0,2026-11-04 21:15:51+00:00,5,False,False,2026Q4,2026-W45,False
+KXBROS-26NOVSSS,0.13200000000000012,Dutch Bros Inc.,BROS,same-shop sales growth,percent,4.4,2026-11-04 21:15:51+00:00,6,True,False,2026Q4,2026-W45,True
+KXBTSG-26NOVHHADC,0.45759999999999995,"BrightSpring Health Services, Inc.",BTSG,home health average daily census,count,47256.0,2026-10-30 10:05:15+00:00,6,False,False,2026Q4,2026-W44,False
+KXBTSG-26NOVRX,0.6673175,"BrightSpring Health Services, Inc.",BTSG,prescriptions filled,count,10949900.0,2026-10-30 10:05:15+00:00,5,False,False,2026Q4,2026-W44,False
+KXBULL-26AUGFUNDED,0.99,Webull CORP,BULL,funded accounts,count,5130000.0,2026-08-19 20:30:09+00:00,5,False,False,2026Q3,2026-W34,False
+KXBULL-26MAYFUND,0.184,Webull CORP,BULL,funded accounts,count,5110000.0,2026-05-21 20:33:12+00:00,5,False,False,2026Q2,2026-W21,True
+KXCAKE-26OCTCOMP,0.9827030079419758,The Cheesecake Factory Inc.,CAKE,comparable restaurant sales,percent,15.2,2026-10-27 20:30:36+00:00,18,True,False,2026Q4,2026-W44,True
+KXCART-26NOVGTV,0.7852,Instacart,CART,gross transaction value,count,10528000000.0,2026-10-29 11:38:32+00:00,9,False,False,2026Q4,2026-W44,True
+KXCAVA-26AUGCOMP,0.9299999999999999,CAVA Group Inc.,CAVA,same restaurant sales growth,percent,9.0,2026-08-11 20:15:07+00:00,8,True,False,2026Q3,2026-W33,True
+KXCAVA-26AUGREST,0.5800000000000001,CAVA Group Inc.,CAVA,cava restaurants,count,476.0,2026-08-11 20:15:07+00:00,10,False,False,2026Q3,2026-W33,True
+KXCAVA-26MAYREST,0.91,CAVA Group Inc.,CAVA,cava restaurants,count,459.0,2026-05-19 20:17:46+00:00,11,False,False,2026Q2,2026-W21,True
+KXCAVA-26NOVCOMP,0.12566666666666668,CAVA Group Inc.,CAVA,same restaurant sales growth,percent,3.1,2026-11-04 21:13:56+00:00,9,True,False,2026Q4,2026-W45,False
+KXCAVA-26NOVREST,0.8200000000000001,CAVA Group Inc.,CAVA,total restaurants,count,500.0,2026-11-04 21:13:56+00:00,15,False,False,2026Q4,2026-W45,True
+KXCBVOLUME-26-Q4,0.765,Coinbase Global Inc.,COIN,total trading volume,USD,271000000000.0,2026-02-12 21:06:44+00:00,12,False,False,2026Q1,2026-W07,True
+KXCBVOLUME-Q1-25,0.6164000000000001,Coinbase Global Inc.,COIN,total trading volume,USD,393100000000.0,2025-05-08 20:15:55+00:00,7,False,False,2025Q2,2025-W19,False
+KXCBVOLUME-Q2-25,0.6475000000000012,Coinbase Global Inc.,COIN,total trading volume,USD,237000000000.00003,2025-07-31 20:07:07+00:00,6,False,False,2025Q3,2025-W31,True
+KXCBVOLUME-Q4-24,0.33666666666666667,Coinbase Global Inc.,COIN,total trading volume,USD,439000000000.0,2025-02-13 21:10:21+00:00,10,False,False,2025Q1,2025-W07,True
+KXCCL-26JUNALBD,0.38999999999999996,Carnival Corporation,CCL,available lower berth days,count,24700000.0,2026-06-23 13:16:37+00:00,9,False,False,2026Q2,2026-W26,False
+KXCCL-26SEPALBD,0.83,Carnival Corporation,CCL,available lower berth days,count,24900000.0,2026-09-29 13:16:12+00:00,8,False,False,2026Q3,2026-W40,True
+KXCDE-26NOVGOLD,0.005556021498642087,"Coeur Mining, Inc.",CDE,gold production,count,161400.0,2026-11-04 21:35:01+00:00,9,False,False,2026Q4,2026-W45,True
+KXCHWY-26SEPACTIVECUST,0.798,Chewy Inc.,CHWY,active customers,count,21705000.0,2026-09-09 11:04:35+00:00,9,False,False,2026Q3,2026-W37,True
+KXCHYM-26NOVACTMEM,0.73,"Chime Financial, Inc.",CHYM,active members,count,10900000.0,2026-11-04 21:09:14+00:00,5,False,False,2026Q4,2026-W45,False
+KXCMG-26JULCOMP,0.744,Chipotle Mexican Grill Inc.,CMG,comparable restaurant sales increase,percent,2.2,2026-07-29 20:10:46+00:00,9,True,False,2026Q3,2026-W31,True
+KXCMG-26JULREST,0.6960000000000001,Chipotle Mexican Grill Inc.,CMG,total restaurant count,count,4186.0,2026-07-29 20:10:46+00:00,9,False,False,2026Q3,2026-W31,True
+KXCMG-26OCTCOMP,0.651,Chipotle Mexican Grill Inc.,CMG,comparable restaurant sales increase,percent,2.1,2026-10-28 20:10:53+00:00,7,True,False,2026Q4,2026-W44,True
+KXCMG-26OCTREST,0.5800000000000001,Chipotle Mexican Grill Inc.,CMG,total restaurant count,count,4267.0,2026-10-28 20:10:53+00:00,8,False,False,2026Q4,2026-W44,True
+KXCOINBASE-26JULMTU,0.264,Coinbase Global Inc.,COIN,monthly transacting users,count,7600000.0,2026-07-30 20:06:18+00:00,7,False,False,2026Q3,2026-W31,True
+KXCOINBASE-26MAYVOL,0.06000000000000005,Coinbase Global Inc.,COIN,total trading volume,count,202000000000.0,2026-05-07 20:11:02+00:00,18,False,False,2026Q2,2026-W19,True
+KXCOINBASE-26NOVMTU,0.26,Coinbase Global Inc.,COIN,monthly transacting users,count,7400000.0,2026-10-29 20:09:03+00:00,7,False,False,2026Q4,2026-W44,False
+KXCOST-26MAYCARDS,0.31000000000000005,Costco Wholesale Corporation,COST,total cardholders,count,148500000.0,2026-05-28 20:17:32+00:00,8,False,False,2026Q2,2026-W22,True
+KXCRWV-26NOVCENTERS,0.17344533669847403,"CoreWeave, Inc.",CRWV,data centers,count,52.0,2026-11-10 21:05:53+00:00,12,False,False,2026Q4,2026-W46,False
+KXCVNA-26APRSALES,0.7770517931297745,Carvana Co.,CVNA,retail vehicle unit sales,count,187393.0,2026-04-29 20:05:54+00:00,7,False,False,2026Q2,2026-W18,True
+KXCVNA-26JULSALES,0.4718,Carvana Co.,CVNA,retail vehicle unit sales,count,197325.0,2026-07-29 20:05:47+00:00,5,False,False,2026Q3,2026-W31,True
+KXCVNA-26OCTSALES,0.54574,Carvana Co.,CVNA,retail vehicle unit sales,count,217385.0,2026-10-28 20:05:55+00:00,7,False,False,2026Q4,2026-W44,True
+KXDASH-26AUGORDERS,0.48500000000000004,DoorDash Inc.,DASH,total orders,count,970000000.0,2026-08-05 20:12:32+00:00,7,False,False,2026Q3,2026-W32,True
+KXDASH-26NOVORDERS,0.24600000000000002,DoorDash Inc.,DASH,total orders,count,993000000.0,2026-10-29 11:21:00+00:00,10,False,False,2026Q4,2026-W44,True
+KXDAVE-26NOVORIG,0.54,Dave Inc.,DAVE,extracash origination volume,count,2500000000.0,2026-11-04 21:20:07+00:00,5,False,False,2026Q4,2026-W45,False
+KXDDOG-26NOVCUST100K,0.10999999999999999,"Datadog, Inc.",DDOG,customers with arr over $100k,count,4860.0,2026-11-04 12:11:26+00:00,11,False,False,2026Q4,2026-W45,False
+KXDG-26AUGSSSG,0.8300000000000001,Dollar General Corporation,DG,same-store sales growth,percent,3.5,2026-08-27 10:57:04+00:00,7,True,False,2026Q3,2026-W35,False
+KXDKNG-26NOVMARGIN,0.25599999999999973,DraftKings Inc.,DKNG,sportsbook net revenue margin,percent,5.6,2026-11-06 11:50:28+00:00,9,True,False,2026Q4,2026-W45,True
+KXDKNG-26NOVMUP,0.7099999999999994,DraftKings Inc.,DKNG,average monthly unique payers,count,4099999.9999999995,2026-11-06 11:50:28+00:00,6,False,False,2026Q4,2026-W45,True
+KXDKS-26AUGCOMP,0.3460000000000001,Dick's Sporting Goods Inc,DKS,comparable store sales,percent,4.9,2026-08-25 11:01:39+00:00,6,True,False,2026Q3,2026-W35,True
+KXDPZ-26JULSSSG,0.47,Domino's Pizza Inc,DPZ,us stores same store sales growth,percent,0.1,2026-07-20 10:05:16+00:00,14,True,False,2026Q3,2026-W30,True
+KXDPZ-26JULSTORES,0.34600000000000003,Domino's Pizza Inc,DPZ,total us stores,count,7231.0,2026-07-20 10:05:16+00:00,10,False,False,2026Q3,2026-W30,True
+KXDPZ-26OCTSSSG,0.54,Domino's Pizza Inc,DPZ,us same store sales growth,percent,0.3,2026-10-13 10:05:16+00:00,13,True,False,2026Q4,2026-W42,True
+KXDPZ-26OCTSTORES,0.6280000000000001,Domino's Pizza Inc,DPZ,total us stores,count,7257.0,2026-10-13 10:05:16+00:00,10,False,False,2026Q4,2026-W42,True
+KXDUOL-26NOVDAU,0.966,Duolingo Inc.,DUOL,daily active users,count,64900000.0,2026-11-03 21:06:09+00:00,13,False,False,2026Q4,2026-W45,False
+KXDUOL-26NOVPAIDSUBS,0.31000000000000005,Duolingo Inc.,DUOL,paid subscribers,count,13100000.0,2026-11-03 21:06:09+00:00,7,False,False,2026Q4,2026-W45,False
+KXEBAY-26JULGMV,0.75492,eBay Inc.,EBAY,gross merchandise volume,count,22398000000.0,2026-08-05 20:07:47+00:00,5,False,False,2026Q3,2026-W32,True
+KXEBAY-26OCTGMV,0.9032,eBay Inc.,EBAY,gross merchandise volume,count,23166000000.0,2026-10-28 20:07:46+00:00,8,False,False,2026Q4,2026-W44,False
+KXETOR-26NOVFUNDED,0.518,eToro Group Ltd.,ETOR,funded accounts,count,4390000.0,2026-11-10 12:00:19+00:00,7,False,False,2026Q4,2026-W46,False
+KXETSY-26OCTGMS,0.92067,"Etsy, Inc.",ETSY,etsy marketplace gms,count,2646890000.0,2026-10-28 11:07:04+00:00,5,False,False,2026Q4,2026-W44,True
+KXEVLV-26NOVNEWCUST,0.12099999999999998,"Evolv Technologies Holdings, Inc.",EVLV,new customers,count,51.0,2026-11-10 21:08:02+00:00,5,False,False,2026Q4,2026-W46,False
+KXF-26OCTUSSALES,0.786548,Ford Motor Company,F,total vehicles us sales volume,count,509764.0,2026-10-02 13:16:49+00:00,13,False,False,2026Q4,2026-W40,True
+KXFIG-26NOVHIARR,0.05075113575908837,"Figma, Inc.",FIG,paid customers $100k arr,count,1717.0,2026-11-04 21:07:27+00:00,6,False,False,2026Q4,2026-W45,True
+KXFIG-26SEPHIARR,0.466,"Figma, Inc.",FIG,paid customers $100k arr,count,1635.0,2026-08-05 20:07:28+00:00,6,False,False,2026Q3,2026-W32,False
+KXFSLR-26JULMWSOLD,0.5434,First Solar Inc.,FSLR,module volume sold,count,3742.0,2026-07-30 20:04:00+00:00,11,False,False,2026Q3,2026-W31,True
+KXFSLR-26OCTMWSOLD,0.38599999999999995,First Solar Inc.,FSLR,mw module volume sold,count,4128.0,2026-10-29 20:03:20+00:00,18,False,False,2026Q4,2026-W44,True
+KXFUTU-26AUGFUNDED,0.61801,Futu Holdings Limited,FUTU,total funded accounts,count,3842670.0,2026-08-20 10:00:54+00:00,11,False,False,2026Q3,2026-W34,True
+KXFUTU-26MAYFUNDED,0.350015,Futu Holdings Limited,FUTU,total funded accounts,count,3590325.0,2026-05-28 10:06:07+00:00,7,False,False,2026Q2,2026-W22,True
+KXGOOG-26NOVHEAD,0.87,Alphabet Inc.,GOOGL,total headcount,count,204757.0,2026-10-28 20:01:33+00:00,15,False,False,2026Q4,2026-W44,True
+KXGOOG-26OCTHEAD,0.995,Alphabet Inc.,GOOGL,total number of employees,count,198933.0,2026-07-22 20:01:36+00:00,10,False,False,2026Q3,2026-W30,True
+KXGRAB-26NOVMTU,0.7633333333333333,Grab Holdings Limited,GRAB,monthly transacting users,count,57200000.0,2026-11-03 13:13:51+00:00,13,False,False,2026Q4,2026-W45,False
+KXGRND-26NOVAPU,0.006890165114141199,Grindr Inc.,GRND,average paying users,count,1400000.0,2026-11-05 21:18:58+00:00,8,False,False,2026Q4,2026-W45,True
+KXGTLB-26SEPCUST100K,0.3115,GitLab Inc.,GTLB,customers with arr over $100k,count,1571.0,2026-09-01 20:12:41+00:00,5,False,False,2026Q3,2026-W36,True
+KXHD-26AUGTXN,0.2952,Home Depot Inc.,HD,customer transactions,count,443200000.0,2026-08-18 10:10:33+00:00,7,False,False,2026Q3,2026-W34,False
+KXHD-26MAYTRAN,0.3265,Home Depot Inc.,HD,customer transactions,count,391100000.0,2026-05-19 10:06:14+00:00,6,False,False,2026Q2,2026-W21,True
+KXHIMS-26AUGSUBS,0.79,Hims & Hers Health Inc.,HIMS,subscribers,count,2890000.0,2026-08-10 20:08:59+00:00,15,False,False,2026Q3,2026-W33,True
+KXHIMS-26MAYSUBS,0.5132,Hims & Hers Health Inc.,HIMS,subscribers,count,2584000.0,2026-05-11 20:08:27+00:00,9,False,False,2026Q2,2026-W20,True
+KXHIMS-26NOVSUBS,0.005,Hims & Hers Health Inc.,HIMS,subscribers,count,2788000.0,2026-11-09 21:11:11+00:00,7,False,False,2026Q4,2026-W46,True
+KXHOOD-26APRGOLDSUBS,0.10999999999999999,Robinhood Markets Inc.,HOOD,gold subscribers,count,4300000.0,2026-04-28 20:05:17+00:00,7,False,False,2026Q2,2026-W18,True
+KXHOOD-26JULFUNDED,0.96,Robinhood Markets Inc.,HOOD,funded customers,count,28400000.0,2026-07-29 20:05:14+00:00,10,False,False,2026Q3,2026-W31,True
+KXHOOD-26JULGOLDSUBS,0.995,Robinhood Markets Inc.,HOOD,gold subscribers,count,4800000.0,2026-07-29 20:05:14+00:00,7,False,False,2026Q3,2026-W31,True
+KXHOOD-26NOVECVOL,0.27599999999999997,Robinhood Markets Inc.,HOOD,event contracts total trading volume,count,16400000000.0,2026-10-27 20:06:05+00:00,8,False,False,2026Q4,2026-W44,True
+KXHOOD-26NOVFUNDED,0.77,Robinhood Markets Inc.,HOOD,funded customers,count,28700000.0,2026-10-27 20:06:05+00:00,11,False,False,2026Q4,2026-W44,True
+KXHOOD-26NOVGOLDSUBS,0.54,Robinhood Markets Inc.,HOOD,gold subscribers,count,5200000.0,2026-10-27 20:06:05+00:00,8,False,False,2026Q4,2026-W44,True
+KXINTC-26OCTHEAD,0.402,Intel Corporation,INTC,total headcount,count,81100.0,2026-10-29 20:08:53+00:00,10,False,False,2026Q4,2026-W44,False
+KXIOT-26SEPCUST100K,0.9624236654932002,Samsara Inc.,IOT,large customers with over $100k arr,count,3605.0,2026-09-03 20:10:23+00:00,5,False,False,2026Q3,2026-W36,False
+KXKLAR-26AUGCONS,0.06000000000000005,Klarna Group plc,KLAR,active klarna consumers,count,120000000.0,2026-08-18 14:37:37+00:00,6,False,False,2026Q3,2026-W34,True
+KXKR-26SEPIDSALES,0.256,The Kroger Co.,KR,identical sales growth (excl. fuel),percent,0.2,2026-09-11 10:59:48+00:00,7,True,False,2026Q3,2026-W37,True
+KXKVYO-26NOVCUST50K,0.17000000000000004,Klaviyo Inc.,KVYO,customers with over $50k arr,count,4725.0,2026-11-04 21:07:59+00:00,5,False,False,2026Q4,2026-W45,False
+KXLIF-26NOVMAU,0.802,"Life360, Inc.",LIF,global monthly active users,count,107700000.0,2026-11-09 21:12:02+00:00,8,False,False,2026Q4,2026-W46,True
+KXLMND-26NOVCUST,0.27924000000000004,Lemonade Inc.,LMND,total customers,count,3520560.0,2026-11-05 01:38:58+00:00,8,False,False,2026Q4,2026-W45,False
+KXLMT-26OCTF35,0.8400000000000001,Lockheed Martin Corporation,LMT,f-35 aircraft deliveries,count,43.0,2026-10-22 10:26:08+00:00,9,False,False,2026Q4,2026-W43,True
+KXLOW-26AUGCOMP,0.06000000000000005,"Lowe's Companies, Inc.",LOW,comparable sales growth,percent,0.2,2026-08-19 12:45:07+00:00,11,True,False,2026Q3,2026-W34,False
+KXLOW-26AUGTXN,0.929864547117733,"Lowe's Companies, Inc.",LOW,customer transactions,count,219000000.0,2026-08-27 20:44:37+00:00,9,False,False,2026Q3,2026-W35,False
+KXLOW-26MAYTRAN,0.5566666666666666,"Lowe's Companies, Inc.",LOW,customer transactions,count,197000000.0,2026-05-20 12:45:10+00:00,6,False,False,2026Q2,2026-W21,True
+KXLULU-26SEPAMERCOMP,0.010000000000000009,Lululemon Athletica Inc,LULU,americas comparable sales growth,percent,-12.0,2026-09-03 20:07:59+00:00,18,True,False,2026Q3,2026-W36,False
+KXLUV-26APRFARE,0.995,Southwest Airlines Company,LUV,average passenger fare,count,225.93,2026-04-22 20:19:14+00:00,7,False,False,2026Q2,2026-W17,True
+KXLUV-26JULFARE,0.23033333333333378,Southwest Airlines Company,LUV,average passenger fare,count,225.61,2026-07-22 20:05:41+00:00,9,False,False,2026Q3,2026-W30,True
+KXLUV-26JULSEATS,0.27882,Southwest Airlines Company,LUV,seats flown,count,59009000.0,2026-07-22 20:05:41+00:00,9,False,False,2026Q3,2026-W30,True
+KXLUV-26OCTFARE,0.6051999999999997,Southwest Airlines Company,LUV,average passenger fare,count,231.69,2026-10-21 20:16:24+00:00,12,False,False,2026Q4,2026-W43,True
+KXLUV-26OCTSEATS,0.69766,Southwest Airlines Company,LUV,seats flown,count,57593000.0,2026-10-21 20:16:24+00:00,13,False,False,2026Q4,2026-W43,True
+KXLYFT-26AUGRIDES,0.8591521532176185,Lyft Inc.,LYFT,total rides,count,262400000.0,2026-08-06 20:10:24+00:00,5,False,False,2026Q3,2026-W32,True
+KXLYFT-26NOVRIDES,0.71,Lyft Inc.,LYFT,total rides,count,273500000.0,2026-11-05 21:09:55+00:00,11,False,False,2026Q4,2026-W45,False
+KXMAR-26AUGROOMS,0.426672,Marriott International,MAR,total rooms,count,1813698.0,2026-08-03 11:00:14+00:00,5,False,False,2026Q3,2026-W32,True
+KXMAR-26MAYROOMS,0.5159199999999999,Marriott International,MAR,total rooms,count,1795810.0,2026-05-06 11:00:24+00:00,10,False,False,2026Q2,2026-W19,True
+KXMAR-26OCTROOMS,0.6652,Marriott International,MAR,total rooms,count,1833800.0,2026-11-02 12:00:19+00:00,8,False,False,2026Q4,2026-W45,True
+KXMCD-26AUGCOMP,0.43600000000000005,McDonald's Corporation,MCD,global comparable sales growth,percent,1.3,2026-08-04 11:01:40+00:00,10,True,False,2026Q3,2026-W32,True
+KXMCD-26AUGREST,0.31599999999999995,McDonald's Corporation,MCD,total systemwide restaurants,count,46028.0,2026-08-04 11:01:40+00:00,6,False,False,2026Q3,2026-W32,True
+KXMCD-26NOVCOMP,0.47,McDonald's Corporation,MCD,global comparable sales growth,percent,1.5,2026-11-04 12:01:40+00:00,11,True,False,2026Q4,2026-W45,True
+KXMCD-26NOVREST,0.36239999999999994,McDonald's Corporation,MCD,total systemwide restaurants,count,46554.0,2026-11-04 12:01:40+00:00,9,False,False,2026Q4,2026-W45,True
+KXMDT-26SEPCARDGROW,0.995,Medtronic plc,MDT,cardiovascular organic revenue growth,percent,18.9,2026-09-01 10:47:19+00:00,7,True,False,2026Q3,2026-W36,True
+KXMELI-26AUGITEMS,0.41000000000000003,"MercadoLibre, Inc.",MELI,items sold,count,795000000.0,2026-08-05 20:00:58+00:00,6,False,False,2026Q3,2026-W32,True
+KXMELI-26NOVITEMS,0.9,"MercadoLibre, Inc.",MELI,items sold,count,867000000.0,2026-11-04 21:01:31+00:00,11,False,False,2026Q4,2026-W45,True
+KXMELI-26OCTFINMAU,0.21445847953437713,"MercadoLibre, Inc.",MELI,fintech monthly active users,count,92900000.0,2026-11-04 21:01:31+00:00,11,False,False,2026Q4,2026-W45,False
+KXMETA-26JULDAP,0.51,Meta Platforms Inc.,META,family daily active people,count,3600000000.0,2026-07-29 20:03:23+00:00,11,False,False,2026Q3,2026-W31,True
+KXMETA-26OCTDAP,0.55,Meta Platforms Inc.,META,family daily active people,count,3640000000.0,2026-10-21 20:03:35+00:00,12,False,False,2026Q4,2026-W43,False
+KXMETA-26OCTIMPR,0.25,Meta Platforms Inc.,META,ad impressions growth,percent,10.0,2026-10-21 20:03:35+00:00,6,True,False,2026Q4,2026-W43,True
+KXMETA-26SEPHEAD,0.09999999999999998,Meta Platforms Inc.,META,total headcount,count,75472.0,2026-07-29 20:03:23+00:00,18,False,False,2026Q3,2026-W31,True
+KXMETADAP-24-Q4,0.9299999999999999,Meta Platforms Inc.,META,family daily active people,count,3350000000.0,2025-01-29 21:47:14+00:00,4,False,False,2025Q1,2025-W05,True
+KXMETADAP-25-Q1,0.9510612192652267,Meta Platforms Inc.,META,family daily active people,count,3430000000.0,2025-04-30 20:16:00+00:00,3,False,False,2025Q2,2025-W18,False
+KXMETADAP-25-Q2,0.3094586354650791,Meta Platforms Inc.,META,family daily active people,count,3480000000.0000005,2025-07-30 20:13:01+00:00,3,False,False,2025Q3,2025-W31,False
+KXMETADAP-26-Q4,0.75,Meta Platforms Inc.,META,family daily active people,count,3580000000.0,2026-01-28 21:04:20+00:00,4,False,False,2026Q1,2026-W05,False
+KXMETAHEADCOUNT-26JUL,0.88132,"Meta Platforms, Inc.",META,total headcount,count,77986.0,2026-04-29 20:05:41+00:00,9,False,False,2026Q2,2026-W18,True
+KXMETAHEADCOUNT-26Q4,0.6185454545454546,"Meta Platforms, Inc.",META,total headcount,count,78865.0,2026-01-28 21:04:20+00:00,7,False,False,2026Q1,2026-W05,True
+KXMNDY-26NOVNDR,0.18000000000000005,monday.com Ltd.,MNDY,net dollar retention rate for the $100k arr cohort,percent,113.0,2026-11-09 12:00:31+00:00,7,True,False,2026Q4,2026-W46,True
+KXMNST-26NOVCASES,0.47706,Monster Beverage Corporation,MNST,total case sales,count,304902000.0,2026-11-05 21:32:56+00:00,8,False,False,2026Q4,2026-W45,True
+KXMO-26JULCIGSHIP,0.73024,Altria Group Inc.,MO,cigarette shipments,count,15554000000.0,2026-07-30 11:06:45+00:00,7,False,False,2026Q3,2026-W31,True
+KXMO-26OCTCIGSHIP,0.615,Altria Group Inc.,MO,cigarette shipments,count,15725000000.0,2026-10-29 11:04:43+00:00,8,False,False,2026Q4,2026-W44,True
+KXMTCH-26AUGPAYERS,0.18000000000000005,Match Group Inc.,MTCH,total payers,count,13250000.0,2026-08-04 20:13:06+00:00,7,False,False,2026Q3,2026-W32,True
+KXMTCH-26NOVPAYERS,0.5469,Match Group Inc.,MTCH,total payers,count,13789000.0,2026-11-02 21:13:21+00:00,11,False,False,2026Q4,2026-W45,True
+KXMTN-26JUNSKIER,0.7616,Vail Resorts Inc.,MTN,skier visits,count,7276000.0,2026-06-08 20:06:01+00:00,16,False,False,2026Q2,2026-W24,True
+KXNCLH-26JULPAX,0.8479713333333334,Norwegian Cruise Line Holdings Ltd.,NCLH,passengers carried,count,906689.0,2026-07-30 10:50:20+00:00,8,False,False,2026Q3,2026-W31,True
+KXNCLH-26OCTPAX,0.995,Norwegian Cruise Line Holdings Ltd.,NCLH,passengers carried,count,983214.0,2026-10-29 11:00:29+00:00,13,False,False,2026Q4,2026-W44,True
+KXNET-26NOVCUST100K,0.64,Cloudflare Inc.,NET,paying customers with over $100k arr,count,5006.0,2026-11-05 21:18:21+00:00,8,False,False,2026Q4,2026-W45,False
+KXNP-26OCTPIF,0.38,Neptune Insurance Holdings Inc.,NP,policies in force,count,336000.0,2026-10-20 20:15:51+00:00,5,False,False,2026Q4,2026-W43,True
+KXNU-26AUGCUST,0.188,Nu Holdings Ltd.,NU,number of customers,count,138900000.0,2026-08-13 21:06:35+00:00,9,False,False,2026Q3,2026-W33,True
+KXNU-26NOVCUST,0.33399999999999996,Nu Holdings Ltd.,NU,total customers,count,142600000.0,2026-11-12 21:16:22+00:00,5,False,False,2026Q4,2026-W46,False
+KXNYT-26NOVSUBS,0.7413333333333333,The New York Times Company,NYT,total subscribers,count,13760000.0,2026-11-04 12:03:26+00:00,11,False,False,2026Q4,2026-W45,False
+KXNYTSUBS-24-Q4,0.455,The New York Times Company,NYT,net digital subscriber additions,count,350000.0,2025-02-05 12:04:22+00:00,3,False,False,2025Q1,2025-W06,True
+KXNYTSUBS-25-Q1,0.2449867201129743,The New York Times Company,NYT,net digital subscriber additions,count,250000.0,2025-05-07 11:02:24+00:00,5,False,False,2025Q2,2025-W19,False
+KXNYTSUBS-25-Q3,0.995,The New York Times Company,NYT,net digital subscriber additions,count,460000.0,2025-11-05 12:02:57+00:00,3,False,False,2025Q4,2025-W45,False
+KXOKTA-26AUGCUST100K,0.6117052830188646,"Okta, Inc.",OKTA,customers with acv over $100k,count,5255.0,2026-08-26 20:03:06+00:00,5,False,False,2026Q3,2026-W35,False
+KXPAY-26NOVTXN,0.011776844667838451,Paymentus Holdings Inc.,PAY,transactions processed,count,219000000.0,2026-11-02 21:09:47+00:00,4,False,False,2026Q4,2026-W45,False
+KXPBR-26NOVPROD,0.7276142822314183,Petroleo Brasileiro S.A.- Petrobras,PBR,total oil and gas production,count,3512.0,2026-10-29 00:01:20+00:00,12,False,False,2026Q4,2026-W44,False
+KXPLTR-26AUGCUST,0.06699999999999996,Palantir Technologies Inc.,PLTR,total customers,count,1049.0,2026-08-03 20:06:14+00:00,9,False,False,2026Q3,2026-W32,True
+KXPLTR-26NOVCUST,0.19999999999999996,Palantir Technologies Inc.,PLTR,total customers,count,1090.0,2026-11-02 21:06:48+00:00,10,False,False,2026Q4,2026-W45,False
+KXPM-26OCTZYNPCH,0.49,Philip Morris International Inc,PM,zyn u.s. shipment volume (pouches),count,3200000000.0,2026-10-21 11:04:41+00:00,10,False,False,2026Q4,2026-W43,True
+KXRACE-26NOVSHIP,0.6,Ferrari N.V.,RACE,total number of car shipments,count,3368.0,2026-11-02 15:27:24+00:00,16,False,False,2026Q4,2026-W45,False
+KXRBLX-26APRHOURS,0.36333333333333334,Roblox Corporation,RBLX,hours engaged,count,31000000000.0,2026-04-30 20:08:45+00:00,7,False,False,2026Q2,2026-W18,True
+KXRBLX-26JULHOURS,0.9340982264897493,Roblox Corporation,RBLX,hours engaged,count,29000000000.0,2026-07-30 20:13:25+00:00,9,False,False,2026Q3,2026-W31,False
+KXRBLX-26OCTDAU,0.31999999999999995,Roblox Corporation,RBLX,daily active users,count,138000000.0,2026-10-29 20:10:59+00:00,11,False,False,2026Q4,2026-W44,True
+KXRBLX-26OCTHOURS,0.5299999999999991,Roblox Corporation,RBLX,hours engaged,count,33799999999.999996,2026-10-29 20:10:59+00:00,12,False,False,2026Q4,2026-W44,True
+KXRDDT-26JULDAU,0.4150000000000067,Reddit Inc.,RDDT,daily active uniques,count,130300000.00000001,2026-07-30 20:09:38+00:00,10,False,False,2026Q3,2026-W31,True
+KXRDDT-26OCTDAU,0.005,Reddit Inc.,RDDT,daily active uniques,count,130300000.0,2026-10-29 20:08:57+00:00,11,False,False,2026Q4,2026-W44,True
+KXRELY-26NOVACTIVECUST,0.040000000000000036,"Remitly Global, Inc.",RELY,active customers,count,10300000.0,2026-11-04 21:07:07+00:00,7,False,False,2026Q4,2026-W45,False
+KXRHGOLD-Q1-25,0.6199999999999988,Robinhood Markets Inc.,HOOD,gold subscribers,count,3199999.9999999995,2025-04-30 20:05:42+00:00,9,False,False,2025Q2,2025-W18,False
+KXRHGOLD-Q2-25,0.49215038726143623,Robinhood Markets Inc.,HOOD,gold subscribers,count,3500000.0,2025-07-30 20:05:29+00:00,3,False,False,2025Q3,2025-W31,False
+KXRHGOLD-Q4-24,0.186921214172992,Robinhood Markets Inc.,HOOD,gold subscribers,count,2600000.0,2025-02-12 21:05:03+00:00,5,False,False,2025Q1,2025-W07,False
+KXRIVN-26OCTDELIV,0.8758620262268932,Rivian Automotive Inc.,RIVN,total vehicles delivered,count,19248.0,2026-10-02 12:28:27+00:00,17,False,False,2026Q4,2026-W40,True
+KXRKLB-26NOVLAUNCH,0.97,Rocket Lab Corporation,RKLB,vehicles launched,count,6.0,2026-11-09 21:06:21+00:00,6,False,False,2026Q4,2026-W46,True
+KXROKU-26JULHOURS,0.088,Roku Inc.,ROKU,hours streamed,count,37900000000.0,2026-08-06 20:12:49+00:00,8,False,False,2026Q3,2026-W32,True
+KXSBUX-26JULSTORES,0.40800000000000003,Starbucks Corporation,SBUX,total global stores,count,41304.0,2026-07-29 20:06:12+00:00,6,False,False,2026Q3,2026-W31,True
+KXSBUX-26JULTXGRW,0.5020000000000001,Starbucks Corporation,SBUX,company comparable transactions growth,percent,4.2,2026-07-29 20:06:12+00:00,5,True,False,2026Q3,2026-W31,True
+KXSBUXA-26NOVHEAD,0.6989375807080923,Starbucks Corporation,SBUX,total headcount,count,306000.0,2026-11-12 21:06:55+00:00,17,False,False,2026Q4,2026-W46,False
+KXSBUXA-28JANCOMPTXN,0.278,Starbucks Corporation,SBUX,comparable transactions growth,percent,3.2,2026-10-29 20:07:14+00:00,6,True,False,2026Q4,2026-W44,False
+KXSBUXA-28JANSTORES,0.8,Starbucks Corporation,SBUX,total global stores,count,41607.0,2026-10-29 20:07:14+00:00,8,False,False,2026Q4,2026-W44,True
+KXSE-26NOVGMV,0.302,Sea Ltd,SE,shopee gmv,count,39700000000.0,2026-11-10 21:05:09+00:00,15,False,False,2026Q4,2026-W46,False
+KXSE-26NOVQPU,0.06339956600042082,Sea Ltd,SE,garena quarterly paying users,count,68600000.0,2026-11-10 21:05:09+00:00,5,False,False,2026Q4,2026-W46,False
+KXSG-26AUGMARGIN,0.2869999999999999,Sweetgreen Inc.,SG,restaurant-level profit margin,percent,13.1,2026-08-06 20:13:06+00:00,8,True,False,2026Q3,2026-W32,True
+KXSG-26NOVMARGIN,0.8240000000000001,Sweetgreen Inc.,SG,restaurant-level profit margin,percent,10.4,2026-11-05 21:13:17+00:00,12,True,False,2026Q4,2026-W45,False
+KXSNAP-26OCTDAU,0.29500000000000004,Snap Inc.,SNAP,global daily active users,count,495000000.0,2026-11-04 21:11:55+00:00,11,False,False,2026Q4,2026-W45,True
+KXSNOWFLAKE-26AUGCUST1M,0.36000000000000004,Snowflake Inc.,SNOW,customers with trailing 12-month revenue $1m,count,828.0,2026-09-02 20:08:29+00:00,16,False,False,2026Q3,2026-W36,False
+KXSNOWFLAKE-26MAYCUST,0.8039999999999999,Snowflake Inc.,SNOW,customers with trailing 12-month product revenue greater than $1 million,count,779.0,2026-05-27 20:07:20+00:00,7,False,False,2026Q2,2026-W22,True
+KXSOFI-26OCTMEM,0.7942720000000001,"SoFi Technologies, Inc.",SOFI,members,count,17074272.0,2026-10-27 11:02:59+00:00,7,False,False,2026Q4,2026-W44,True
+KXSOFIMEMBERS-25-Q2,0.4319371871161751,"SoFi Technologies, Inc.",SOFI,new members,count,850000.0,2025-07-29 11:03:59+00:00,6,False,False,2025Q3,2025-W31,False
+KXSPCX-26NOVSUBS,0.00717656999034282,SpaceX,SPCX,starlink active subscribers,count,13600000.0,2026-10-20 20:00:51+00:00,8,False,False,2026Q4,2026-W43,True
+KXSPOT-26JULHEAD,0.6144,Spotify Technology S.A.,SPOT,full-time employees globally,count,7302.0,2026-08-04 10:14:35+00:00,11,False,False,2026Q3,2026-W32,True
+KXSPOT-26JULMAU,0.13,Spotify Technology S.A.,SPOT,monthly active users,count,777000000.0,2026-08-04 10:14:35+00:00,12,False,False,2026Q3,2026-W32,True
+KXSPOT-26OCTMAU,0.27,Spotify Technology S.A.,SPOT,monthly active users,count,788000000.0,2026-10-22 10:03:06+00:00,10,False,False,2026Q4,2026-W43,False
+KXSPOT-26OCTPREMSUBS,0.62,Spotify Technology S.A.,SPOT,premium subscribers,count,306000000.0,2026-10-22 10:03:06+00:00,7,False,False,2026Q4,2026-W43,True
+KXSPOTIFYMAU-26JUL,0.376,Spotify Technology S.A.,SPOT,monthly active users,count,761000000.0,2026-04-28 10:07:50+00:00,9,False,False,2026Q2,2026-W18,True
+KXSPOTIFYMAU-26Q4,0.12881986907949605,Spotify Technology S.A.,SPOT,monthly active users,count,751000000.0,2026-02-10 11:05:10+00:00,5,False,False,2026Q1,2026-W07,False
+KXSPOTIFYSUBS-25-Q2,0.612,Spotify Technology S.A.,SPOT,premium subscribers,count,276000000.0,2025-07-29 20:53:57+00:00,5,False,False,2025Q3,2025-W31,False
+KXSTUB-26NOVGMS,0.894,"StubHub Holdings, Inc.",STUB,gross merchandise sales,count,2620000000.0,2026-11-10 21:24:38+00:00,5,False,False,2026Q4,2026-W46,False
+KXSTZ-26JUNBEER,0.803,"Constellation Brands, Inc.",STZ,"total beer shipments (24-pack, 12-oz case equivalents)",count,113300000.0,2026-06-30 20:08:55+00:00,9,False,False,2026Q2,2026-W27,True
+KXSTZ-26OCTBEER,0.76,"Constellation Brands, Inc.",STZ,total beer shipments,count,123900000.0,2026-10-06 20:18:54+00:00,8,False,False,2026Q4,2026-W41,True
+KXTESLA-25-Q1,0.49,Tesla Inc.,TSLA,total deliveries,count,336681.0,2025-04-02 13:05:22+00:00,13,False,False,2025Q2,2025-W14,True
+KXTESLA-25-Q2,0.7232496,Tesla Inc.,TSLA,total deliveries,count,384122.0,2025-07-02 13:05:13+00:00,7,False,False,2025Q3,2025-W27,True
+KXTESLA-25-Q3,0.4224405,Tesla Inc.,TSLA,total deliveries,count,497099.0,2025-10-02 13:04:54+00:00,9,False,False,2025Q4,2025-W40,True
+KXTESLA-26-Q1,0.36057500000000003,Tesla Inc.,TSLA,total deliveries,count,358023.0,2026-04-02 13:07:13+00:00,12,False,False,2026Q2,2026-W14,True
+KXTESLAPROD-25-Q1,0.80615,Tesla Inc.,TSLA,total production,count,362615.0,2025-04-02 13:05:22+00:00,10,False,False,2025Q2,2025-W14,True
+KXTESLAPROD-25-Q2,0.629331,Tesla Inc.,TSLA,total production,count,410244.0,2025-07-02 13:05:13+00:00,9,False,False,2025Q3,2025-W27,False
+KXTESLAPROD-25-Q3,0.457525,Tesla Inc.,TSLA,total production,count,447450.0,2025-10-02 13:04:54+00:00,8,False,False,2025Q4,2025-W40,True
+KXTESLAPROD-26-Q1,0.44860921967512524,Tesla Inc.,TSLA,total production,count,408386.0,2026-04-02 13:07:13+00:00,7,False,False,2026Q2,2026-W14,False
+KXTGT-26AUGTXCHG,0.65,Target Corporation,TGT,transactions change%,percent,3.6,2026-08-19 11:51:13+00:00,7,True,False,2026Q3,2026-W34,True
+KXTGT-26MAYTRAN,0.995,Target Corporation,TGT,number of transaction change,count,4.4,2026-05-20 11:57:30+00:00,7,False,False,2026Q2,2026-W21,True
+KXTLN-26AUGGEN,0.5519999999999998,Talen Energy Corporation,TLN,total generation (twh),count,14.1,2026-08-05 20:07:49+00:00,16,False,False,2026Q3,2026-W32,True
+KXTLN-26NOVGEN,0.16075929406925094,Talen Energy Corporation,TLN,total generation (twh),count,23.9,2026-11-03 13:08:11+00:00,17,False,False,2026Q4,2026-W45,False
+KXTOL-26AUGDELIV,0.4696,"Toll Brothers, Inc.",TOL,commercial deliveries,count,2662.0,2026-08-18 20:46:57+00:00,9,False,False,2026Q3,2026-W34,True
+KXTOL-26MAYDELI,0.8814,"Toll Brothers, Inc.",TOL,delivered homes,count,2491.0,2026-05-19 20:42:45+00:00,7,False,False,2026Q2,2026-W21,True
+KXTOST-26AUGLOC,0.64,"Toast, Inc.",TOST,total locations,count,180000.0,2026-08-04 20:12:21+00:00,6,False,False,2026Q3,2026-W32,True
+KXTOST-26NOVLOC,0.6533333333333333,"Toast, Inc.",TOST,total number of locations,count,189000.0,2026-11-03 21:12:23+00:00,9,False,False,2026Q4,2026-W45,False
+KXTSLA-26JULDELIV,0.550756,Tesla Inc.,TSLA,total deliveries,count,480126.0,2026-07-02 13:01:26+00:00,25,False,False,2026Q3,2026-W27,True
+KXTSLA-26JULPROD,0.59516,Tesla Inc.,TSLA,total production,count,451758.0,2026-07-02 13:01:26+00:00,13,False,False,2026Q3,2026-W27,True
+KXTSLA-26OCTDELIV,0.567408,Tesla Inc.,TSLA,total deliveries,count,486532.0,2026-10-02 13:04:26+00:00,17,False,False,2026Q4,2026-W40,True
+KXTSLA-26OCTPROD,0.732498,Tesla Inc.,TSLA,total production,count,464391.0,2026-10-02 13:04:26+00:00,20,False,False,2026Q4,2026-W40,True
+KXTTAN-26SEPGTV,0.16799999999999998,"ServiceTitan, Inc.",TTAN,gross transaction volume,count,26800000000.0,2026-09-08 20:06:37+00:00,5,False,False,2026Q3,2026-W37,True
+KXUAL-26APRPAX,0.47356,United Airlines Holdings Inc.,UAL,passengers,count,42486000.0,2026-04-21 20:00:07+00:00,11,False,False,2026Q2,2026-W17,True
+KXUAL-26JULPAX,0.9,United Airlines Holdings Inc.,UAL,passengers,count,48692000.0,2026-07-15 20:00:02+00:00,13,False,False,2026Q3,2026-W29,True
+KXUAL-26OCTPAX,0.05620000000000003,United Airlines Holdings Inc.,UAL,passengers,count,49527000.0,2026-10-20 20:00:00+00:00,19,False,False,2026Q4,2026-W43,True
+KXUBER-26NOVTRIPS,0.1884,Uber Technologies Inc.,UBER,total trips,count,4061000000.0,2026-11-04 11:55:39+00:00,9,False,False,2026Q4,2026-W45,True
+KXUBERTRIPS-26Q4,0.8200000000000001,"Uber Technologies, Inc.",UBER,total trips,count,3800000000.0,2026-02-04 11:56:12+00:00,6,False,False,2026Q1,2026-W06,True
+KXUBERTRIPS-Q2,0.44159999999999994,"Uber Technologies, Inc.",UBER,total trips,count,3867000000.0,2026-08-05 10:56:58+00:00,12,False,False,2026Q3,2026-W32,True
+KXULTA-26JUNTXGRW,0.242,Ulta Beauty Inc.,ULTA,transactions growth,percent,1.6,2026-06-02 20:06:38+00:00,5,True,False,2026Q2,2026-W23,True
+KXURBN-26AUGSTORES,0.16000000000000003,Urban Outfitters Inc.,URBN,total urbn stores,count,810.0,2026-08-27 14:38:50+00:00,7,False,False,2026Q3,2026-W35,False
+KXURBN-26MAYSTOR,0.255,Urban Outfitters Inc.,URBN,total urbn stores,count,801.0,2026-05-21 16:12:53+00:00,6,False,False,2026Q2,2026-W21,True
+KXVG-26OCTLNGVOL,0.31550000000000056,"Venture Global, Inc.",VG,lng volumes,count,465.8,2026-11-10 11:31:58+00:00,5,False,False,2026Q4,2026-W46,True
+KXVSXY-26AUGCOMP,0.405,Victoria's Secret & Co.,VSXY,total comparable sales growth,percent,9.0,2026-09-03 11:01:56+00:00,6,True,False,2026Q3,2026-W36,True
+KXVZ-26OCTNETADDS,0.6526050599335826,Verizon Communications Inc,VZ,postpaid phone net additions,count,406000.0,2026-10-26 11:00:28+00:00,16,False,False,2026Q4,2026-W44,True
+KXWEN-26AUGUSCOMP,0.48200000000000004,Wendy's Company (The),WEN,u.s. same-restaurant sales growth,percent,-7.0,2026-08-07 11:06:14+00:00,6,True,False,2026Q3,2026-W32,True
+KXWEN-26NOVUSCOMP,0.729,Wendy's Company (The),WEN,u.s. same-restaurant sales growth,percent,-5.7,2026-11-05 12:07:42+00:00,7,True,False,2026Q4,2026-W45,False
+KXWH-26APRROOMS,0.5429,Wyndham Hotels & Resorts Inc.,WH,total rooms,count,869300.0,2026-04-29 20:31:09+00:00,8,False,False,2026Q2,2026-W18,True
+KXWH-26JULROOMS,0.14666666666666667,Wyndham Hotels & Resorts Inc.,WH,total rooms,count,873400.0,2026-07-22 20:31:23+00:00,6,False,False,2026Q3,2026-W30,True
+KXWH-26OCTROOMS,0.3733333333333333,Wyndham Hotels & Resorts Inc.,WH,total rooms,count,877400.0,2026-10-21 20:31:27+00:00,8,False,False,2026Q4,2026-W43,True
+KXWING-26JULDOMCOMP,0.08750000000000002,Wingstop Inc.,WING,domestic same store sales growth,percent,-7.5,2026-07-29 11:43:53+00:00,9,True,False,2026Q3,2026-W31,True
+KXWING-26JULREST,0.6825,Wingstop Inc.,WING,total system-wide restaurants,count,3255.0,2026-07-29 11:43:53+00:00,7,False,False,2026Q3,2026-W31,True
+KXWING-26NOVDOMCOMP,0.719,Wingstop Inc.,WING,domestic same store sales growth,percent,-5.4,2026-10-28 11:37:17+00:00,6,True,False,2026Q4,2026-W44,True
+KXWING-26NOVREST,0.10800000000000004,Wingstop Inc.,WING,total system-wide restaurants,count,3331.0,2026-10-28 11:37:17+00:00,8,False,False,2026Q4,2026-W44,False
+KXWK-26NOVCUST100K,0.6596358661364281,Workiva Inc.,WK,customers with acv over $100k,count,2853.0,2026-11-05 21:11:18+00:00,6,False,False,2026Q4,2026-W45,False
+KXWMT-26AUGUSCOMP,0.08922433737461583,Walmart Inc.,WMT,walmart us comparable sales growth (ex-fuel),percent,2.6,2026-08-20 10:59:01+00:00,6,True,False,2026Q3,2026-W34,False
+KXWSM-26AUGCOMP,0.806,"Williams-Sonoma, Inc.",WSM,total comparable brand revenue growth,percent,6.2,2026-08-26 12:03:35+00:00,9,True,False,2026Q3,2026-W35,True
+KXYOU-26AUGMEM,0.4099000000000028,Clear Secure Inc.,YOU,active clear plus members,count,8329000.000000001,2026-08-05 10:00:55+00:00,6,False,False,2026Q3,2026-W32,True
+KXYOU-26NOVMEM,0.526,Clear Secure Inc.,YOU,active clear+ members,count,8474000.0,2026-11-04 11:03:02+00:00,7,False,False,2026Q4,2026-W45,False
+KXYUM-26AUGKFCSSS,0.6,Yum! Brands Inc.,YUM,kfc same-store sales growth,percent,2.0,2026-07-30 11:01:16+00:00,8,True,False,2026Q3,2026-W31,True
+KXYUM-26AUGTBSSS,0.37,Yum! Brands Inc.,YUM,taco bell same-store sales growth,percent,7.0,2026-07-30 11:01:16+00:00,10,True,False,2026Q3,2026-W31,True
+KXYUM-26NOVKFCSSS,0.35500000000000004,Yum! Brands Inc.,YUM,kfc same-store sales growth,percent,1.0,2026-11-03 13:07:58+00:00,7,True,False,2026Q4,2026-W45,True
+KXYUM-26NOVTBSSS,0.050000000000000044,Yum! Brands Inc.,YUM,taco bell same-store sales growth,percent,-4.0,2026-11-03 13:07:58+00:00,20,True,False,2026Q4,2026-W45,True
+KXZETA-26AUGSSC,0.58,Zeta Global Holdings Corp.,ZETA,super-scaled customers ( $1m),count,197.0,2026-08-04 20:05:17+00:00,8,False,False,2026Q3,2026-W32,True
+KXZETA-26NOVSSC,0.635,Zeta Global Holdings Corp.,ZETA,super-scaled customers ( $1m),count,212.0,2026-11-09 21:05:17+00:00,10,False,False,2026Q4,2026-W46,False
+KXZM-26AUGCUST100K,0.6166666666666667,"Zoom Communications, Inc.",ZM,customers with over $100k in trailing 12-month revenue,count,4625.0,2026-08-25 20:05:36+00:00,5,False,False,2026Q3,2026-W35,False
+METADAP-24-Q1,0.52,Meta Platforms Inc.,META,family daily active people,count,3240000000.0,2024-04-24 20:07:26+00:00,3,False,False,2024Q2,2024-W17,False
+METADAP-24-Q2,0.28,Meta Platforms Inc.,META,family daily active people,count,3270000000.0,2024-07-31 20:11:20+00:00,3,False,False,2024Q3,2024-W31,False
+NETFLIXSUBS-24-Q1,0.9827915164208814,Netflix Inc.,NFLX,net subscriber additions,count,9330000.0,2024-04-18 20:02:24+00:00,3,False,False,2024Q2,2024-W16,True
+NETFLIXSUBS-24-Q2,0.7201501501501504,Netflix Inc.,NFLX,net subscriber additions,count,8050000.000000001,2024-07-18 20:01:22+00:00,3,False,False,2024Q3,2024-W29,True
+NETFLIXSUBS-24-Q3,0.046484811089271084,Netflix Inc.,NFLX,net subscriber additions,count,5100000.0,2024-10-17 20:01:18+00:00,3,False,False,2024Q4,2024-W42,False
+NYTSUBS-24-Q1,0.039314951377957034,The New York Times Company,NYT,net digital subscriber additions,count,210000.0,2024-05-08 11:00:29+00:00,3,False,False,2024Q2,2024-W19,False
+NYTSUBS-24-Q2,0.86,The New York Times Company,NYT,net digital subscriber additions,count,300000.0,2024-08-07 11:00:22+00:00,5,False,False,2024Q3,2024-W32,False
+NYTSUBS-24-Q3,0.32000000000000006,The New York Times Company,NYT,net digital subscriber additions,count,260000.0,2024-11-04 12:02:31+00:00,5,False,False,2024Q4,2024-W45,False
+RHGOLD-Q1-24,0.8721003722095232,Robinhood Markets Inc.,HOOD,gold subscribers,count,1680000.0,2024-05-08 20:06:08+00:00,5,False,False,2024Q2,2024-W19,False
+RHGOLD-Q2-24,0.36999999999999994,Robinhood Markets Inc.,HOOD,gold subscribers,count,1980000.0,2024-08-07 20:05:02+00:00,8,False,False,2024Q3,2024-W32,False
+RHGOLD-Q3-24,0.45999999999999996,Robinhood Markets Inc.,HOOD,gold subscribers,count,2190000.0,2024-10-30 20:05:24+00:00,5,False,False,2024Q4,2024-W44,False
+SOFIMEMBERS-24-Q2,0.4876923076923077,"SoFi Technologies, Inc.",SOFI,new members,count,643000.0,2024-07-30 11:08:13+00:00,5,False,False,2024Q3,2024-W31,False
+SOFIMEMBERS-24-Q3,0.8086479688930981,"SoFi Technologies, Inc.",SOFI,new members,count,756000.0,2024-10-29 11:09:31+00:00,3,False,False,2024Q4,2024-W44,True
+SPOTIFYSUBS-24-Q1,0.09999999999999998,Spotify Technology S.A.,SPOT,premium subscribers,count,239000000.0,2024-04-23 10:05:49+00:00,3,False,False,2024Q2,2024-W17,True
+SPOTIFYSUBS-24-Q2,0.5375701988004984,Spotify Technology S.A.,SPOT,premium subscribers,count,246000000.0,2024-07-23 10:09:52+00:00,3,False,False,2024Q3,2024-W30,False
+TESLA-24-Q1,0.01255995231729638,Tesla Inc.,TSLA,total deliveries,count,386810.0,2024-04-02 20:47:22+00:00,11,False,False,2024Q2,2024-W14,True
+TESLA-24-Q2,0.690548,Tesla Inc.,TSLA,total deliveries,count,443956.0,2024-07-02 13:24:01+00:00,14,False,False,2024Q3,2024-W27,True
+TESLA-24-Q3,0.34004999999999996,Tesla Inc.,TSLA,total deliveries,count,462890.0,2024-10-02 13:06:34+00:00,10,False,False,2024Q4,2024-W40,True
+TESLA-24-Q4,0.14569999999999994,Tesla Inc.,TSLA,total deliveries,count,495570.0,2025-01-02 14:06:39+00:00,10,False,False,2025Q1,2025-W01,True
+TESLAPROD-24-Q2,0.2438231141157845,Tesla Inc.,TSLA,total production,count,410831.0,2024-07-02 13:24:01+00:00,7,False,False,2024Q3,2024-W27,True
+TESLAPROD-24-Q3,0.138776,Tesla Inc.,TSLA,total production,count,469796.0,2024-10-02 13:06:34+00:00,11,False,False,2024Q4,2024-W40,True
+TESLAPROD-24-Q4,0.4189324070345013,Tesla Inc.,TSLA,total production,count,459445.0,2025-01-02 14:06:39+00:00,4,False,False,2025Q1,2025-W01,True

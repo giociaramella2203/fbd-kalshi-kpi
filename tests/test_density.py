@@ -182,7 +182,9 @@ def test_density_rows_units_and_staleness():
     c = candles([("L240", 1, 0.83, 0.80, 0.84, 5), ("L245", 2, 0.34, 0.20, 0.50, 5), ("L250", 30, 0.08, 0.07, 0.09, 5)])
     rows = d.density_rows(["L240", "L245", "L250"], [240.0, 245.0, 250.0], 1e6, c, T0 + 40 * H)
     r = {x["method"]: x for x in rows}
-    assert set(r) == {"dkw", "dkw_mid", "isotonic", "lognormal", "skewnormal"}
+    assert set(r) == {"dkw", "dkw_mid", "isotonic", "parametric", "skewnormal"}
+    assert r["dkw"]["fit_family"] == "lognormal" and np.isfinite(r["dkw"]["mu_log"]) and np.isnan(r["dkw"]["mu_norm"])
+    assert r["dkw"]["central_stale_hours"] == pytest.approx(39.0) and r["dkw"]["quality_ok"]   # median between 240 (39 h) and 245 (38 h)
     assert r["dkw"]["median"] == pytest.approx(243.37e6, rel=1e-4) and r["dkw"]["sd"] == pytest.approx(4.15e6, rel=2e-3)
     assert r["dkw"]["n_strikes_used"] == 3 and r["dkw"]["n_violations"] == 0
     assert r["dkw"]["max_stale_hours"] == pytest.approx(39.0) and r["dkw"]["n_stale_24h"] == 2
@@ -190,3 +192,26 @@ def test_density_rows_units_and_staleness():
     assert r["dkw_mid"]["median"] != r["dkw"]["median"]              # 240 strike uses the .82 midpoint
     assert not any(k.startswith("realized") for k in r["dkw"])        # ex-ante table: no outcome columns
     assert d.density_rows(["L240", "L245"], [240.0, 245.0], 1.0, c[c.ticker == "L240"], T0 + 40 * H) == []  # < 2 priced strikes
+
+
+def test_normal_fit_where_lognormal_is_impossible_and_quality_filter():
+    x = np.array([-2.0, -1.0, 0.0, 1.0, 2.0, 3.0])                # growth rates: strikes <= 0
+    sv = stats.norm.sf(x, 0.6, 1.2)
+    c = candles([(f"G{i}", 1 if i != 3 else -100, p, np.nan, np.nan, 1) for i, p in enumerate(sv)])
+    rows = {r["method"]: r for r in d.density_rows([f"G{i}" for i in range(6)], x, 1.0, c, T0 + 2 * H)}
+    p = rows["parametric"]
+    assert p["fit_family"] == "normal" and p["mu_norm"] == pytest.approx(0.6, abs=1e-4) and p["sigma_norm"] == pytest.approx(1.2, abs=1e-4)
+    assert np.isnan(p["mu_log"]) and p["median"] == pytest.approx(0.6, abs=1e-4)
+    assert d.fit_main(x, sv)[0] == "normal" and d.fit_main(x + 10, stats.norm.sf(x, 0.6, 1.2))[0] == "lognormal"
+    # the median (0.6) lies between strikes 0 and 1; strike 1 last traded 102 h before the snapshot -> fails the 72 h rule
+    assert rows["dkw"]["central_stale_hours"] == pytest.approx(102.0) and not rows["dkw"]["quality_ok"]
+    two = d.density_rows(["G2", "G3"], x[2:4], 1.0, c, T0 + 2 * H)
+    assert two and not two[0]["quality_ok"]                        # only 2 priced strikes
+
+
+def test_t3_snapshot_is_two_sessions_before_the_headline():
+    from kpi.events import trading_days
+    head = pd.Timestamp("2026-07-06 16:00", tz="America/New_York").tz_convert("UTC")   # Monday after the 3 July holiday
+    t3 = d.snap_t3(head, trading_days())
+    assert t3 == pd.Timestamp("2026-07-01 16:00", tz="America/New_York").tz_convert("UTC")
+    assert pd.isna(d.snap_t3(pd.NaT, trading_days()))

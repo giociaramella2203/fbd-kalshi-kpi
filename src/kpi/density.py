@@ -26,7 +26,8 @@ from .io import INTERIM, RAW, ROOT, read_candles
 MAX_SPREAD = 0.10            # D9: midpoint only when ask - bid <= 10 cents
 CLIP = (0.005, 0.995)        # plan F6: CDF values are clipped so PIT z-scores stay finite
 QUANTILES = (0.05, 0.10, 0.25, 0.75, 0.90, 0.95)
-METHODS = ("dkw", "dkw_mid", "isotonic", "lognormal", "skewnormal")
+METHODS = ("dkw", "dkw_mid", "isotonic", "parametric", "skewnormal")   # parametric = lognormal, or normal if strikes <= 0 (D21)
+MIN_STRIKES, MAX_CENTRAL_STALE_H = 3, 72.0   # D21 quality filter for the main sample
 
 
 # ----------------------------------------------------------------------------- 1. prices at a snapshot
@@ -148,12 +149,14 @@ def moments(edges, mass):
 def _sf(family, p):
     if family == "lognormal":
         return lambda x: stats.norm.sf((np.log(x) - p["mu"]) / p["sigma"])
+    if family == "normal":
+        return lambda x: stats.norm.sf(x, p["mu"], p["sigma"])
     return lambda x: stats.skewnorm.sf(x, p["a"], p["loc"], p["scale"])
 
 
 def fit_parametric(x, s, family="lognormal", w=None):
     """Least-squares fit of a distribution's survival function to the points (x, s).
-    lognormal -> {mu, sigma} (needs x > 0); skewnormal -> {loc, scale, a}. Returns (params, rmse);
+    lognormal -> {mu, sigma} (needs x > 0); normal -> {mu, sigma}; skewnormal -> {loc, scale, a}. Returns (params, rmse);
     (None, nan) if the fit cannot be done (too few points, non-positive strikes, no convergence)."""
     x, s = np.asarray(x, float), np.asarray(s, float)
     w = np.ones_like(s) if w is None else np.sqrt(np.asarray(w, float))
@@ -165,6 +168,11 @@ def fit_parametric(x, s, family="lognormal", w=None):
                 return None, np.nan
             names, x0 = ("mu", "sigma"), [np.log(centre), max(span / centre / 4, 1e-3)]
             lb, ub = [-np.inf, 1e-6], [np.inf, 10.0]
+        elif family == "normal":
+            if len(x) < 2:
+                return None, np.nan
+            names, x0 = ("mu", "sigma"), [centre, span / 4]
+            lb, ub = [-np.inf, span * 1e-6], [np.inf, span * 100]
         elif family == "skewnormal":
             if len(x) < 3:
                 return None, np.nan
@@ -174,7 +182,7 @@ def fit_parametric(x, s, family="lognormal", w=None):
             raise ValueError(family)
         res = optimize.least_squares(lambda t: w * (_sf(family, dict(zip(names, t)))(x) - s), x0, bounds=(lb, ub))
     except (ValueError, FloatingPointError):
-        if family not in ("lognormal", "skewnormal"):
+        if family not in ("lognormal", "normal", "skewnormal"):
             raise
         return None, np.nan
     p = dict(zip(names, map(float, res.x)))
@@ -186,6 +194,8 @@ def parametric_moments(family, p):
     if family == "lognormal":
         dist = stats.lognorm(p["sigma"], scale=np.exp(p["mu"]))
         mode = float(np.exp(p["mu"] - p["sigma"] ** 2))
+    elif family == "normal":
+        dist, mode = stats.norm(p["mu"], p["sigma"]), p["mu"]
     else:
         dist = stats.skewnorm(p["a"], p["loc"], p["scale"])
         mode = float(optimize.minimize_scalar(lambda v: -dist.pdf(v), bounds=(dist.ppf(0.01), dist.ppf(0.99)), method="bounded").x)
@@ -290,11 +300,21 @@ def snapshot_stats(path):
     return m["median"], m["sd"]
 
 
+def fit_main(x, s):
+    """(family, params, rmse) of the main parametric fit: lognormal, or normal where a lognormal is
+    impossible (strikes <= 0, e.g. growth rates) (D21). (None, None, nan) if neither can be fitted."""
+    for family in ("lognormal", "normal"):
+        fit, rmse = fit_parametric(x, s, family)
+        if fit:
+            return family, fit, rmse
+    return None, None, np.nan
+
+
 def cdf_at(path, value):
-    """Crowd CDF at `value` from the last ts of a path (lognormal tails when a fit exists), clipped."""
+    """Crowd CDF at `value` from the last ts of a path (lognormal or normal tails), clipped."""
     x, s = _last(path)
-    fit, _ = fit_parametric(x, s, "lognormal")
-    return cdf(x, s, fit)(value)
+    family, fit, _ = fit_main(x, s)
+    return cdf(x, s, fit, family or "lognormal")(value)
 
 
 # ----------------------------------------------------------------------------- 6. density table
@@ -313,10 +333,10 @@ def density_rows(tickers, strikes, mult, candles_ev, snap_ts):
         base = dict(method=method, recalibrated=False, n_strikes_used=len(x),
                     median_stale_hours=float(used.stale_hours.median()), max_stale_hours=float(used.stale_hours.max()),
                     n_stale_24h=int((used.stale_hours > 24).sum()), fit_rmse=np.nan)
-        if method in ("lognormal", "skewnormal"):
-            fit, rmse = fit_parametric(x, raw, method)
+        if method in ("parametric", "skewnormal"):
+            family, fit, rmse = fit_main(x, raw) if method == "parametric" else ("skewnormal", *fit_parametric(x, raw, "skewnormal"))
             s = repair_dkw(x, raw)
-            mom = parametric_moments(method, fit) if fit else {k: np.nan for k in moments(*bins(x, s))}
+            mom = parametric_moments(family, fit) if fit else {k: np.nan for k in moments(*bins(x, s))}
             base.update(fit_rmse=rmse, n_violations=0)
         else:
             s = repair_isotonic(x, raw) if method == "isotonic" else repair_dkw(x, raw)
@@ -325,10 +345,34 @@ def density_rows(tickers, strikes, mult, candles_ev, snap_ts):
         base.update(mom, tail_mass_low=float(1 - s[0]), tail_mass_high=float(s[-1]),
                     median_bracketed=bool(s[0] >= 0.5 >= s[-1]))
         rows.append(base)
-    logn, _ = fit_parametric(*to_survival(x_all.values, cf["last"].price.values, "above"), "lognormal")
-    for r in rows:                              # lognormal summary on every row (used for CRPS-type scores)
-        r.update(mu_log=logn["mu"] if logn else np.nan, sigma_log=logn["sigma"] if logn else np.nan)
+    # written on every row of the event-snapshot: the parametric summary and the D21 quality inputs
+    last = cf["last"][cf["last"].price.notna()]
+    order = np.argsort(x_all[last.index].values)
+    x, raw, stale = x_all[last.index].values[order], last.price.values[order], last.stale_hours.values[order]
+    family, fit, _ = fit_main(x, raw)
+    dkw = rows[0]
+    i = int(np.searchsorted(x, dkw["median"], side="right")) - 1   # strikes i and i+1 bracket the median
+    ok = dkw["median_bracketed"] and 0 <= i < len(x) - 1 and np.isfinite(stale[i:i + 2]).all()
+    central = float(stale[i:i + 2].max()) if ok else np.nan
+    quality = bool(dkw["n_strikes_used"] >= MIN_STRIKES and dkw["median_bracketed"] and central <= MAX_CENTRAL_STALE_H)
+    for r in rows:
+        r.update(fit_family=family, mu_log=fit["mu"] if family == "lognormal" else np.nan,
+                 sigma_log=fit["sigma"] if family == "lognormal" else np.nan,
+                 mu_norm=fit["mu"] if family == "normal" else np.nan, sigma_norm=fit["sigma"] if family == "normal" else np.nan,
+                 central_stale_hours=central, quality_ok=quality)
     return rows
+
+
+def snapshot_strikes(tickers, strikes, mult, candles_ev, snap_ts):
+    """Per-strike view of one event at one snapshot (priced strikes only, sorted): ticker, strike (KPI
+    units), price_last (carried forward), s_dkw (repaired), stale_hours. Used for the PIT and for the
+    reliability diagram, where every strike is one binary forecast."""
+    cf = carry_forward(candles_ev, snap_ts).reindex(tickers)
+    t = pd.DataFrame({"ticker": list(tickers), "strike": np.asarray(strikes, float) * mult,
+                      "price_last": cf.price.values, "stale_hours": cf.stale_hours.values})
+    t = t[t.price_last.notna()].sort_values("strike").reset_index(drop=True)
+    t["s_dkw"] = repair_dkw(t.strike.values, t.price_last.values)
+    return t
 
 
 def company_candles(tickers, raw=RAW / "kalshi" / "company"):
@@ -338,40 +382,52 @@ def company_candles(tickers, raw=RAW / "kalshi" / "company"):
     return pd.concat(parts, ignore_index=True)
 
 
-SNAPSHOTS = {"headline": "snap_headline_ts", "7d": "snap_7d_ts"}   # D11
+def snap_t3(headline_ts, days):
+    """16:00 ET three trading days before the release date = two sessions before the headline (T-1) snapshot (D21)."""
+    if pd.isna(headline_ts):
+        return pd.NaT
+    d = pd.Timestamp(headline_ts.tz_convert("America/New_York").date())
+    return (days[days.get_loc(d) - 2] + pd.Timedelta(hours=16)).tz_localize("America/New_York").tz_convert("UTC")
 
 
 def build_density(events=None, candles=None, out=ROOT / "data" / "processed" / "density.parquet"):
-    """density.parquet: one row per event x snapshot x method for the company events that have a
-    headline snapshot and are not `snap_excluded`. Returns (table, skipped) where skipped lists the
-    event-snapshots with fewer than 2 priced strikes."""
+    """density.parquet: one row per event x snapshot (T-1, T-3, T-7) x method for the company events that
+    have a headline snapshot and are not `snap_excluded`. `quality_ok` marks the D21 main sample. Returns (table, skipped) where skipped lists the
+    event-snapshots with fewer than 2 priced strikes. Also writes strikes_at_snapshot.parquet (one row per
+    event x snapshot x priced strike; still no realised values)."""
     ev = pd.read_parquet(INTERIM / "events.parquet") if events is None else events
     ev = ev[~ev.snap_excluded & ev.snap_headline_ts.notna()]
     if candles is None:
         candles = company_candles([t for ts in ev.strike_tickers for t in ts])
     by_ticker = {k: g for k, g in candles.groupby("ticker")}
-    rows, skipped = [], []
+    from .events import trading_days
+    days = trading_days()
+    rows, skipped, strike_rows = [], [], []
     for e in ev.itertuples():
         c = pd.concat([by_ticker[t] for t in e.strike_tickers if t in by_ticker] or [candles.iloc[:0]])
         mult = e.strike_mult if np.isfinite(e.strike_mult) else 1.0
-        for name, col in SNAPSHOTS.items():
-            ts = getattr(e, col)
+        # T-1 = D11 headline snapshot, T-3 = two sessions earlier, T-7 = headline minus 7 days
+        for name, ts in (("T-1", e.snap_headline_ts), ("T-3", snap_t3(e.snap_headline_ts, days)), ("T-7", e.snap_7d_ts)):
             if pd.isna(ts):
                 continue
             r = density_rows(list(e.strike_tickers), list(e.strikes), mult, c, ts)
             if not r:
                 skipped.append((e.event_ticker, name))
             rows += [dict(event_ticker=e.event_ticker, snapshot=name, snapshot_ts=ts, **x) for x in r]
+            if r:
+                strike_rows.append(snapshot_strikes(list(e.strike_tickers), list(e.strikes), mult, c, ts)
+                                   .assign(event_ticker=e.event_ticker, snapshot=name))
     t = pd.DataFrame(rows)
     first = ["event_ticker", "snapshot", "snapshot_ts", "method", "recalibrated", "median", "mean", "sd", "skew", "mode",
-             "q05", "q10", "q25", "q75", "q90", "q95", "mu_log", "sigma_log", "n_strikes_used", "n_violations",
+             "q05", "q10", "q25", "q75", "q90", "q95", "fit_family", "mu_log", "sigma_log", "mu_norm", "sigma_norm", "n_strikes_used", "n_violations",
              "median_stale_hours", "max_stale_hours", "n_stale_24h", "tail_mass_low", "tail_mass_high",
-             "median_bracketed", "fit_rmse"]
+             "median_bracketed", "fit_rmse", "central_stale_hours", "quality_ok"]
     t = t[first].astype({"n_strikes_used": "int16", "n_violations": "int16", "n_stale_24h": "int16",
                          "median_stale_hours": "float32", "max_stale_hours": "float32"})
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         t.to_parquet(out, index=False)
+        pd.concat(strike_rows, ignore_index=True).to_parquet(out.with_name("strikes_at_snapshot.parquet"), index=False)
     return t, skipped
 
 

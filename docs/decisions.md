@@ -253,3 +253,41 @@ For Ion's image builder, applied to the 13,183 pre-training events. `tools/pretr
 **Open issues.** (1) Lognormal cannot be fitted to 17 headline events (28 event-snapshots; all are growth-rate ladders with strikes ≤ 0): those rows are NaN and `mu_log`/`sigma_log` are missing, so CRPS-type scores in M4 need a normal alternative for them. (2) Events with 2 strikes (and those with most mass in a tail) have a density but a weak one: M4 should filter on `n_strikes_used`, `median_bracketed` and staleness, and report how many survive. (3) `survival.parquet` and Le recalibration rows (`recalibrated=True`) not produced. (4) The skew-normal fit with 3–4 strikes is barely identified.
 
 **Sanity check for the human.** In the figure, Tesla Q1 2026: 12 strikes, no repair, implied median 363.1k deliveries at 16:00 ET on 1 April 2026. In `density.parquet`, row `KXTESLA-26-Q1` / headline / dkw: median 363,103, SD 20,553.
+
+## 15 Nov 2026 — D21: snapshot convention, T-3, normal fit, quality filter
+Decided by Giovanni after M3; code, tests and `density.parquet` updated.
+1. **Candles ending at or before the snapshot are used** (`ts <= snapshot`; ts is the candle end). plan.md interface 3a and the `carry_forward` text are corrected; the image builder uses the same rule.
+2. **T-3 snapshot added**: 16:00 ET three trading days before the release date (two sessions before the headline). Snapshots in `density.parquet` are now labelled `T-1` (= the D11 headline snapshot), `T-3`, `T-7` (= headline minus 7 days), for an accuracy-by-horizon profile.
+3. **Normal fit where a lognormal is impossible** (strikes ≤ 0, i.e. growth rates). The method row is now called `parametric`, with `fit_family` = lognormal or normal and `mu_log/sigma_log` or `mu_norm/sigma_norm`. At T-1: 283 lognormal, 17 normal, none missing.
+4. **Quality filter for the main sample** (`quality_ok`): at least 3 priced strikes, the median inside the ladder, and both strikes around the median traded within 72 hours of the snapshot (`central_stale_hours`). The full sample is the robustness check.
+
+| snapshot | events with a density | ≥ 3 priced strikes | median inside ladder | central strikes traded ≤ 72 h | **main sample** |
+|---|---|---|---|---|---|
+| T-1 | 300 | 289 | 266 | 204 | **204** |
+| T-3 | 292 | 279 | 257 | 168 | 167 |
+| T-7 | 274 | 264 | 241 | 136 | 135 |
+
+The freshness rule is the one that binds: it removes about a third of the events at T-1 and half at T-7. `data/processed/strikes_at_snapshot.parquet` (new) holds the per-strike prices at each snapshot.
+
+## M4 – benchmarks, accuracy, calibration (15 Nov 2026, PROVISIONAL)
+**All numbers below use Kalshi's settlement values; none is human-verified yet** (`human_verified` = 0 in every table). They will be re-run after the 54-event check with `python tools/run_m4.py`. Code: `src/kpi/benchmarks.py`, `src/kpi/evaluation.py`, tests in `tests/test_evaluation.py` (88 tests pass in total). Outputs: `data/processed/forecasts.parquet`, `reports/tables/m4_*.csv`, `reports/figures/m4_*.png`.
+
+**Choices.**
+- **Errors.** Level KPIs: log error ln(A) − ln(F). Percent KPIs (growth rates, margins, load factors; 49 events): A − F in percentage points, reported separately, because a log error near zero is meaningless. The crowd's point forecast is the DKW median.
+- **Benchmarks (D10, secondary table).** Random walk = previous period; seasonal growth = A(t−4) × A(t−1) / A(t−5). Only values released before the snapshot are used (asserted on every row). **Guidance is not built: there is no guidance data.** The D10 sample (≥ 4 prior periods known at the snapshot) is very small, so the table also shows "any prior period" rows, which are not the D10 sample.
+- **Scaled errors (MASE-style):** absolute error divided by the firm's own mean absolute one-period change over the periods known at the snapshot (needs at least 2 changes).
+- **Tests.** HLN-corrected Diebold–Mariano on d = loss(crowd) − loss(benchmark); the block panel test averages d within the calendar quarter of the release and runs a t-test on the block means (Qu–Timmermann–Zhu); win rate with an exact binomial test; geometric mean across firms of MAE ratios.
+- **PIT:** crowd CDF (piecewise-linear inside the ladder, fitted tails outside, clipped to [0.005, 0.995]) at the realised value, 5 bins; intervals from a bootstrap by release week. **Reliability:** every priced strike at T-1 is a binary forecast, outcome = Kalshi's yes/no result; intervals from a bootstrap by event.
+- Not done in this pass: `predictive_sigma` for benchmarks, RPS / log score, Mincer–Zarnowitz, revision (CG) tests, model confidence set.
+
+**Results at T-1 (provisional).**
+- **Crowd accuracy.** Level KPIs: median absolute log error **0.9%** in the main sample (150 events, 77 firms; mean 2.5%) and 1.0% in the full sample (228 events). Percent KPIs: median absolute error 0.77 points (31 events) and 0.99 points in the full sample (39).
+- **Against the random walk.** D10 sample, main: 12 events in 3 firms; crowd mean absolute log error 3.1% against 19.1%; the crowd is closer in 12 of 12; DM-HLN p = 0.003, block test p = 0.011 (6 blocks); geometric mean of firm MAE ratios 0.19. With any prior period (57 events, 31 firms): 2.6% against 12.9%, crowd closer in 91%, block test p = 0.004 (9 blocks). Scaled error of the crowd 0.16–0.29 against about 1.1–1.4 for the random walk.
+- **Against seasonal growth** (needs five prior quarters: only 10 events in 3 firms, main sample): 3.3% against 11.5%, crowd closer in 8 of 10 (binomial p = 0.11), DM-HLN p = 0.03, block test p = 0.03 (5 blocks). Too small to lean on.
+- **Accuracy by horizon** (same events at all three snapshots): level KPIs, main sample (74 events): median absolute log error 0.86% at T-7, 0.67% at T-3, 0.73% at T-1. T-7 is worse than T-1 by the DM test (p = 0.046) but not by the block test (p = 0.55); T-3 and T-1 are indistinguishable. Full sample (210 events): 1.00%, 0.87%, 0.97%, same pattern. So most of the information is already in the price a week before; the last week adds little. Percent KPIs have 12 main-sample events in 2 calendar blocks: no inference.
+- **PIT.** Main sample (182 events, 44 release weeks): bin shares 16 / 19 / 24 / 20 / 21%, every interval contains 20%, chi-square p = 0.65; mean PIT 0.52. Full sample (268 events): p = 0.91. No sign of over- or under-confidence at this resolution. 1% of realised values fall below the ladder's clip and 4% above.
+- **Reliability.** Main sample: 1,745 strikes in 201 events, Brier 0.088, calibration slope 1.04 (95% interval 1.01–1.07). Prices of 0–20c resolve yes slightly less often than priced (2% at a mean price of 4c, 8% at 14c), and prices of 60–90c slightly more often. That is the favourite–longshot pattern (cheap contracts over-priced), but it is small.
+
+**Caveats.** (1) Nothing is verified; 12 events with gaps above 50% in M3's check are still in. (2) The benchmark comparison rests on 3–5 firms (Tesla, Coinbase, Robinhood and a few more) and on Kalshi settlements as history; Tesla's 2025Q4 value is missing from the history, which breaks the chain for 2026 Tesla events. (3) Block tests for percent KPIs have 1–2 blocks and are not usable. (4) DM p-values treat events as independent; the block test is the one to quote. (5) The 72-hour rule halves the T-7 sample, so the horizon profile compares 74 events, not 150.
+
+**Sanity check for the human.** `reports/tables/m4_benchmarks.csv`, first row: 12 events, crowd MAE 0.031, random-walk MAE 0.191. `reports/figures/m4_reliability.png`: the points should sit close to the diagonal.
