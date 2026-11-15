@@ -57,3 +57,11 @@ def test_cnn_learns_a_visible_pattern_and_freezing_works():
     a = md.predict(md.BeliefCNN(), xv, lv)[0]
     torch.manual_seed(0); n1 = md.BeliefCNN(); torch.manual_seed(0); n2 = md.BeliefCNN()
     assert np.array_equal(md.predict(n1, xv, lv)[0], md.predict(n2, xv, lv)[0])            # same seed, same network
+
+
+def test_five_channel_network_runs():
+    import torch
+    from kpi.cnn import model as md
+    net = md.BeliefCNN(channels=5)
+    logits, u = net(torch.zeros(2, 5, 16, 30), torch.zeros(2))
+    assert logits.shape == (2, 3) and u.shape == (2,)

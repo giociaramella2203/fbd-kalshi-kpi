@@ -23,7 +23,8 @@ def env(key, path=None):
 # `price_close_dollars`, `volume_fp`, ...; markets served by /historical use `price_close`, `volume`, ...
 # Both are dollar strings ("0.5700"). Each market has only one of the two filled.
 CANDLE_FIELDS = {"price_last": ("price_close_dollars", "price_close"), "volume": ("volume_fp", "volume"),
-                 "yes_bid": ("yes_bid_close_dollars", "yes_bid_close"), "yes_ask": ("yes_ask_close_dollars", "yes_ask_close")}
+                 "yes_bid": ("yes_bid_close_dollars", "yes_bid_close"), "yes_ask": ("yes_ask_close_dollars", "yes_ask_close"),
+                 "open_interest": ("open_interest_fp", "open_interest")}
 
 
 def read_candles(path, columns=("price_last", "volume", "yes_bid", "yes_ask")):

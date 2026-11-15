@@ -7,6 +7,9 @@ One ladder event becomes a float32 image [3, 16, 30] that has no units:
   channel 0  Pr(outcome > level) at the end of the slice, from the repaired ladder (density.survival_path);
   channel 1  log(1 + contracts traded in the slice), divided by the image's maximum, same value in every row;
   channel 2  staleness mask: 1 if the strike nearest to that level did not trade in the slice.
+  Exploratory 5-channel variant (M8 step 3b, `quotes=True`) adds two more channels, the same value in every row:
+  channel 3  mean bid-ask spread over the strikes (dollars), last quote of the slice, carried forward, 0 before the first quote;
+  channel 4  open interest summed over the strikes, last value of the slice, carried forward, log(1 + x) / its maximum.
 Slices before the first trade are 0 with mask 1; slices without a trade after it carry the last curve
 forward with mask 1. Nothing after the snapshot is read.
 
@@ -34,6 +37,25 @@ def slice_candles(candles_ev, start_ts, snap_ts, T=T):
     g = g[g.price_last.notna()]                                                    # a slice without a trade is not a row
     g["ts"] = [snap_ts if i == T else start_ts + pd.Timedelta(seconds=span * i / T) for i in g.k]
     return g
+
+
+def quote_channels(candles_ev, start_ts, snap_ts, T=T):
+    """float32 [2, T]: mean bid-ask spread and log open interest per slice (see the module docstring).
+    `candles_ev` needs ticker, ts, yes_bid, yes_ask, open_interest. Candles after snap_ts are not read."""
+    c = candles_ev[(candles_ev.ts > start_ts) & (candles_ev.ts <= snap_ts)].sort_values("ts")
+    k = np.ceil((c.ts - start_ts).dt.total_seconds() / (snap_ts - start_ts).total_seconds() * T).clip(1, T).astype(int)
+    c = c.assign(k=k.values, spread=(c.yes_ask - c.yes_bid).where(c.yes_ask >= c.yes_bid))
+
+    def per_slice(col, how):
+        x = c.dropna(subset=[col]).groupby(["ticker", "k"])[col].last().unstack("k").reindex(columns=range(1, T + 1))
+        x = x.ffill(axis=1)                                                # each strike keeps its last value
+        return (getattr(x, how)(axis=0) if len(x) else pd.Series(0.0, index=range(1, T + 1))).fillna(0.0).values
+
+    out = np.zeros((2, T), np.float32)
+    out[0] = per_slice("spread", "mean")
+    oi = np.log1p(per_slice("open_interest", "sum"))
+    out[1] = oi / oi.max() if oi.max() > 0 else oi
+    return out
 
 
 def _columns(path, start_ts, snap_ts, T):
@@ -116,7 +138,7 @@ def path_features(path, m, s, start_ts, snap_ts, T=T):
                     tail_low=float(1 - last.s.max()), tail_high=float(last.s.min()))
 
 
-def event_image(markets_ev, candles_ev, start_ts, snap_ts, value=np.nan, bracket=None, K=K, T=T):
+def event_image(markets_ev, candles_ev, start_ts, snap_ts, value=np.nan, bracket=None, K=K, T=T, quotes=False):
     """Image, label and features of one event. Returns (image, info dict), or (None, reason) if the event
     cannot be used. `markets_ev`: ticker, strike_type, floor_strike, cap_strike (+ result if `bracket` is
     not given); `candles_ev`: ticker, ts (candle end, UTC), price_last, volume."""
@@ -139,4 +161,7 @@ def event_image(markets_ev, candles_ev, start_ts, snap_ts, value=np.nan, bracket
     u, u_lo, u_hi, label = pit_label(path, value, lo, hi)
     info = dict(m=m, s=s, n_strikes=len(x), n_cols_valid=int(path.ts.nunique()), max_mass=max_mass, u=u, u_lo=u_lo, u_hi=u_hi, label=label,
                 lifetime_h=(snap_ts - start_ts).total_seconds() / 3600, **path_features(path, m, s, start_ts, snap_ts, T))
-    return build_image(path, m, s, start_ts, snap_ts, K, T), info
+    img = build_image(path, m, s, start_ts, snap_ts, K, T)
+    if quotes:                                                              # candles_ev must then carry yes_bid, yes_ask, open_interest
+        img = np.concatenate([img, np.repeat(quote_channels(candles_ev, start_ts, snap_ts, T)[:, None, :], K, axis=1)])
+    return img, info

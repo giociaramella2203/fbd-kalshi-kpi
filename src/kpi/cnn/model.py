@@ -14,13 +14,13 @@ from torch import nn
 
 
 class BeliefCNN(nn.Module):
-    def __init__(self, dropout=0.5):
+    def __init__(self, dropout=0.5, channels=3):
         super().__init__()
 
         def block(c_in, c_out, pool):
             return nn.Sequential(nn.Conv2d(c_in, c_out, kernel_size=(5, 3), padding=(2, 1)), nn.BatchNorm2d(c_out), nn.LeakyReLU(0.01), nn.MaxPool2d(pool))
 
-        self.conv = nn.Sequential(block(3, 32, (2, 1)), block(32, 64, (2, 2)))        # 3x16x30 -> 32x8x30 -> 64x4x15
+        self.conv = nn.Sequential(block(channels, 32, (2, 1)), block(32, 64, (2, 2)))        # 3x16x30 -> 32x8x30 -> 64x4x15
         self.drop = nn.Dropout(dropout)
         self.class_head = nn.Linear(64 * 4 * 15 + 1, 3)
         self.u_head = nn.Linear(64 * 4 * 15 + 1, 1)

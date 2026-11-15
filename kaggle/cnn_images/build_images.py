@@ -4,7 +4,7 @@ and the company events. RUNS AS A KAGGLE KERNEL (D20: it reads the pre-training 
 Inputs : dataset <user>/fbd-kalshi-data (markets and candles), the output of the filter kernel
          (pretrain_events_keep.csv: which events, and the label snapshot of each), and two things embedded
          by push.py: the kpi source modules and data/interim/cnn_company_events.csv.
-Outputs: images_<pool>.npy  float32 [N, 3, 16, 30]   pool = economics, financials, climate, company
+Outputs: images_<pool>.npy  float32 [N, 5, 16, 30]   (channels 0-2 = the headline image, 3 = spread, 4 = open interest; M8 step 3b)   pool = economics, financials, climate, company
          image_index.csv    one row per image, in the same order as the .npy of its pool
          image_drops.csv    events that could not be used, by pool and reason
 All logic is in src/kpi/cnn/images.py (tested locally on synthetic ladders); this file only loops.
@@ -28,13 +28,13 @@ images, index, drops = {}, [], []
 
 def folder_candles(folder, tickers):
     """All candles of the wanted tickers in one folder, one part file at a time."""
-    parts = [c[c.ticker.isin(tickers)] for c in (read_candles(p, columns=("price_last", "volume")) for p in sorted(glob.glob(folder + "/candles_part*.parquet")))]
+    parts = [c[c.ticker.isin(tickers)] for c in (read_candles(p, columns=("price_last", "volume", "yes_bid", "yes_ask", "open_interest")) for p in sorted(glob.glob(folder + "/candles_part*.parquet")))]
     return pd.concat(parts, ignore_index=True)
 
 
 def add(pool, event, meta, markets_ev, candles_ev, value, bracket):
     try:
-        img, info = im.event_image(markets_ev, candles_ev, meta["open_ts"], meta["snap_ts"], value, bracket)
+        img, info = im.event_image(markets_ev, candles_ev, meta["open_ts"], meta["snap_ts"], value, bracket, quotes=True)
     except Exception as e:                       # one odd ladder must not stop a multi-hour run: it is counted and named
         img, info = None, f"error_{type(e).__name__}"
     if img is None:

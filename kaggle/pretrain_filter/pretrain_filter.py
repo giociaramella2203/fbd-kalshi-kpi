@@ -21,7 +21,7 @@ rules = pd.read_csv(io.StringIO(EMBEDDED["data/interim/pretrain_series.csv"])).s
 ROOT = "/kaggle/input"
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
 dirs = sorted({os.path.dirname(p) for p in glob.glob(f"{ROOT}/**/pretrain_*/markets_part000.parquet", recursive=True)})
-assert len(dirs) == 4, dirs
+assert len(dirs) >= 4, dirs      # pretrain_0..3 and, from M8 step 3b, pretrain_x<k>
 cols = ["ticker", "event_ticker", "series_ticker", "bucket", "open_time", "close_time"]
 m = pd.concat(pd.concat(pd.read_parquet(f, columns=cols) for f in sorted(glob.glob(d + "/markets_part*.parquet"))).drop_duplicates("ticker") for d in dirs)
 m = m.drop_duplicates("ticker").reset_index(drop=True)

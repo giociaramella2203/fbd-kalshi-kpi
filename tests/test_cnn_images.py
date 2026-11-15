@@ -96,3 +96,18 @@ def test_bucket_ladder_and_unusable_events():
     sure = candles.assign(price_last=np.where(candles.ticker.isin(["E-0", "E-1", "E-2", "E-3"]), 0.99, 0.01))
     assert im.event_image(markets, sure, START, SNAP)[1] == "distribution_collapsed"
     assert im.event_image(markets.assign(result=""), candles, START, SNAP)[1] == "no_outcome"
+
+
+def test_quote_channels_spread_open_interest_and_no_look_ahead():
+    markets, candles = ladder()
+    h = (candles.ts - START).dt.total_seconds() / 3600
+    candles["yes_bid"], candles["yes_ask"] = 0.40, 0.40 + 0.02 + 0.04 * (h > 150)       # spread 0.02, then 0.06 after hour 150
+    candles["open_interest"] = np.where(h <= 150, 10.0, 90.0)
+    img, _ = im.event_image(markets, candles, START, SNAP, quotes=True)
+    assert img.shape == (5, 16, 30) and (img[3] == img[3][0]).all() and (img[4] == img[4][0]).all()   # same in every row
+    assert img[3, 0, 0] == pytest.approx(0.02, abs=1e-6) and img[3, 0, -1] == pytest.approx(0.06, abs=1e-6)
+    assert img[4, 0, 0] == pytest.approx(np.log1p(10 * 9) / np.log1p(90 * 9), abs=1e-6) and img[4, 0, -1] == pytest.approx(1.0)
+    assert np.array_equal(img[:3], im.event_image(markets, candles, START, SNAP)[0])                     # channels 0-2 unchanged
+    cut = SNAP - pd.Timedelta(hours=60)
+    leaked = candles.assign(yes_ask=np.where(candles.ts > cut, 0.99, candles.yes_ask), open_interest=np.where(candles.ts > cut, 1e6, candles.open_interest))
+    assert np.array_equal(im.event_image(markets, candles, START, cut, quotes=True)[0], im.event_image(markets, leaked, START, cut, quotes=True)[0])
