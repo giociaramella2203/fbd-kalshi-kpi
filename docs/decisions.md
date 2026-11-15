@@ -161,7 +161,7 @@ Decisions by Giovanni, recorded as D11–D14 in plan.md section 0. Code and tabl
 | 2 | 90,442 | 0 | 4,845 | 5.4% | 6.77 | above range |
 | 3 | 92,461 | 0 | 4,221 | 4.6% | 6.91 | above range |
 
-- **Flags.** `markets_left` = 0 in every shard. **All four shards exceed the 2% no-candle threshold (4.6–5.7%)**; almost all of it is `financials` (3,666–5,022 per shard, about 16–18% of financials markets), while climate, crypto and economics are at 0.4–1.5%. Not investigated further: likely short-lived markets with no trades (M3/M4 should drop them or check). All shards are also above my market estimate (26k–39k per shard, actual 84k–99k, because crypto ladders have about 110 strikes per event and the others 4–15) and three of four ran above the 6.5 h upper estimate, though all stayed under the 11 h budget (worst case 8 h held).
+- **Flags.** `markets_left` = 0 in every shard. **All four shards exceed the 2% no-candle threshold (4.6–5.7%)**; almost all of it is `financials` (3,666–5,022 per shard, about 16–18% of financials markets), while climate, crypto and economics are at 0.4–1.5%. Not investigated further: likely short-lived markets with no trades (M3/M4 should drop them or check). All shards are also above my market estimate (26k–39k per shard, actual 84k–99k, because strikes per event are about 111 for crypto, 32 for financials, 15 for economics and 7 for climate, against the 8–12 assumed) and three of four ran above the 6.5 h upper estimate, though all stayed under the 11 h budget (worst case 8 h held).
 - **Events / markets / candles (all shards):**
 
 | category | events | markets | candles |
@@ -172,7 +172,7 @@ Decisions by Giovanni, recorded as D11–D14 in plan.md section 0. Code and tabl
 | crypto | 1,487 | 165,257 | 2,219,390 |
 | total | 13,183 | 366,647 | 8,960,709 |
 
-  Per-shard rows are in `pretrain_counts.csv`. Economics (5,742, census 5,573) is taken in full; financials, climate and crypto are at or about half of their caps (3,000 / 3,000 / 1,500): climate 2,961 and financials 2,993 are essentially at cap, crypto 1,487 too.
+  Per-shard rows are in `pretrain_counts.csv`. Economics (5,742, census 5,573) is taken in full; financials, climate and crypto are at their caps (3,000 / 3,000 / 1,500): financials 2,993, climate 2,961, crypto 1,487.
 - **Empty file.** `pretrain_3/candles_part157.parquet` has 0 rows and no columns (schema-less); it breaks `pd.read_parquet(columns=...)`. `tools/pretrain_counts.py` skips empty parts; `io.py` readers must do the same. Not deleted.
 - **Kaggle dataset** `giociara22/fbd-kalshi-data`: **version 2** = `company/` (41 files) + `pretrain/pretrain_0..3/` (1,480 files; 1,521 in total), status `ready`; listing checked file by file. Private as before. John and Ion: `kaggle datasets download giociara22/fbd-kalshi-data -p data/raw/kalshi --unzip --force`.
 - Sanity check for the human: `pretrain_counts.csv` totals (13,183 events, 366,647 markets) against the sum of `markets_done` over the four `progress.json` files (366,647).
