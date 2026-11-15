@@ -1,0 +1,105 @@
+"""A small CNN in the style of Jiang, Kelly & Xiu (2023) for 3 x 16 x 30 belief-path images (Step 8c-8d).
+
+Two blocks of [5x3 convolution -> batch norm -> leaky ReLU -> max-pool], then dropout and two linear heads:
+  class head       3 logits: will the outcome land in the lower quarter, the middle half or the upper quarter
+                   of the crowd's own distribution?
+  regression head  the PIT u itself, through a sigmoid.
+The log of the market's lifetime (hours) is appended to the flattened features, because the 30 columns are
+slices of the lifetime and not calendar days. Filters are 32 and 64 (JKX start at 64 with millions of
+images; we have a few thousand). The exact JKX layer details have not been checked against the paper (TODO, M9).
+"""
+import numpy as np
+import torch
+from torch import nn
+
+
+class BeliefCNN(nn.Module):
+    def __init__(self, dropout=0.5):
+        super().__init__()
+
+        def block(c_in, c_out, pool):
+            return nn.Sequential(nn.Conv2d(c_in, c_out, kernel_size=(5, 3), padding=(2, 1)), nn.BatchNorm2d(c_out), nn.LeakyReLU(0.01), nn.MaxPool2d(pool))
+
+        self.conv = nn.Sequential(block(3, 32, (2, 1)), block(32, 64, (2, 2)))        # 3x16x30 -> 32x8x30 -> 64x4x15
+        self.drop = nn.Dropout(dropout)
+        self.class_head = nn.Linear(64 * 4 * 15 + 1, 3)
+        self.u_head = nn.Linear(64 * 4 * 15 + 1, 1)
+
+    def forward(self, image, log_life):
+        f = torch.cat([self.conv(image).flatten(1), log_life[:, None]], dim=1)
+        f = self.drop(f)
+        return self.class_head(f), torch.sigmoid(self.u_head(f)).squeeze(1)
+
+
+def tensors(images, life_h, labels=None, u=None, device="cpu"):
+    x = [torch.as_tensor(images, dtype=torch.float32), torch.log(torch.as_tensor(np.asarray(life_h), dtype=torch.float32).clamp(min=1e-3))]
+    if labels is not None:
+        x += [torch.as_tensor(np.asarray(labels), dtype=torch.long), torch.as_tensor(np.asarray(u), dtype=torch.float32)]
+    return [t.to(device) for t in x]
+
+
+def loss_fn(model, batch):
+    """Cross-entropy on the class + squared error on u (equal weights)."""
+    image, life, label, u = batch
+    logits, u_hat = model(image, life)
+    return nn.functional.cross_entropy(logits, label) + nn.functional.mse_loss(u_hat, u)
+
+
+def fit(model, train, val=None, epochs=50, lr=1e-3, batch_size=128, patience=5, head_only=False, seed=0):
+    """Adam. With `val`: early stopping on the validation loss (best weights restored). Without: exactly
+    `epochs` epochs. head_only=True freezes the convolutional blocks (fine-tuning). Returns the epoch log."""
+    torch.manual_seed(seed)
+    for p in model.conv.parameters():
+        p.requires_grad = not head_only
+    opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=lr)
+    n, best, best_state, bad, log = len(train[0]), np.inf, None, 0, []
+    for epoch in range(epochs):
+        model.train()
+        if head_only:
+            model.conv.eval()                                    # frozen blocks keep their batch-norm statistics
+        order = torch.randperm(n, device=train[0].device)
+        for i in range(0, n, batch_size):
+            idx = order[i:i + batch_size]
+            if len(idx) < 2:
+                continue
+            opt.zero_grad()
+            loss_fn(model, [t[idx] for t in train]).backward()
+            opt.step()
+        if val is None:
+            continue
+        model.eval()
+        with torch.no_grad():
+            v = float(loss_fn(model, val))
+        log.append(v)
+        if v < best - 1e-4:
+            best, best_state, bad = v, {k: t.clone() for k, t in model.state_dict().items()}, 0
+        else:
+            bad += 1
+            if bad >= patience:
+                break
+    if best_state is not None:
+        model.load_state_dict(best_state)
+    return log
+
+
+def predict(model, images, life_h, device="cpu"):
+    """(class probabilities [n, 3], predicted u [n]) as numpy arrays."""
+    model.eval()
+    with torch.no_grad():
+        logits, u = model(*tensors(images, life_h, device=device))
+    return torch.softmax(logits, 1).cpu().numpy(), u.cpu().numpy()
+
+
+def grad_cam(model, image, life_h, target, device="cpu"):
+    """Grad-CAM map [16, 30] for one image: which regions of the last convolutional layer push the logit of
+    class `target` up. Weights = mean gradient per filter; map = ReLU(weighted sum of the filters), resized."""
+    model.eval()
+    x, life = tensors(image[None], [life_h], device=device)
+    x.requires_grad_(True)                                       # so gradients flow even when the blocks are frozen
+    act = model.conv[1][:3](model.conv[0](x))                    # activations of block 2 before pooling: [1, 64, 8, 30]
+    act.retain_grad()
+    f = torch.cat([model.conv[1][3](act).flatten(1), life[:, None]], dim=1)
+    model.class_head(f)[0, target].backward()
+    cam = torch.relu((act.grad.mean(dim=(2, 3), keepdim=True) * act).sum(1, keepdim=True))
+    cam = nn.functional.interpolate(cam, size=(16, 30), mode="bilinear", align_corners=False)[0, 0]
+    return (cam / cam.max().clamp(min=1e-9)).detach().cpu().numpy()
