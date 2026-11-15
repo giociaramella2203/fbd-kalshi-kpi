@@ -395,3 +395,20 @@ The test for RQ part 2: do stock prices move with the crowd before the release, 
 **Reading.** The full-sample announcement result survives every check (two-way clustering, each firm dropped, BMP/KP, placebo). The main-sample result has the same sign and a similar size but is not significant (p 0.06–0.27 depending on the test) and fails the quarter-shift placebo. Whether the result holds on confidently-dated events therefore depends on verification enlarging the main sample.
 
 **Sanity check for the human.** `m6_rob_clustering.csv`: `se_week` and `se_week_pyfixest` equal; `p_wild_numpy` and `p_wild_wildboottest` within 0.005. `m6_rob_leave_one_firm_out.csv`: no row of the full sample has a negative beta.
+
+## M7 – trading rule, PRE-SPECIFICATION (15 Nov 2026, written and committed before any rule return is computed)
+One rule, no variants, no tuning. Whatever it gives is reported.
+
+**Why this rule.** plan.md 6.9 adopted, before any result existed, a sign rule with threshold 0 on the crowd's median revision. Step 2a tested the idea behind it and found no support: the T-7 → T-1 revision does not predict the surprise in its own direction (rank correlation −0.15 in the full sample, most likely noise in the T-1 median) and stock prices do not move with it. We keep the rule as adopted and do not flip its direction: a contrarian version would be chosen on the same events it is tested on. The rule's mirror image is the same test with the opposite sign, so a two-sided report covers both. **Expectation recorded now: no reliable profit; a mean return near zero, sign uncertain.**
+
+**The rule.**
+- **Signal:** the change of the crowd's implied median (DKW) from the T-7 to the T-1 snapshot, signed so that + = towards better news for the firm (column `d_median`). Threshold 0: **long the stock if the signal is positive, short if negative**, no trade if it is exactly zero or missing.
+- **Universe:** events with `event_study_ok`, a good-news sign (no headcount KPIs, D13; Paramount out, D12) and a median at both snapshots. **One trade per firm and day 0:** if a firm has several events that day, the one with the largest Kalshi volume (`volume_contracts`) gives the signal.
+- **Entry:** at the stock's close on the day of the T-1 snapshot (16:00 ET on the trading day before the release date), when the signal is known. **Exit:** at the close of day +1. So the holding period is days [0,+1] for pre-open releases and [−1,+1] for after-close releases.
+- **Return of a trade:** position × (stock return − β × SPY return) over the holding period, simple returns summed over the days, β from the market model on [−250,−30]. No alpha is subtracted: this is the return of the stock hedged with SPY.
+- **Costs:** one full bid–ask spread per trade (half at entry, half at exit), spread = mean Corwin–Schultz high–low estimate over the 20 trading days ending on the entry day, negative two-day estimates set to zero. The cost of the SPY hedge, shorting fees and price impact are ignored.
+- **Samples:** main = day 0 confident (filing before the open or human-verified); full = all, as robustness. Same definitions as M6.
+
+**What is reported (methodology Step 7), for each sample:** number of trades, distinct weeks and firms; share long; hit rate (share of trades with a positive gross return) with a Clopper–Pearson 95% interval; mean return per trade gross and net of the spread, each with a 95% interval from a week-block bootstrap (9,999 draws); the percentile of the actual mean gross return among 9,999 placebos in which the long/short signs are shuffled across trades. No annualised Sharpe ratio. Not evaluated: trading the Kalshi contracts themselves, and signal (b) of the methodology (alt-data nowcast minus crowd), which has 17 firm-quarters.
+
+**Decision rule for the slides.** The rule "works" only if, in the main sample, the net mean return's bootstrap interval excludes zero and the placebo percentile is above 97.5 or below 2.5. Otherwise it is reported as not profitable.
