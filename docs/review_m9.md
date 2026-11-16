@@ -93,16 +93,38 @@ Alt data: 17 firm-quarters in 3 firms. Standalone releases: 23 events in 4 firms
 Gomez-Cram numbers 0.036 and 0.058 are copied from `docs/methodology.md`, not re-read in the paper
 (`tools/run_m6b.py:301`).
 
-**I9. Formulas and architecture never checked against the papers.** Corwin-Schultz spread
-(`src/kpi/eventstudy.py:166-171`); Kolari-Pynnonen adjustment of the BMP test
-(`tools/run_m6_robustness.py:90`); Jiang-Kelly-Xiu layer details (`src/kpi/cnn/model.py:9`). For JKX an
-attempt was made on 16 Nov to read the paper from five public addresses (BFI working paper, NBER, SSRN,
-the author's page, Wiley): all failed (404 / 403), so **the details remain unverified**. What can be said
-without the paper: our network is not a replication. It has two convolution blocks with 32 and 64
-filters (`model.py:23`), two output heads, Adam with learning rate 0.001 and patience 5 (`model.py:48`).
-Slides should say "a small CNN in the style of JKX", nothing more specific.
+**I9. RESOLVED (16 Nov, second pass): formulas and architecture checked against the papers.**
+- *Corwin-Schultz and Kolari-Pynnonen* were checked against the papers: the formulas were correct. Two refinements
+  were added and everything re-run: the **overnight-gap adjustment** of Corwin-Schultz (`eventstudy.corwin_schultz`,
+  now takes the closes; applied to the second day of each pair against the raw previous close; tested on exact pair
+  arithmetic) and the **half weight for pairs whose [0,+1] windows overlap** in the Kolari-Pynnonen average correlation
+  (`eventstudy.kp_average_correlation`: same day 0 weight 1, day 0 one trading day apart weight 0.5, others 0).
+  Effect: the mean spread cost of the trading rule rises from 0.80% to 0.87% (main), so the net return per trade moves from
+  -0.99% to -1.06% (-2.36 to +0.40%); hit rate, gross return and placebo percentile are unchanged and the verdict stays "not
+  profitable". The average residual correlation stays at -0.0001 whether or not adjacent-day pairs are counted (97 adjacent
+  pairs in the main sample, mean correlation 0.004), so the Kolari-Pynnonen t of the main sample is 2.44 (p 0.017)
+  against a BMP t of 2.42.
+- *Jiang-Kelly-Xiu.* The details below are those of the paper's appendix as supplied on 16 Nov (the paper could not be
+  fetched automatically): 20-day baseline of 3 blocks of 5x3 convolution, batch norm, leaky ReLU (0.01), max-pool 2x1,
+  64 / 128 / 256 channels; first layer vertical stride 3 and dilation 2 for 64x60 images; fully connected layer and
+  softmax with 50% dropout; Xavier initialisation; Adam, learning rate 1e-5, batch 128; early stopping after 2 epochs;
+  random 70 / 30 train / validation split; ensemble of 5. Our `src/kpi/cnn/model.py` against it (docstring updated, TODO closed):
 
-**I10. CNN inputs were not rebuilt after the date corrections.** `data/interim/cnn_company_events.csv` was
+  | | JKX | ours | status |
+  |---|---|---|---|
+  | kernel, batch norm, leaky ReLU 0.01, dropout 0.5, batch 128, Adam, ensemble of 5 | as listed | same | same |
+  | blocks / filters | 3 / 64-128-256 | 2 / 32-64 | deliberate: thousands of images, not millions (pre-registered, not tuned) |
+  | stride, dilation | 3 vertical, 2 | none | forced: our images are 16 x 30 |
+  | pooling | 2x1 in every block | 2x1, then 2x2 | choice made before the paper was read; halves the 30 time columns |
+  | output | one FC layer, softmax | class head + PIT head + log lifetime input | deliberate: the label is a PIT class |
+  | initialisation | Xavier | PyTorch default (Kaiming uniform) | **not a deliberate choice**; never tested |
+  | learning rate | 1e-5 | 1e-3 | pre-registered, not tuned; 1e-5 would hardly train in at most 50 epochs on thousands of images (reasoning, not tested) |
+  | early stopping | 2 epochs | validation loss, patience 5, best weights restored | pre-registered, not tuned |
+  | split | random 70 / 30 | **by time** (train before 1 Jun 2026, validation June-July, test after 31 Jul) | deliberate and required (hard rule 2): markets of the same week share shocks, so a random split leaks |
+
+  Conclusion: not a replication. Slides say "a small CNN in the style of JKX" and list the differences when asked (Q&A 13).
+
+**I10. (being re-done, see the update below) CNN inputs were not rebuilt after the date corrections.** `data/interim/cnn_company_events.csv` was
 exported before the overrides and before C1, so the 4 suspect events (and the events whose dates changed) keep
 their old snapshots in the 293 company images of both CNN runs. Up to 4 images contain post-release
 prices. The verdict is negative in every model, so this cannot have created a false positive, but the CNN

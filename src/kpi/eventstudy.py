@@ -163,18 +163,46 @@ def bmp_test(scar, r_bar=0.0):
 
 
 # ----------------------------------------------------------------------------- trading rule (Step 7)
-def corwin_schultz(high, low):
-    """Corwin-Schultz (2012) bid-ask spread from daily highs and lows, as a fraction of the price.
-    Idea: the high-low range of one day contains the spread once and one day of volatility; the range
-    over two days contains the spread once and two days of volatility, so the two can be separated.
-    Returns the mean of the two-day estimates, negative ones set to zero. No overnight-gap adjustment.
-    Formula from prior knowledge; check against the paper before quoting (TODO)."""
+def corwin_schultz(high, low, close=None):
+    """Corwin-Schultz (2012) bid-ask spread from daily highs and lows, as a fraction of the price (formula checked
+    against the paper on 16 Nov 2026).
+    Idea: the high-low range of one day contains the spread once and one day of volatility; the range over two days
+    contains the spread once and two days of volatility, so the two can be separated. Returns the mean of the two-day
+    estimates, negative ones set to zero.
+    With `close` (the same days' closing prices) the overnight-gap adjustment of the paper is applied to the SECOND day of every
+    two-day pair, against the previous day's raw close: if the second day's low is above the previous close, its high and low
+    are both lowered by the gap; if its high is below the previous close, both are raised by it. An overnight move is then not
+    mistaken for spread. The first day of the pair is not adjusted (each pair is adjusted on its own)."""
     h, l = np.asarray(high, float), np.asarray(low, float)
-    beta = np.log(h[:-1] / l[:-1])**2 + np.log(h[1:] / l[1:])**2
-    gamma = np.log(np.maximum(h[:-1], h[1:]) / np.minimum(l[:-1], l[1:]))**2
+    h1, l1, h2, l2 = h[:-1], l[:-1], h[1:].copy(), l[1:].copy()
+    if close is not None:
+        c = np.asarray(close, float)[:-1]
+        up, down = l2 - c, c - h2                # up > 0: the day stayed above the previous close; down > 0: below it
+        shift = np.where(up > 0, -up, np.where(down > 0, down, 0.0))
+        h2, l2 = h2 + shift, l2 + shift
+    beta = np.log(h1 / l1)**2 + np.log(h2 / l2)**2
+    gamma = np.log(np.maximum(h1, h2) / np.minimum(l1, l2))**2
     k = 3 - 2 * np.sqrt(2)
     a = (np.sqrt(2 * beta) - np.sqrt(beta)) / k - np.sqrt(gamma / k)
     return float(np.nanmean(np.maximum(2 * (np.exp(a) - 1) / (1 + np.exp(a)), 0)))
+
+
+def kp_average_correlation(resid, day_pos):
+    """Average cross-event correlation r_bar for the Kolari-Pynnonen adjustment of the BMP test, for CARs over [0,+1].
+    `resid`: DataFrame with one column per event (estimation-window residuals, signed like the CARs, NaN elsewhere);
+    `day_pos`: the trading-day position of each event's day 0, in the column order. Pairs on the SAME day 0 count with
+    weight 1 (identical windows); pairs whose day 0 is one trading day apart overlap on one of the two days of the
+    window, so their covariance is half as large and they count with weight 0.5; all other pairs count 0. The sum is
+    divided by all n(n-1)/2 pairs. Returns dict(r_bar, pairs_same_day, pairs_adjacent_day, corr_same_day, corr_adjacent_day)."""
+    c = resid.corr(min_periods=30).values
+    pos = np.asarray(day_pos)
+    gap = np.abs(pos[:, None] - pos[None, :])
+    upper = np.triu(np.ones(c.shape, bool), 1)
+    same, adj = (gap == 0) & upper & np.isfinite(c), (gap == 1) & upper & np.isfinite(c)
+    n = len(pos)
+    total = c[same].sum() + 0.5 * c[adj].sum()
+    return dict(r_bar=float(total / (n * (n - 1) / 2)), pairs_same_day=int(same.sum()), pairs_adjacent_day=int(adj.sum()),
+                corr_same_day=float(c[same].mean()) if same.any() else np.nan, corr_adjacent_day=float(c[adj].mean()) if adj.any() else np.nan)
 
 
 def rule_report(trades, n=9999, seed=20598):

@@ -85,28 +85,27 @@ shift.to_csv(TAB / "m6_rob_quarter_shift.csv", index=False)
 # ----------------------------------------------------------------------------- BMP and Kolari-Pynnonen
 # Mean of sign(z) x CAR[0,+1], each CAR divided by its own standard deviation (residual SD x sqrt(2 days); the small
 # estimation-error correction is ignored). One event per firm-day (largest |z|), because two KPIs of one firm on one day
-# share the CAR. r_bar: correlation of the estimation-window residuals for pairs of firms that share day 0 (signed like
-# the CARs), zero for pairs on different days, averaged over all pairs. The KP formula is quoted from the methodology
-# file and has not been checked against the paper (TODO).
+# share the CAR. r_bar (es.kp_average_correlation): correlation of the estimation-window residuals (signed like the CARs)
+# for pairs of firms whose day 0 is the same (weight 1) or one trading day apart (weight 0.5: their [0,+1] windows overlap on
+# one day), zero for all other pairs, averaged over all pairs. KP formula and the BMP standardisation checked against the
+# papers on 16 Nov 2026; the half weight for overlapping windows is the refinement added on 16 Nov (before it, only pairs
+# on the same day counted).
 rows = []
 for name, s in SAMPLES.items():
     s = s.assign(a=s.z_pit.abs()).sort_values("a").drop_duplicates(["stock_ticker", "day0"], keep="last")
     sign = np.sign(s.z_pit)
     scar = sign * s.car_0_1 / (s.resid_sd * np.sqrt(2))
-    total, pairs_same_day = 0.0, 0
-    for day0, g in s.groupby("day0"):
-        if len(g) < 2:
-            continue
-        i = ret.index.get_indexer([day0])[0]
+    cols, pos = {}, []
+    for e in s.itertuples():
+        i = ret.index.get_indexer([e.day0])[0]
         est = slice(max(0, i - 250), i - 29)
-        resid = pd.DataFrame({e.Index: np.sign(e.z_pit) * (ret[e.stock_ticker].iloc[est] - e.alpha - e.beta * spy.SPY.iloc[est]) for e in g.itertuples()})
-        c = resid.corr().values
-        upper = c[np.triu_indices(len(g), 1)]
-        total, pairs_same_day = total + np.nansum(upper), pairs_same_day + len(upper)
-    n = len(s)
-    r_bar = total / (n * (n - 1) / 2)
-    rows.append(dict(sample=name, firm_days=n, mean_signed_car=(sign * s.car_0_1).mean(), mean_scar=scar.mean(), pairs_sharing_day0=pairs_same_day,
-                     mean_corr_same_day_pairs=total / pairs_same_day if pairs_same_day else np.nan, **es.bmp_test(scar, r_bar)))
+        r = np.sign(e.z_pit) * (ret[e.stock_ticker].iloc[est] - e.alpha - e.beta * spy.SPY.iloc[est])
+        cols[e.Index] = r.reindex(ret.index)
+        pos.append(i)
+    kp = es.kp_average_correlation(pd.DataFrame(cols), pos)
+    rows.append(dict(sample=name, firm_days=len(s), mean_signed_car=(sign * s.car_0_1).mean(), mean_scar=scar.mean(),
+                     pairs_sharing_day0=kp["pairs_same_day"], pairs_adjacent_day=kp["pairs_adjacent_day"], mean_corr_same_day_pairs=kp["corr_same_day"],
+                     mean_corr_adjacent_day_pairs=kp["corr_adjacent_day"], **es.bmp_test(scar, kp["r_bar"])))
 bmp = pd.DataFrame(rows).drop(columns="n")
 bmp.to_csv(TAB / "m6_rob_bmp_kp.csv", index=False)
 

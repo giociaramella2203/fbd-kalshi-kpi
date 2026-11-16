@@ -52,7 +52,7 @@ ax.set_xlabel("analysts' absolute error (FactSet consensus, day before the relea
 ax.set_ylabel("crowd's absolute error (Kalshi median, day before the release)", fontsize=9, color=MUTED)
 ax.text(0.97, 0.05, f"below the line: crowd closer\n{closer} of {len(j)} events", transform=ax.transAxes, ha="right", va="bottom", fontsize=9, color=INK)
 ax.legend(frameon=False, fontsize=9, loc="upper left")
-ax.set_title("Crowd vs analysts, same-day forecasts (secondary result)", fontsize=10, loc="left", color=INK)
+ax.set_title("Crowd vs analysts, same-day forecasts (secondary, small sample)", fontsize=10, loc="left", color=INK)
 style(ax)
 fig.tight_layout()
 fig.savefig(OUT / "slide_analysts_vs_crowd.png", dpi=300)

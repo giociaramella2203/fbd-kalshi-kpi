@@ -29,14 +29,14 @@ wild cluster bootstrap by release week unless stated.
 | Same, all crowd densities | 15 of 23 (p 0.21); 5.8% vs 7.4% | `m4_analysts.csv` |
 | **Event study (M6)** | | |
 | CAR[0,+1] per unit of crowd surprise z | **1.24%** main (125 events, 44 weeks; SE 0.76, p 0.14); **1.72%** full (265 events; SE 0.72, p 0.08) | `m6_regressions.csv` (CAR on PIT surprise, all releases, car_0_1) |
-| Mean signed CAR[0,+1] | 2.4% main, BMP t 2.42 (p 0.017), 105 firm-days; 2.6% full, t 3.45 | `m6_rob_bmp_kp.csv` |
+| Mean signed CAR[0,+1] | 2.4% main, BMP t 2.42 (p 0.017) and Kolari-Pynnonen-adjusted t 2.44 (p 0.017), 105 firm-days; 2.6% full, t 3.45 / 3.48 | `m6_rob_bmp_kp.csv` |
 | Pre-drift CAR[-10,-2] / post-drift CAR[+2,+20], main | 0.65% (p 0.41) / 0.48% (p 0.62) | `m6_regressions.csv` |
 | Day 0 placed correctly | mean absolute abnormal return 5.9-8.0% on day 0 (by release session) against about 2% on days -3 to -1 | `m6_abs_ar_by_day.csv` |
 | Placebos, main | window [-30,-20]: 0.4% (p 0.55); quarter shift: 0.3% (p 0.71) | `m6_regressions.csv`; `m6_rob_quarter_shift.csv` |
 | Each firm dropped | slope 1.0-1.5% (main), 1.5-2.1% (full) | `m6_rob_leave_one_firm_out.csv` |
 | Stock return on the crowd's T-7 to T-1 revision | -0.1% per SD (p 0.71, main, CAR[-7,-1]) | `m6_crowd_revision.csv` |
 | **Trading rule (M7, pre-specified)** | | |
-| Main sample, 103 trades | hit rate 46% (36 to 56%); gross -0.19% (-1.46 to +1.25%); net **-0.99%** (-2.28 to +0.47%); placebo percentile 37 | `m7_rule_report.csv` |
+| Main sample, 103 trades | hit rate 46% (36 to 56%); gross -0.19% (-1.46 to +1.25%); net **-1.06%** (-2.36 to +0.40%); placebo percentile 37; cost = Corwin-Schultz spread with the overnight-gap adjustment (0.87%) | `m7_rule_report.csv` |
 | **Secondary analyses (M6b, pre-registered)** | | |
 | H1: error on ln(volume), level KPIs | -0.80 points per log unit, main (160 events; p 0.015); -0.45 full (p 0.17) | `m6b_1_regression.csv` (HEADLINE rows) |
 | Error by volume tercile, main | median 0.95 / 0.73 / 0.99%; mean 5.3 / 2.3 / 1.6% | `m6b_1_groups.csv` |

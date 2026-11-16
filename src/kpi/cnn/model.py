@@ -1,12 +1,27 @@
-"""A small CNN in the style of Jiang, Kelly & Xiu (2023) for 3 x 16 x 30 belief-path images (Step 8c-8d).
+"""A small CNN in the style of Jiang, Kelly & Xiu (2023, JF) for 3 x 16 x 30 belief-path images (Step 8c-8d).
 
 Two blocks of [5x3 convolution -> batch norm -> leaky ReLU -> max-pool], then dropout and two linear heads:
   class head       3 logits: will the outcome land in the lower quarter, the middle half or the upper quarter
                    of the crowd's own distribution?
   regression head  the PIT u itself, through a sigmoid.
 The log of the market's lifetime (hours) is appended to the flattened features, because the 30 columns are
-slices of the lifetime and not calendar days. Filters are 32 and 64 (JKX start at 64 with millions of
-images; we have a few thousand). The exact JKX layer details have not been checked against the paper (TODO, M9).
+slices of the lifetime and not calendar days.
+
+Comparison with the JKX 20-day baseline, checked against the paper's appendix on 16 Nov 2026 (the details below were supplied
+from the paper; they could not be fetched automatically). SAME: 5x3 kernels, batch norm, leaky ReLU with slope 0.01, dropout 0.5,
+batch size 128, Adam, an ensemble of 5 networks with averaged probabilities. DIFFERENT, and why (docs/review_m9.md, I9):
+  blocks and filters  2 blocks of 32 / 64 filters, JKX 3 blocks of 64 / 128 / 256: the pre-registered choice for a few thousand images
+                      instead of millions (plan, M8 pre-specification); not tuned.
+  stride, dilation    none; JKX use vertical stride 3 and dilation 2 on 64 x 60 images. Ours are 16 x 30: they would leave no rows.
+  pooling             (2,1) then (2,2); JKX (2,1) in every block. The second pool halves the 30 time columns (64 x 4 x 15 =
+                      3,840 features into the heads); chosen before the paper was read.
+  heads               class + PIT heads and the lifetime input; JKX one fully connected layer with softmax.
+  initialisation      PyTorch default (Kaiming uniform); JKX Xavier. Not a deliberate choice, never tested.
+  learning rate       1e-3; JKX 1e-5 (with millions of images). Pre-registered, not tuned.
+  early stopping      validation loss, patience 5, best weights restored; JKX stop after 2 epochs without improvement.
+  split               by TIME (train before 1 Jun 2026, validation June-July, test after 31 Jul); JKX a random 70 / 30 split. Time
+                      splits are mandatory here (hard rule 2): markets of the same week share shocks and a random split would leak them.
+So this is not a replication; results are described as "a small CNN in the style of JKX".
 """
 import numpy as np
 import torch

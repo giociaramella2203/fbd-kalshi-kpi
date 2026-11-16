@@ -7,4 +7,5 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 from _push import push
 
 sys.exit(push(Path(__file__).parent / "train.py", "fbd-kalshi-cnn-train", gpu="--cpu" not in sys.argv, kernel_sources=["fbd-kalshi-cnn-images"],
-              embed=["src/kpi/__init__.py", "src/kpi/io.py", "src/kpi/evaluation.py", "src/kpi/cnn/__init__.py", "src/kpi/cnn/model.py", "src/kpi/cnn/scores.py"]))
+              embed=["src/kpi/__init__.py", "src/kpi/io.py", "src/kpi/evaluation.py", "src/kpi/cnn/__init__.py", "src/kpi/cnn/model.py", "src/kpi/cnn/scores.py",
+                     "reports/tables/cnn/headline_pool_events.csv"]))

@@ -25,7 +25,7 @@ for _name, _text in EMBEDDED.items():
     open("_repo/" + _name, "w", encoding="utf-8").write(_text)
 sys.path.insert(0, "_repo/src")
 
-import copy, glob
+import copy, glob, io
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -51,12 +51,17 @@ idx = pd.read_csv(f"{src}/image_index.csv")
 idx["close_ts"] = pd.to_datetime(idx.close_ts, utc=True, format="ISO8601")
 idx["week"] = idx.close_ts.dt.strftime("%G-W%V")
 idx["log_life"] = np.log(idx.lifetime_h.clip(lower=1e-3))
+# 16 Nov re-run (date corrections, docs/decisions.md): the image kernel now also holds the larger pre-training pool of the exploratory run and
+# 5-channel images. This script keeps its pre-registered inputs: the SAME 6,519 pre-training events as the first run and channels 0-2 only,
+# so that the only thing that changes is the company images whose snapshots were corrected.
+_pool = pd.read_csv(io.StringIO(EMBEDDED["reports/tables/cnn/headline_pool_events.csv"])) if EMBEDDED else pd.read_csv("reports/tables/cnn/headline_pool_events.csv")
+idx = idx[(idx.pool == "company") | idx.event_ticker.isin(set(_pool.event_ticker))]
 IMG = {pool: np.load(f"{src}/images_{pool}.npy") for pool in idx.pool.unique()}
 
 
 def arrays(t):
     """(images, lifetime, labels, u) of the rows of the index `t`."""
-    return np.stack([IMG[p][r] for p, r in zip(t.pool, t.row)]), t.lifetime_h.values, t.label.values, t.u.values
+    return np.stack([IMG[p][r][:3] for p, r in zip(t.pool, t.row)]), t.lifetime_h.values, t.label.values, t.u.values
 
 
 def tens(t):

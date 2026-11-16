@@ -4,7 +4,7 @@
 
 Rule: long the stock if the crowd's implied median rose from T-7 to T-1 (in the good-news direction), short if it
 fell; enter at the close of the T-1 snapshot day, exit at the close of day +1; return = position x (stock - beta x SPY);
-cost = one Corwin-Schultz spread. Nothing here may be tuned: change the pre-specification first.
+cost = one Corwin-Schultz spread (with the overnight-gap adjustment). Nothing here may be tuned: change the pre-specification first.
 Writes reports/tables/m7_trades.csv and reports/tables/m7_rule_report.csv.
 """
 import sys
@@ -23,6 +23,7 @@ ret = es.daily_returns(prices)
 spy = ret[["SPY"]]
 high = prices.pivot(index="date", columns="ticker", values="high").reindex(ret.index)
 low = prices.pivot(index="date", columns="ticker", values="low").reindex(ret.index)
+close = prices.pivot(index="date", columns="ticker", values="close").reindex(ret.index)      # raw close, for the overnight-gap adjustment of the spread
 events = pd.read_parquet(INTERIM / "events.parquet").set_index("event_ticker")
 t = pd.read_parquet(ROOT / "data" / "processed" / "eventstudy.parquet")
 
@@ -38,10 +39,10 @@ for e in t.itertuples():
     assert 0 <= entry < i0, e.event_ticker                               # the signal is known before day 0
     hedge = dict(alpha=0.0, beta=np.array([e.beta]))                     # stock minus beta x SPY, no alpha
     hedged = es.car(ret[e.stock_ticker], spy, hedge, e.day0, (entry + 1 - i0, 1))
-    h, l = high[e.stock_ticker].iloc[entry - 19:entry + 1], low[e.stock_ticker].iloc[entry - 19:entry + 1]
+    h, l, c = (x[e.stock_ticker].iloc[entry - 19:entry + 1] for x in (high, low, close))
     rows.append(dict(event_ticker=e.event_ticker, stock_ticker=e.stock_ticker, day0=e.day0, week=e.week, entry_day=ret.index[entry],
                      holding_days=f"[{entry + 1 - i0},+1]", day0_confident=e.day0_confident, signal=e.d_median, position=np.sign(e.d_median),
-                     hedged=hedged, cost=es.corwin_schultz(h, l)))
+                     hedged=hedged, cost=es.corwin_schultz(h, l, c)))
 trades = pd.DataFrame(rows)
 trades["gross"] = trades.position * trades.hedged
 trades["net"] = trades.gross - trades.cost

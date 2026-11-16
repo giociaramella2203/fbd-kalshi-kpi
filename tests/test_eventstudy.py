@@ -129,3 +129,24 @@ def test_rule_report_on_known_trades():
     assert ci.low == pytest.approx(0.4439, abs=0.001) and ci.high == pytest.approx(0.9748, abs=0.001)
     noise = t.assign(hedged=rng.normal(0, 0.01, 80))
     assert 1 < es.rule_report(noise, n=499)["placebo_percentile"] < 99
+
+
+def test_corwin_schultz_overnight_gap_adjustment():
+    # one pair of days: day 1 range 99-101, close 100. Day 2 (109.5-110.5) opens 9.5 above the close: the gap is removed from
+    # day 2 (shifted down by low - previous close), so the pair is evaluated as if day 2 were 100-101 (a positive spread)
+    adjusted = es.corwin_schultz([101, 110.5], [99, 109.5], [100, 110])
+    assert adjusted == pytest.approx(es.corwin_schultz([101, 101], [99, 100])) and adjusted > 0.004
+    assert es.corwin_schultz([101, 110.5], [99, 109.5]) == 0          # without the adjustment the gap swamps the spread
+    # a gap down: day 2 (89.5-90.5) is raised by previous close - high = 9.5 to 99-100
+    assert es.corwin_schultz([101, 90.5], [99, 89.5], [100, 90]) == pytest.approx(es.corwin_schultz([101, 100], [99, 99]))
+    # a day whose range contains the previous close is not touched
+    assert es.corwin_schultz([101, 100.8], [99, 100], [100, 100.4]) == pytest.approx(es.corwin_schultz([101, 100.8], [99, 100]))
+
+
+def test_kp_average_correlation_weights_adjacent_days_by_half():
+    x = np.random.default_rng(0).normal(size=300)
+    noise = np.random.default_rng(1).normal(size=300)
+    resid = pd.DataFrame({"a": x, "b": x, "c": x, "d": noise})     # a, b on day 5; c on day 6 (adjacent); d on day 20 (far)
+    r = es.kp_average_correlation(resid, [5, 5, 6, 20])
+    assert r["pairs_same_day"] == 1 and r["pairs_adjacent_day"] == 2
+    assert r["r_bar"] == pytest.approx((1 * 1.0 + 0.5 * 1.0 + 0.5 * 1.0) / 6)    # n = 4 events, 6 pairs; the far event counts 0
