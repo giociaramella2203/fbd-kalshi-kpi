@@ -28,9 +28,12 @@ from kpi.cnn import model as md, scores as sc
 OUT = "/kaggle/working" if os.path.isdir("/kaggle/working") else "."
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 CUTOFF = pd.Timestamp("2026-07-31 23:59:59", tz="UTC")
-SEEDS, FT_EPOCHS, N_VAL_CO, VAL_SHARE = range(5), 30, 32, 0.10
+SEEDS, FT_EPOCHS, N_VAL_CO, VAL_SHARE, EPOCHS = range(5), 30, 32, 0.10, 50
 VARIANTS = {"c3": 3, "c5": 5}
-print("device:", DEV, flush=True)
+SMOKE = False        # `push.py --smoke` sets this True: a plumbing test only (200 pool images, 1 seed, 1 epoch), its numbers mean nothing
+if SMOKE:
+    SEEDS, FT_EPOCHS, EPOCHS = range(1), 1, 1
+print("device:", DEV, "| SMOKE TEST" if SMOKE else "", flush=True)
 
 # ----------------------------------------------------------------------------- data
 src = os.environ.get("CNN_IMAGES_DIR") or os.path.dirname(glob.glob("/kaggle/input/**/image_index.csv", recursive=True)[0])
@@ -38,6 +41,8 @@ idx = pd.read_csv(f"{src}/image_index.csv")
 idx["close_ts"] = pd.to_datetime(idx.close_ts, utc=True, format="ISO8601")
 idx["week"] = idx.close_ts.dt.strftime("%G-W%V")
 IMG = {pool: np.load(f"{src}/images_{pool}.npy") for pool in idx.pool.unique()}
+if SMOKE:   # an old 3-channel image set is padded with zero channels so that the 5-channel code path runs; never done in a real run
+    IMG = {p: a if a.shape[1] == 5 else np.concatenate([a, np.zeros((len(a), 5 - a.shape[1], *a.shape[2:]), a.dtype)], axis=1) for p, a in IMG.items()}
 assert all(a.shape[1] == 5 for a in IMG.values()), "the image kernel must be the 5-channel version"
 
 
@@ -50,6 +55,8 @@ def tens(t, ch):
 
 
 pool = idx[idx.pool != "company"].sort_values("close_ts")
+if SMOKE:
+    pool = pool.sample(200, random_state=0).sort_values("close_ts")
 n_val = int(round(VAL_SHARE * len(pool)))
 p_tr, p_va = pool.iloc[:-n_val], pool.iloc[-n_val:]
 co = idx[idx.pool == "company"].sort_values("close_ts")
@@ -89,7 +96,7 @@ for v, ch in VARIANTS.items():
     for seed in SEEDS:
         torch.manual_seed(seed)
         net = md.BeliefCNN(channels=ch).to(DEV)
-        epochs = md.fit(net, tr, va, seed=seed)
+        epochs = md.fit(net, tr, va, epochs=EPOCHS, seed=seed)
         vp = md.predict(net, xv[0], xv[1], DEV)[0]
         vps.append(vp)
         log.append(dict(variant=v, seed=seed, epochs_run=len(epochs), best_val_loss=min(epochs), val_log_score=sc.log_score(vp, p_va.label.values).mean(),
