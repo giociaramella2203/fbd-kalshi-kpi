@@ -1,0 +1,10 @@
+shard,bucket,events,markets,markets_done,markets_left,markets_without_candles,candle_rows,hours,events_per_bucket_progress
+0,climate,5806,35383,,,,,,
+0,financials,1781,27973,,,,,,
+0,ALL,7587,63356,63356.0,0.0,1965.0,1563036.0,6.72,"{""climate"": 5806, ""financials"": 1781}"
+1,climate,5779,35386,,,,,,
+1,financials,1689,26124,,,,,,
+1,ALL,7468,61510,61510.0,0.0,1990.0,1536475.0,4.31,"{""climate"": 5779, ""financials"": 1689}"
+2,climate,5648,34863,,,,,,
+2,financials,1735,26513,,,,,,
+2,ALL,7383,61376,61376.0,0.0,2041.0,1515358.0,5.84,"{""climate"": 5648, ""financials"": 1735}"

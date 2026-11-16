@@ -636,3 +636,17 @@ Requested by the user after M6b. Tool: `tools/audit_eps_alignment.py`; tables `r
 - **Cause (reproduced on a synthetic ladder, `tests/test_cnn_images.py::test_zero_spread_at_mid_life_is_not_a_crash`):** `images.path_features` computed `np.log(end["sd"] / half["sd"])` (and the same for the late slice) on the plain Python floats returned by `density.moments`. When an earlier slice of the market has every strike quoted at 0 or 1 (all mass in one tail bin) its implied SD is exactly `0.0`, and a Python float divided by `0.0` raises instead of giving inf, so `event_image` failed and the kernel logged `error_ZeroDivisionError`. The drops are weather and financial ladders and a few economics ones (SOFR, Fed tweets), which fits ladders sitting at 0 or 1 early on.
 - **Fix:** `log_ratio(a, b)` in `path_features`: ln(a / b) if both are positive, NaN otherwise. Nothing else changes: images, labels and every other feature are identical, and the baselines already replace non-finite features by the training median (`train.py`). `d_logsd_half` / `d_logsd_late` are NaN for the recovered events.
 - **Not yet confirmed on the real 47 events**, because their candles stay on Kaggle (D20). They are confirmed when the image kernel is re-run on the enlarged dataset (step 4): `image_drops.csv` should then have no `error_ZeroDivisionError` row. Any other `error_*` reason is reported there.
+
+## M8 step 3b – extra shards pulled, dataset version 3 (16 Nov 2026)
+All three extra shards finished (`fbd-kalshi-pretrain-x0..x2`, kernel status COMPLETE, nothing left undone). Pulled to `data/raw/kalshi/pretrain_x0..x2` (download only; no candle row read, D20); counts by `tools/extra_counts.py` → `reports/tables/cnn/extra_shard_counts.csv` (markets tables, `progress.json`, parquet metadata). Shard 2's first download was cut off by the tool timeout (27 candle files, no markets files); it was deleted and downloaded again, and the three shards were checked complete (markets tables and `progress.json` present).
+
+| shard | climate events | financials events | markets | markets left | markets without candles | candle rows | hours |
+|---|---|---|---|---|---|---|---|
+| x0 | 5,806 | 1,781 | 63,356 | 0 | 1,965 | 1,563,036 | 6.7 |
+| x1 | 5,779 | 1,689 | 61,510 | 0 | 1,990 | 1,536,475 | 4.3 |
+| x2 | 5,648 | 1,735 | 61,376 | 0 | 2,041 | 1,515,358 | 5.8 |
+| **total** | **17,233** | **5,205** | **186,242** | **0** | **5,996 (3.2%)** | **4,614,869** | |
+
+- **Matches the listing run exactly** (22,438 events, 186,242 markets); no event was dropped for time budget, so the pre-registered rule "an event with any market left undone is dropped" removed nothing. No market appears in two shards (asserted).
+- Markets without candles (3.2%) are untraded ladders, as in D18; they leave at the filter and image steps.
+- **Dataset `giociara22/fbd-kalshi-data` version 3** (private): `company/` + `pretrain/pretrain_0..3` + `pretrain/pretrain_x0..x2`, 2,278 files (the `-r zip` upload unzips on the server; checked by listing every page). Layout is the one both kernels glob (`pretrain_*`).
