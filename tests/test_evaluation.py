@@ -173,3 +173,17 @@ def test_final_hours_moves_only_in_the_final_window():
     assert final["median_m0h"] == final["median_m1h"] == final["median_m6h"]    # the post-release candle is ignored
     assert final["abs_err_m0h"] < final["abs_err_m24h"]
     assert placebo["abs_err_m0h"] == pytest.approx(placebo["abs_err_m24h"]) == pytest.approx(final["abs_err_m24h"])
+
+
+def test_analyst_forecasts_units_look_ahead_and_empty_rows():
+    ev = pd.DataFrame({"event_ticker": ["E1", "E2"], "release_ts": pd.to_datetime(["2026-04-02 13:07", "2026-04-02 13:07"], utc=True)})
+    snaps = pd.DataFrame({"event_ticker": ["E1", "E2"], "snapshot": "T-1", "snapshot_ts": pd.to_datetime(["2026-04-01 20:00", "2026-04-01 20:00"], utc=True)})
+    cons = pd.DataFrame({"event_ticker": ["E1", "E2"], "snapshot_date": ["2026-03-31", None], "mean": [381.0, np.nan], "days_before_release": [2, np.nan],
+                         "unit_multiplier": [1000, np.nan], "n_estimates": [11, np.nan]})
+    f = b.analyst_forecasts(cons, ev, snaps)
+    assert len(f) == 1 and f.point.iloc[0] == 381000 and f.days_before_release.iloc[0] == 2 and f.forecaster.iloc[0] == "analysts"
+    assert b.analyst_forecasts(cons.assign(mean=np.nan), ev, snaps).empty                 # an unfilled file gives nothing
+    with pytest.raises(AssertionError):                                                    # snapshot on the release day itself
+        b.analyst_forecasts(cons.assign(snapshot_date="2026-04-02", days_before_release=np.nan), ev, snaps)
+    with pytest.raises(AssertionError):                                                    # the file's day count is wrong
+        b.analyst_forecasts(cons.assign(days_before_release=5), ev, snaps)

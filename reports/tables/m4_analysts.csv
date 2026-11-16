@@ -1,0 +1,4 @@
+sample,kpi_type,n_events,n_consensus_rows_filled,n_consensus_rows,status,n_firms,mae_crowd,mae_analysts,median_ae_crowd,median_ae_analysts,crowd_win_rate,win_binom_p,dm_hln_stat,dm_hln_p,block_test_stat,block_test_p,n_blocks,median_days_before_release,median_n_estimates,geo_mean_ratio_across_firms
+all rows,-,1,1.0,50.0,"SECONDARY, INCOMPLETE: 1 of 50 rows filled",,,,,,,,,,,,,,,
+main sample,level (log error),1,,,"SECONDARY, INCOMPLETE: tests need >= 3 events (>= 2 blocks)",1.0,0.014090544994464672,0.06220214497961851,0.014090544994464672,0.06220214497961851,1.0,1.0,,,,,1.0,2.0,11.0,0.2265282812848601
+full sample,level (log error),1,,,"SECONDARY, INCOMPLETE: tests need >= 3 events (>= 2 blocks)",1.0,0.014090544994464672,0.06220214497961851,0.014090544994464672,0.06220214497961851,1.0,1.0,,,,,1.0,2.0,11.0,0.2265282812848601

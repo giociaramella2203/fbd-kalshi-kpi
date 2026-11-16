@@ -76,3 +76,34 @@ def build_benchmarks(events, hist, snapshots):
                 rows.append(dict(event_ticker=s.event_ticker, snapshot=s.snapshot, forecaster=name, point=point,
                                  info_ts=info_ts, n_prior=len(prior), naive_scale=scale))
     return pd.DataFrame(rows)
+
+
+def analyst_forecasts(consensus, events, snapshots):
+    """Analyst consensus (data/reference/analyst_kpi_consensus.csv, FactSet, filled by hand) as a forecaster.
+    One row per filled consensus x crowd snapshot of the same event; rows without a mean are ignored, so the
+    table can be half empty. `point` = mean x unit_multiplier (the file may quote thousands). The analysts' information
+    is their snapshot date (end of that day, UTC); it must lie before BOTH the release and the crowd snapshot
+    it is compared with, or the row is a look-ahead and the function raises. `days_before_release` is recomputed
+    here (ET date of the release minus snapshot date) and must match the file if the file has one.
+    Columns as `build_benchmarks`, plus days_before_release and n_estimates; n_prior and naive_scale are NaN."""
+    c = consensus.dropna(subset=["mean"]).copy()
+    if c.empty:
+        return pd.DataFrame(columns=["event_ticker", "snapshot", "forecaster", "point", "info_ts", "n_prior", "naive_scale",
+                                     "days_before_release", "n_estimates"])
+    assert c.event_ticker.is_unique, "two consensus rows for one event"
+    ev = events.set_index("event_ticker")
+    rows = []
+    for r in c.itertuples():
+        e = ev.loc[r.event_ticker]                                   # KeyError = a consensus row for an unknown event
+        snap_date = pd.Timestamp(r.snapshot_date)
+        info_ts = (snap_date + pd.Timedelta(days=1)).tz_localize("UTC")
+        days = (pd.Timestamp(e.release_ts.tz_convert("America/New_York").date()) - snap_date).days
+        assert info_ts <= e.release_ts and days > 0, f"{r.event_ticker}: consensus snapshot is not before the release"
+        if pd.notna(r.days_before_release):
+            assert int(r.days_before_release) == days, f"{r.event_ticker}: days_before_release {r.days_before_release} != {days}"
+        mult = 1.0 if pd.isna(r.unit_multiplier) else float(r.unit_multiplier)
+        for s in snapshots[snapshots.event_ticker == r.event_ticker].itertuples():
+            assert info_ts <= s.snapshot_ts, f"{r.event_ticker}: consensus is dated after the crowd snapshot {s.snapshot}"
+            rows.append(dict(event_ticker=r.event_ticker, snapshot=s.snapshot, forecaster="analysts", point=float(r.mean) * mult,
+                             info_ts=info_ts, n_prior=np.nan, naive_scale=np.nan, days_before_release=days, n_estimates=r.n_estimates))
+    return pd.DataFrame(rows)

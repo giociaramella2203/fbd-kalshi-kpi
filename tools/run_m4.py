@@ -42,7 +42,11 @@ crowd = dens[dens.method == "dkw"][["event_ticker", "snapshot", "snapshot_ts", "
 crowd = crowd.rename(columns={"median": "point"}).assign(forecaster="crowd_dkw", info_ts=lambda t: t.snapshot_ts)
 bench = bm.build_benchmarks(events, hist, crowd[["event_ticker", "snapshot", "snapshot_ts"]])
 bench = bench.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
-fc = pd.concat([crowd, bench], ignore_index=True).join(info, on="event_ticker")
+# analysts (secondary, FactSet consensus filled by hand): only events whose row has a mean; compared with the crowd at T-1
+consensus = pd.read_csv(ROOT / "data" / "reference" / "analyst_kpi_consensus.csv")
+analysts = bm.analyst_forecasts(consensus, events, crowd[crowd.snapshot == "T-1"][["event_ticker", "snapshot", "snapshot_ts"]])
+analysts = analysts.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
+fc = pd.concat([crowd, bench, analysts], ignore_index=True).join(info, on="event_ticker")
 fc = fc.rename(columns={"realized_kalshi": "realized"})
 fc["err"] = ev.forecast_error(fc.realized, fc.point, fc.percent)
 fc["abs_err"] = fc.err.abs()
@@ -116,6 +120,28 @@ for name in ("rw", "seasonal"):
                              scaled_err_crowd=(sc.crowd / sc.naive_scale).mean(), scaled_err_bench=(sc.bench / sc.naive_scale).mean(), n_scaled=len(sc),
                              human_verified=int(t.human_verified.sum())))
 pd.DataFrame(rows).to_csv(TAB / "m4_benchmarks.csv", index=False)
+
+# ----------------------------------------------------------------------------- table 5: analysts vs crowd (SECONDARY, incomplete)
+# d = loss(crowd) - loss(analysts), d < 0 = the crowd is closer. Different information dates: the analysts' last FactSet
+# month-end (days_before_release before the release) against the crowd's T-1 snapshot (the close before the release day).
+an = fc[(fc.forecaster == "analysts") & (fc.snapshot == "T-1")].set_index("event_ticker")
+rows = [dict(sample="all rows", kpi_type="-", n_events=len(an), n_consensus_rows_filled=int(consensus["mean"].notna().sum()), n_consensus_rows=len(consensus),
+             status="SECONDARY, INCOMPLETE: " + (f"{int(consensus['mean'].notna().sum())} of {len(consensus)} rows filled" if len(consensus) else "no rows"))]
+j = an[["abs_err", "days_before_release", "n_estimates"]].rename(columns={"abs_err": "analysts"}).join(cw[["abs_err", "quality_ok"]].rename(columns={"abs_err": "crowd"})).join(info)
+j = j.dropna(subset=["analysts", "crowd"])
+j["d"] = j.crowd - j.analysts
+for label, m in (("main sample", j.quality_ok), ("full sample", pd.Series(True, index=j.index))):
+    for k, t in j[m].groupby(np.where(j[m].percent, "percent (error in points)", "level (log error)")):
+        wr, wp, wn = ev.win_rate(t.d)
+        dm, dmp, _ = ev.dm_hln(t.d)
+        bt, btp, kb = ev.qtz_block_test(t.d, t.block)
+        rows.append(dict(sample=label, kpi_type=k, n_events=len(t), n_firms=t.stock_ticker.nunique(), mae_crowd=t.crowd.mean(), mae_analysts=t.analysts.mean(),
+                         median_ae_crowd=t.crowd.median(), median_ae_analysts=t.analysts.median(), crowd_win_rate=wr, win_binom_p=wp,
+                         dm_hln_stat=dm, dm_hln_p=dmp, block_test_stat=bt, block_test_p=btp, n_blocks=kb,
+                         median_days_before_release=t.days_before_release.median(), median_n_estimates=t.n_estimates.median(),
+                         geo_mean_ratio_across_firms=ev.geo_mean_ratio(t.crowd, t.analysts, t.stock_ticker),
+                         status="SECONDARY, INCOMPLETE: tests need >= 3 events (>= 2 blocks)"))
+pd.DataFrame(rows).to_csv(TAB / "m4_analysts.csv", index=False)
 
 # ----------------------------------------------------------------------------- PIT (T-1)
 st = strikes[strikes.snapshot == "T-1"]
@@ -240,6 +266,6 @@ fig.tight_layout(rect=(0, 0, 1, 0.94))
 fig.savefig(FIG / "m4_accuracy_by_horizon.png", dpi=150)
 
 pd.set_option("display.width", 250, "display.max_columns", 40)
-for f in ("m4_sample_counts", "m4_crowd_accuracy", "m4_accuracy_by_horizon", "m4_benchmarks", "m4_pit", "m4_reliability"):
+for f in ("m4_sample_counts", "m4_crowd_accuracy", "m4_accuracy_by_horizon", "m4_benchmarks", "m4_analysts", "m4_pit", "m4_reliability"):
     print("\n==", f)
     print(pd.read_csv(TAB / f"{f}.csv").round(4).to_string(index=False))
