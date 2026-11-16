@@ -609,3 +609,25 @@ Table `reports/tables/m6b_3_r2.csv`; figure `reports/figures/m6b3_r2.png`. Relea
 **Sanity check for the human.** `m6b_3_r2.csv`: rows 1 and 3 have n 79 and 217; `beta_crowd_alone` and `beta_crowd_joint` in row 1 are 0.0068 and 0.0034, the two F10 rows of `m6_regressions.csv`. Last row: 0.036, 0.058, increment 0.022.
 
 **Open issues (M6b).** (1) M6b-2 waits for verified release times. (2) Everything else is re-run after the 54-event check. (3) `ZeroDivisionError` fix in the image builder still open, before the CNN expansion. (4) Gómez-Cram numbers to be re-read in the paper.
+
+## M6b-3 follow-up – audit of the Yahoo EPS alignment (16 Nov 2026, PROVISIONAL)
+Requested by the user after M6b. Tool: `tools/audit_eps_alignment.py`; tables `reports/tables/m6b_3_eps_alignment.csv` (all 286 earnings-day events) and `m6b_3_eps_alignment_sample20.csv` (20 matched events, random, seed 20598). Compared per event: the Yahoo report date within one day of the release date (the `run_m6.py` rule), its date offset, the hour Yahoo gives (ET), and whether that hour contradicts our release session (Yahoo ≤ 9h for an event we call after-close, ≥ 16h for one we call pre-open; 10–15h says nothing, Yahoo uses placeholders).
+
+**Result: the matching is sound, no fix to the matching.**
+- 269 of 286 earnings-day events have a Yahoo row with reported and estimated EPS; **no event has two candidate rows** (every other report of the same ticker is at least 5 days away, normally about 90), so the ±1-day tolerance cannot pick the wrong quarter. 260 match on the same date, 6 at −1 day, 3 at +1 day. The 17 unmatched events have no Yahoo row with an EPS (the August 2026 quarters of HD, LOW, TGT, WMT, FUTU, BULL, SNAP and others, still empty) or are KPI releases that are not the earnings date (Robinhood gold subscribers, Netflix and Palantir 10-K dates, see below).
+- **Sample of 20: 19 agree on date and hour; the one exception is Grindr (Yahoo date +1 day after our after-close release).** After-close releases are not worse than the rest: 164 of 171 agree, pre-open 90 of 94, intraday 1 of 4.
+- **14 of 269 matches are flagged** (`alignment_ok` = False): 9 with a date offset of ±1 (DraftKings, Grab, Grindr, Klarna, Lemonade, Ferrari ×2) and 10 with Yahoo's hour contradicting our session, 5 of them overlapping. In the second group **our day 0 is probably wrong, not the EPS**: Schwab ×2, Sea ×2 and Spotify (2025Q2) are scheduled pre-market releases that EDGAR accepted at 16:00–17:00, so they are the known `filing_after_market_close` cases (D15). They are in the full sample only.
+- **Related, outside the matching:** Netflix 2024Q4, Palantir 2025Q4 and Starbucks (Nov 2026 headcount) carry the date of a later 10-K or filing, not the earnings date (Yahoo's earnings date is 6–15 days earlier). Their day 0 is wrong, they cannot be matched, and none is in the main sample.
+
+**M6b-3 re-run with a sensitivity row (NOT pre-registered, labelled so in the table):** only events with `alignment_ok`.
+
+| | events | R² EPS alone | R² both | incremental R² of the crowd (bootstrap 95%) | permutation p, within week | wild p of the crowd slope |
+|---|---|---|---|---|---|---|
+| main, pre-registered | 79 | 0.067 | 0.068 | 0.001 (0.000 to 0.034) | 0.70 | 0.65 |
+| **main, aligned only** | 76 | **0.022** | 0.023 | 0.001 (0.000 to 0.037) | 0.72 | 0.70 |
+| full, pre-registered | 217 | 0.002 | 0.033 | 0.031 (0.000 to 0.089) | 0.003 | 0.14 |
+| **full, aligned only** | 207 | 0.000 | 0.025 | 0.025 (0.000 to 0.085) | 0.007 | 0.20 |
+
+- **The M6b-3 verdict does not change** (main: no increment; full: increment of 0.025–0.031, permutation p small, cluster-bootstrap p 0.14–0.20).
+- **But the level of the EPS-alone R² in the main sample is fragile: 0.067 falls to 0.022 when 3 events leave** (DraftKings margin and DraftKings monthly users, which share one CAR of −21.8% and one EPS surprise, and Grab MTU, CAR +14.6%). All three have large CARs and are pre-open per EDGAR but after-close the previous day per Yahoo. The two DraftKings events are one firm-day, counted twice. **Do not put "EPS R² 6.7%" on a slide next to Gómez-Cram's 3.6%**; say that it rests on a handful of events.
+- **For the human (add to the 54-event check):** the DraftKings release of Q3 2026 (EDGAR 6 Nov 06:50 ET against Yahoo 5 Nov 16:00 ET) and Grab Q3 2026 (EDGAR 3 Nov 08:13 against Yahoo 2 Nov 19:00 ET): which day was the earnings release?

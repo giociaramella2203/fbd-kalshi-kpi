@@ -261,6 +261,8 @@ if not fh.empty:                                                          # figu
 # =============================================================================== M6b-3: economic size vs Gomez-Cram et al.
 t = pd.read_parquet(PROC / "eventstudy.parquet")
 t["volume_contracts"] = t.event_ticker.map(events.volume_contracts)
+# tools/audit_eps_alignment.py: does Yahoo's report date / hour agree with our release (day 0)?
+t["eps_alignment_ok"] = t.event_ticker.map(pd.read_csv(TAB / "m6b_3_eps_alignment.csv").set_index("event_ticker").alignment_ok).fillna(False).astype(bool)
 t = t[~t.standalone].dropna(subset=["car_0_1", "eps_surprise", "z_pit"])
 
 
@@ -274,7 +276,8 @@ def r2_stats(g):
 rows, r2_plot = [], {}
 for sname, s in (("main (day 0 confident)", t[t.day0_confident]), ("full", t)):
     one = s.sort_values("volume_contracts").drop_duplicates(["stock_ticker", "day0"], keep="last")
-    for unit, g in (("event", s), ("one event per firm-day (largest Kalshi volume)", one)):
+    for unit, g in (("event", s), ("one event per firm-day (largest Kalshi volume)", one),
+                    ("NOT PRE-REGISTERED: only events whose Yahoo EPS date and hour agree with our release", s[s.eps_alignment_ok])):
         y, e, z = g.car_0_1.values, g.eps_surprise.values, g.z_pit.values
         m1, m2, m3 = (es.surprise_regression(g, "car_0_1", x, k, n=N_DRAWS) for x, k in (("eps_surprise", ()), ("z_pit", ()), ("z_pit", ("eps_surprise",))))
         point = r2_stats(g)
