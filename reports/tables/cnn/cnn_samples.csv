@@ -1,5 +1,5 @@
 set,n,weeks
-company train,127,43
+company train,131,45
 company test,166,13
 pretrain econ: train,1135,179
 pretrain econ: validation,295,9

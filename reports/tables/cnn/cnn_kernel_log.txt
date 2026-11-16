@@ -1,0 +1,94 @@
+[{"stream_name":"stdout","time":23.492888631,"data":"device: cuda\n"}
+,{"stream_name":"stdout","time":52.860344043,"data":"econ done\n"}
+,{"stream_name":"stdout","time":60.045897937,"data":"econ_fin done\n"}
+,{"stream_name":"stdout","time":69.158174209,"data":"all done\n"}
+,{"stream_name":"stdout","time":281.053326295,"data":"                          set    n  weeks\n"}
+,{"stream_name":"stdout","time":281.053394911,"data":"                company train  131     45\n"}
+,{"stream_name":"stdout","time":281.053400204,"data":"                 company test  166     13\n"}
+,{"stream_name":"stdout","time":281.053403851,"data":"         pretrain econ: train 1135    179\n"}
+,{"stream_name":"stdout","time":281.053407691,"data":"    pretrain econ: validation  295      9\n"}
+,{"stream_name":"stdout","time":281.053411093,"data":"     pretrain econ_fin: train 1262    179\n"}
+,{"stream_name":"stdout","time":281.053414654,"data":"pretrain econ_fin: validation  330      9\n"}
+,{"stream_name":"stdout","time":281.053418109,"data":"          pretrain all: train 1953    179\n"}
+,{"stream_name":"stdout","time":281.0534216,"data":"     pretrain all: validation  648      9\n"}
+,{"stream_name":"stdout","time":281.064208131,"data":"   stage     seed  epochs_run  best_val_loss  val_log_score  val_log_score_prior  val_accuracy  val_mean_diff  val_dm_hln_stat  val_dm_hln_p  val_n_weeks  val_ci_low  val_ci_high  val_n\n"}
+,{"stream_name":"stdout","time":281.06424636,"data":"    econ        0         7.0         1.1223         1.0264               1.0309        0.5254            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064253513,"data":"    econ        1         6.0         1.1165         1.0255               1.0309        0.5254            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064259228,"data":"    econ        2         7.0         1.1186         1.0349               1.0309        0.5220            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.06426471,"data":"    econ        3         6.0         1.1073         1.0157               1.0309        0.5254            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064287961,"data":"    econ        4         6.0         1.1301         1.0455               1.0309        0.5186            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064295738,"data":"    econ ensemble         NaN            NaN         1.0194               1.0309        0.5254        -0.0114          -1.3731        0.2070          9.0     -0.0248       0.0018  295.0\n"}
+,{"stream_name":"stdout","time":281.0643025,"data":"econ_fin        0        10.0         1.1290         1.0415               1.0316        0.5030            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.06431273,"data":"econ_fin        1         6.0         1.1226         1.0331               1.0316        0.5242            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064316512,"data":"econ_fin        2         7.0         1.1136         1.0276               1.0316        0.5242            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.06432004,"data":"econ_fin        3         6.0         1.1157         1.0305               1.0316        0.5242            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064343733,"data":"econ_fin        4         6.0         1.1137         1.0273               1.0316        0.5182            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064347152,"data":"econ_fin ensemble         NaN            NaN         1.0140               1.0316        0.5242        -0.0176          -2.1682        0.0620          9.0     -0.0354      -0.0004  330.0\n"}
+,{"stream_name":"stdout","time":281.064349859,"data":"     all        0         7.0         1.1126         1.0267               1.0371        0.5015            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064352524,"data":"     all        1        11.0         1.1217         1.0341               1.0371        0.5108            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064355053,"data":"     all        2        10.0         1.1181         1.0323               1.0371        0.5000            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064357942,"data":"     all        3         8.0         1.1250         1.0350               1.0371        0.5216            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.064360478,"data":"     all        4         6.0         1.1248         1.0381               1.0371        0.4892            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":281.06436304,"data":"     all ensemble         NaN            NaN         1.0197               1.0371        0.5154        -0.0174          -1.9202        0.0911          9.0     -0.0393       0.0010  648.0\n"}
+,{"stream_name":"stdout","time":281.068324927,"data":"                     model  n_test  log_score  brier    rps  accuracy  rmse_u\n"}
+,{"stream_name":"stdout","time":281.068345207,"data":"   prior_class_frequencies     166     1.0163 0.6077 0.1787    0.5361  0.2835\n"}
+,{"stream_name":"stdout","time":281.068350588,"data":"         features_logistic     166     1.1707 0.6475 0.1877    0.5422     NaN\n"}
+,{"stream_name":"stdout","time":281.068355439,"data":"              features_gbm     166     1.0699 0.6356 0.1828    0.5422     NaN\n"}
+,{"stream_name":"stdout","time":281.068359982,"data":"  features_logistic_pooled     166     1.0484 0.6179 0.1865    0.5361     NaN\n"}
+,{"stream_name":"stdout","time":281.068364008,"data":"  cnn_scratch_company_only     166     1.2496 0.6928 0.2063    0.5060  0.3112\n"}
+,{"stream_name":"stdout","time":281.068368542,"data":"    cnn_pre_econ_zero_shot     166     1.0062 0.6004 0.1774    0.5361  0.2832\n"}
+,{"stream_name":"stdout","time":281.068372642,"data":"    cnn_pre_econ_finetuned     166     1.1373 0.6567 0.1952    0.5361  0.2943\n"}
+,{"stream_name":"stdout","time":281.068376562,"data":"cnn_pre_econ_fin_zero_shot     166     1.0151 0.6056 0.1793    0.5361  0.2842\n"}
+,{"stream_name":"stdout","time":281.06838055,"data":"cnn_pre_econ_fin_finetuned     166     1.1667 0.6694 0.1954    0.5361  0.3037\n"}
+,{"stream_name":"stdout","time":281.068386536,"data":"     cnn_pre_all_zero_shot     166     1.0337 0.6135 0.1827    0.5301  0.2830\n"}
+,{"stream_name":"stdout","time":281.068395299,"data":"     cnn_pre_all_finetuned     166     1.2228 0.6806 0.2037    0.5241  0.3063\n"}
+,{"stream_name":"stdout","time":281.075408791,"data":"                   model_a                  model_b     score  mean_diff  dm_hln_stat  dm_hln_p  n_weeks  ci_low  ci_high   n\n"}
+,{"stream_name":"stdout","time":281.07543988,"data":"     cnn_pre_all_finetuned  prior_class_frequencies log_score     0.2064       2.1035    0.0572       13  0.0985   0.3021 166\n"}
+,{"stream_name":"stdout","time":281.07545807,"data":"     cnn_pre_all_finetuned  prior_class_frequencies     brier     0.0730       1.7405    0.1073       13  0.0430   0.0991 166\n"}
+,{"stream_name":"stdout","time":281.075462753,"data":"     cnn_pre_all_finetuned  prior_class_frequencies       rps     0.0250       1.0793    0.3017       13  0.0117   0.0364 166\n"}
+,{"stream_name":"stdout","time":281.075466783,"data":"     cnn_pre_all_finetuned        features_logistic log_score     0.0521       0.0134    0.9895       13 -0.0570   0.1335 166\n"}
+,{"stream_name":"stdout","time":281.075470798,"data":"     cnn_pre_all_finetuned        features_logistic     brier     0.0331       0.0942    0.9265       13 -0.0400   0.0862 166\n"}
+,{"stream_name":"stdout","time":281.07547663,"data":"     cnn_pre_all_finetuned        features_logistic       rps     0.0160       0.3300    0.7471       13 -0.0030   0.0282 166\n"}
+,{"stream_name":"stdout","time":281.075485096,"data":"     cnn_pre_all_finetuned             features_gbm log_score     0.1528       1.3864    0.1908       13  0.0564   0.2372 166\n"}
+,{"stream_name":"stdout","time":281.075488454,"data":"     cnn_pre_all_finetuned             features_gbm     brier     0.0450       0.5920    0.5648       13 -0.0047   0.0896 166\n"}
+,{"stream_name":"stdout","time":281.075491207,"data":"     cnn_pre_all_finetuned             features_gbm       rps     0.0210       0.9300    0.3707       13  0.0057   0.0344 166\n"}
+,{"stream_name":"stdout","time":281.075493813,"data":"     cnn_pre_all_finetuned features_logistic_pooled log_score     0.1744       3.0533    0.0100       13  0.0986   0.2478 166\n"}
+,{"stream_name":"stdout","time":281.07549645,"data":"     cnn_pre_all_finetuned features_logistic_pooled     brier     0.0627       2.7791    0.0167       13  0.0432   0.0938 166\n"}
+,{"stream_name":"stdout","time":281.075499048,"data":"     cnn_pre_all_finetuned features_logistic_pooled       rps     0.0173       2.0040    0.0682       13  0.0105   0.0262 166\n"}
+,{"stream_name":"stdout","time":281.075501732,"data":"     cnn_pre_all_finetuned cnn_scratch_company_only log_score    -0.0268       0.8746    0.3990       13 -0.0629   0.0348 166\n"}
+,{"stream_name":"stdout","time":281.075504345,"data":"     cnn_pre_all_finetuned cnn_scratch_company_only     brier    -0.0121       0.7836    0.4485       13 -0.0344   0.0196 166\n"}
+,{"stream_name":"stdout","time":281.075507335,"data":"     cnn_pre_all_finetuned cnn_scratch_company_only       rps    -0.0025       0.9489    0.3614       13 -0.0103   0.0065 166\n"}
+,{"stream_name":"stdout","time":281.075511668,"data":"    cnn_pre_econ_finetuned  prior_class_frequencies log_score     0.1210       1.5560    0.1457       13  0.0455   0.1860 166\n"}
+,{"stream_name":"stdout","time":281.075514305,"data":"    cnn_pre_econ_finetuned  prior_class_frequencies     brier     0.0491       1.7388    0.1076       13  0.0268   0.0706 166\n"}
+,{"stream_name":"stdout","time":281.075516896,"data":"    cnn_pre_econ_finetuned  prior_class_frequencies       rps     0.0165       0.7728    0.4546       13  0.0068   0.0244 166\n"}
+,{"stream_name":"stdout","time":281.0755195,"data":"cnn_pre_econ_fin_finetuned  prior_class_frequencies log_score     0.1504       2.6370    0.0217       13  0.0709   0.2237 166\n"}
+,{"stream_name":"stdout","time":281.075522216,"data":"cnn_pre_econ_fin_finetuned  prior_class_frequencies     brier     0.0617       3.4487    0.0048       13  0.0365   0.0921 166\n"}
+,{"stream_name":"stdout","time":281.07554255,"data":"cnn_pre_econ_fin_finetuned  prior_class_frequencies       rps     0.0167       1.5155    0.1555       13  0.0088   0.0232 166\n"}
+,{"stream_name":"stdout","time":281.075547278,"data":"    cnn_pre_econ_zero_shot  prior_class_frequencies log_score    -0.0101      -1.2654    0.2298       13 -0.0257   0.0050 166\n"}
+,{"stream_name":"stdout","time":281.075556904,"data":"    cnn_pre_econ_zero_shot  prior_class_frequencies     brier    -0.0072      -1.5744    0.1414       13 -0.0182   0.0021 166\n"}
+,{"stream_name":"stdout","time":281.075561302,"data":"    cnn_pre_econ_zero_shot  prior_class_frequencies       rps    -0.0013      -0.9265    0.3724       13 -0.0036   0.0010 166\n"}
+,{"stream_name":"stdout","time":281.0755662,"data":"cnn_pre_econ_fin_zero_shot  prior_class_frequencies log_score    -0.0012       0.2675    0.7937       13 -0.0246   0.0254 166\n"}
+,{"stream_name":"stdout","time":281.075570645,"data":"cnn_pre_econ_fin_zero_shot  prior_class_frequencies     brier    -0.0021      -0.3058    0.7650       13 -0.0169   0.0118 166\n"}
+,{"stream_name":"stdout","time":281.075574732,"data":"cnn_pre_econ_fin_zero_shot  prior_class_frequencies       rps     0.0005       0.8368    0.4190       13 -0.0035   0.0054 166\n"}
+,{"stream_name":"stdout","time":281.075578723,"data":"     cnn_pre_all_zero_shot  prior_class_frequencies log_score     0.0174       0.3474    0.7343       13 -0.0241   0.0422 166\n"}
+,{"stream_name":"stdout","time":281.075582689,"data":"     cnn_pre_all_zero_shot  prior_class_frequencies     brier     0.0058       0.0825    0.9356       13 -0.0198   0.0208 166\n"}
+,{"stream_name":"stdout","time":281.075586888,"data":"     cnn_pre_all_zero_shot  prior_class_frequencies       rps     0.0040       0.5078    0.6208       13 -0.0026   0.0076 166\n"}
+,{"stream_name":"stdout","time":281.075590789,"data":"         features_logistic  prior_class_frequencies log_score     0.1544       1.4527    0.1720       13  0.0029   0.3052 166\n"}
+,{"stream_name":"stdout","time":281.075597324,"data":"         features_logistic  prior_class_frequencies     brier     0.0399       1.0352    0.3210       13 -0.0154   0.1153 166\n"}
+,{"stream_name":"stdout","time":281.075605156,"data":"         features_logistic  prior_class_frequencies       rps     0.0090       0.5517    0.5913       13 -0.0042   0.0247 166\n"}
+,{"stream_name":"stdout","time":281.07560811,"data":"              features_gbm  prior_class_frequencies log_score     0.0536       0.7113    0.4905       13 -0.0218   0.1338 166\n"}
+,{"stream_name":"stdout","time":281.075610698,"data":"              features_gbm  prior_class_frequencies     brier     0.0280       0.8032    0.4375       13 -0.0171   0.0791 166\n"}
+,{"stream_name":"stdout","time":281.07561327,"data":"              features_gbm  prior_class_frequencies       rps     0.0040       0.0875    0.9317       13 -0.0059   0.0134 166\n"}
+,{"stream_name":"stdout","time":281.075615865,"data":"  features_logistic_pooled  prior_class_frequencies log_score     0.0321      -0.9566    0.3576       13 -0.0261   0.0741 166\n"}
+,{"stream_name":"stdout","time":281.075618514,"data":"  features_logistic_pooled  prior_class_frequencies     brier     0.0103      -1.3241    0.2101       13 -0.0155   0.0277 166\n"}
+,{"stream_name":"stdout","time":281.07562108,"data":"  features_logistic_pooled  prior_class_frequencies       rps     0.0077      -0.8096    0.4339       13 -0.0046   0.0167 166\n"}
+,{"stream_name":"stdout","time":281.075623633,"data":"  cnn_scratch_company_only  prior_class_frequencies log_score     0.2333       0.8795    0.3964       13  0.0867   0.3431 166\n"}
+,{"stream_name":"stdout","time":281.075626222,"data":"  cnn_scratch_company_only  prior_class_frequencies     brier     0.0851       0.3055    0.7652       13  0.0411   0.1177 166\n"}
+,{"stream_name":"stdout","time":281.075628893,"data":"  cnn_scratch_company_only  prior_class_frequencies       rps     0.0275       0.0586    0.9543       13  0.0091   0.0395 166\n"}
+,{"stream_name":"stderr","time":296.003206156,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":296.003247357,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":296.453790925,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":296.453813832,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":297.467877864,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":298.968012244,"data":"[NbConvertApp] Writing 883768 bytes to __results__.html\n"}
+]
