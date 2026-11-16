@@ -141,3 +141,83 @@ def chong_hendry(ln_a, ln_f_crowd, ln_f_alt):
     r = _ols_hc3(t.y, t[["x"]])
     lam, se = r.params["x"], r.bse["x"]
     return dict(lambda_crowd=lam, se=se, p_vs_0=float(r.pvalues["x"]), p_vs_1=float(2 * stats.norm.sf(abs((lam - 1) / se))), n=len(t))
+
+
+# ----------------------------------------------------------------------------- M6b (secondary analyses, plan section 9)
+def calibration_summary(pit):
+    """PIT calibration of a group of events in three numbers: mean PIT (0.5 if unbiased), share of PITs in
+    [0.25, 0.75] (0.5 if calibrated; above = intervals too wide), SD of z = Phi^-1(PIT) (1 if calibrated;
+    above 1 = over-confident)."""
+    p = np.asarray(pit, float)
+    p = p[np.isfinite(p)]
+    if len(p) == 0:
+        return dict(n_pit=0, mean_pit=np.nan, cover50=np.nan, sd_z=np.nan)
+    return dict(n_pit=len(p), mean_pit=float(p.mean()), cover50=float(((p >= 0.25) & (p <= 0.75)).mean()),
+                sd_z=float(stats.norm.ppf(p).std(ddof=1)) if len(p) > 1 else np.nan)
+
+
+def ratio_bootstrap(num, den, blocks, n=9999, seed=20598):
+    """Block bootstrap of sum(num) / sum(den): whole blocks (weeks) are drawn with replacement. Same idea as
+    `block_bootstrap`, but done on the block totals, so it is fast. Returns the n bootstrap ratios."""
+    t = pd.DataFrame({"num": np.asarray(num, float), "den": np.asarray(den, float), "b": np.asarray(blocks)}).dropna()
+    tot = t.groupby("b")[["num", "den"]].sum().values
+    pick = np.random.default_rng(seed).integers(0, len(tot), (n, len(tot)))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return tot[pick, 0].sum(axis=1) / tot[pick, 1].sum(axis=1)
+
+
+def share_closed(abs_err_start, abs_err_end):
+    """Share of the starting error that is gone at the end: 1 - sum|e_end| / sum|e_start| (a ratio of sums,
+    so events with a tiny starting error do not blow it up). 1 = all closed, 0 = none, negative = worse."""
+    a, b = np.asarray(abs_err_start, float), np.asarray(abs_err_end, float)
+    ok = np.isfinite(a) & np.isfinite(b)
+    return float(1 - b[ok].sum() / a[ok].sum()) if ok.any() and a[ok].sum() > 0 else np.nan
+
+
+HOURS = (24, 6, 1, 0)        # cut-offs in hours before the release; 0 = the last candle before the release
+
+
+def final_hours(tickers, strikes, mult, candles_ev, release_ts, realized, percent):
+    """M6b-2, one event. Two dicts, window "final" (cut-offs release - 24h, -6h, -1h, release) and window
+    "placebo" (the same cut-offs 7 days earlier): the DKW implied median and its absolute error against the
+    realised value at each cut-off, and the D21 quality flag at the -24h cut-off. Only candles ending at or
+    before a cut-off are used, so with a correct release time no post-release trade enters."""
+    from .density import density_rows
+    rows = []
+    for window, end in (("final", release_ts), ("placebo", release_ts - pd.Timedelta(days=7))):
+        row = dict(window=window)
+        for h in HOURS:
+            r = density_rows(tickers, strikes, mult, candles_ev, end - pd.Timedelta(hours=h))
+            row[f"median_m{h}h"] = r[0]["median"] if r else np.nan
+            row[f"abs_err_m{h}h"] = abs(float(forecast_error(realized, row[f"median_m{h}h"], percent)))
+            if h == HOURS[0]:
+                row["quality_ok"] = bool(r and r[0]["quality_ok"])
+        rows.append(row)
+    return rows
+
+
+def r2(y, X, adjusted=False):
+    """R-squared of an OLS regression of y on the columns of X plus a constant."""
+    y, X = np.asarray(y, float), np.column_stack([np.ones(len(y)), np.asarray(X, float).reshape(len(y), -1)])
+    resid = y - X @ np.linalg.lstsq(X, y, rcond=None)[0]
+    out = 1 - (resid @ resid) / ((y - y.mean()) @ (y - y.mean()))
+    return float(1 - (1 - out) * (len(y) - 1) / (len(y) - X.shape[1]) if adjusted else out)
+
+
+def incremental_r2(y, base, add):
+    """R2(y on base and add) - R2(y on base): what `add` explains beyond `base`. Never negative in sample."""
+    return r2(y, np.column_stack([base, add])) - r2(y, base)
+
+
+def incremental_r2_perm_p(y, base, add, strata=None, n=9999, seed=20598):
+    """Permutation p-value of the incremental R2: `add` is shuffled across events (within `strata`, the week,
+    if given) and the increment recomputed; p = share of shuffles with an increment at least as large."""
+    y, base, add = np.asarray(y, float), np.asarray(base, float), np.asarray(add, float)
+    codes = np.zeros(len(y), int) if strata is None else pd.factorize(strata)[0]
+    order = np.argsort(codes, kind="stable")
+    actual, rng, hits = incremental_r2(y, base, add), np.random.default_rng(seed), 0
+    for _ in range(n):
+        shuffled = np.empty(len(y))
+        shuffled[order] = add[np.lexsort((rng.random(len(y)), codes))]       # random order inside each stratum
+        hits += incremental_r2(y, base, shuffled) >= actual - 1e-12
+    return (1 + hits) / (n + 1)

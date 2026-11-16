@@ -561,3 +561,51 @@ Instruction given by the user on 16 Nov 2026. **Full specification: plan.md sect
 - *Caveats known now:* the EPS estimate is from Yahoo (unverified, F10); their prediction market is on the EPS beat itself, ours on a KPI, so the comparison is of sizes, not of like with like. The two numbers of the paper are the ones quoted in methodology.md and have not been re-read in the paper (added to the M9 review list).
 
 **Sanity check for the human.** `git log` shows this entry and plan.md section 9 in a commit earlier than `tools/run_m6b.py` and any `reports/tables/m6b_*` file.
+
+## M6b – RESULTS (16 Nov 2026, SECONDARY and PROVISIONAL)
+Computed once, as pre-registered above (pre-registration = commit `33dd00d`, pushed before `tools/run_m6b.py` was written). Run: `python tools/run_m6b.py` (about 8 minutes; after `run_m4.py` and `run_m6.py`). New tested helpers in `src/kpi/evaluation.py`: `calibration_summary`, `ratio_bootstrap`, `share_closed`, `final_hours`, `r2`, `incremental_r2`, `incremental_r2_perm_p` (121 tests pass). **Nothing is human-verified** (`human_verified` = 0 in every row): realised values are Kalshi settlements, release times are EDGAR acceptance times, the EPS estimate is from Yahoo. M4 and M6 stay the headline.
+
+**Two departures from the pre-registration, both declared.** (1) *Order of work:* the plan puts the `ZeroDivisionError` fix before M6b; M6b was run first because it reads only company tables and candles, and the fix is still open. (2) *Percent-KPI regression:* no percent event falls in 2024–25, so the period dummies added up to the constant; one dummy is dropped there, which moves the base period and cannot change the coefficient on volume (noted in the table's `note` column).
+
+### M6b-1 Where is the crowd accurate?
+Tables `reports/tables/m6b_1_groups.csv` (accuracy and PIT calibration per group) and `m6b_1_regression.csv`; figure `reports/figures/m6b1_accuracy_by_volume.png`. Sample: 267 events with a T-1 error (228 level KPIs, 39 percent), main sample 181 (150 + 31). Volume = contracts traded up to the T-1 snapshot; tercile cut-points 5,546 and 25,464 contracts.
+
+- **H1 (accuracy improves with volume): supported by the pre-registered rule, but only for large misses.** Headline regression, level KPIs, main sample (150 events, 43 weeks): coefficient on ln(volume) **−0.87 log points of absolute error per log unit of volume** (SE 0.36; cluster p 0.020, wild p 0.018), same sign in the full sample (−0.65, SE 0.31, wild p 0.014; 228 events). Robustness rows agree in sign: volume alone −0.71 / −0.61, lifetime volume −0.98 / −0.82, winsorised at the 95th percentile −0.40 / −0.37 (wild p 0.035 / 0.021), all KPI types pooled −0.68 / −0.63. The permutation p within week is weaker (0.12 main, 0.09 full; unrestricted 0.006 and 0.007).
+- **The typical error does not depend on volume.** Median absolute log error by tercile, main sample: 0.91% (low, 24 events), 0.82% (middle, 54), 0.96% (high, 72); full: 1.07%, 1.08%, 0.96%. The *mean* falls: 5.8%, 2.4%, 1.5% (main) and 5.6%, 3.0%, 1.5% (full). The rank correlation between error and volume is −0.07 (main) and −0.11 (full). So more volume means fewer very large misses, not a sharper median. **This is the sentence for a slide; "accuracy improves with volume" without that qualification would overstate it.**
+- **Calibration by volume (descriptive).** Low-volume tercile, main sample, all KPI types (36 events): SD of z 1.34 and 44% of outcomes inside the central 50% interval (week bootstrap 29–58%); high tercile (81 events): 0.92 and 57% (46–67%). In the full sample the low tercile is 1.13 and 52%. A hint of over-confidence in thinly traded ladders, not a test: no 5-bin chi-square rejects (smallest p 0.12).
+- **Percent KPIs alone:** no relation in the main sample (−0.01 points per log unit, p 0.90; 31 events, 14 weeks); −0.29 points in the full sample (wild p 0.10; 39 events). Too few to conclude.
+- **Priced strikes: no relation.** Coefficient −0.03 log points per strike (SE 0.13); medians 0.95% (≤ 5 strikes), 0.76% (6–8), 0.97% (≥ 9), main sample.
+- **KPI type.** Currency KPIs are 3 events of one firm in the main sample (7 in the full): no statement possible. Percent KPIs: median error 0.77 points, calibration fine (SD of z 1.01).
+- **Standalone vs with earnings.** Median 1.9% for standalone releases (25 events, 8 firms) against 0.7% with earnings (125 events), main; 1.4% against 0.95% in the full sample. In the regression the standalone coefficient is +1.0 log points (SE 2.8) main and −0.5 (SE 2.0) full: not distinguishable, and eight firms. Calibration is the same in both groups (SD of z 1.02 and 1.03).
+- **Calendar period.** 2024–25: median 2.0% (main, 20 events) and 2.1% (full, 45 events), mean 6.7% and 8.5%. 2026: 0.6% (Q1, 3 events), 0.8% (Q2, 23), 0.55% (Q3, 50), 0.85% (Q4, 54), main. In the full-sample regression the 2026 Q2–Q4 dummies are −6.6 to −7.9 log points (SE 2.4–2.9); in the main sample −4 to −6 (SE about 4.5), not significant. **The 2024–25 events come from 7–8 firms** (the early Kalshi listings), so period and firm cannot be separated: the crowd was less accurate on those firms in those years, and we cannot say which of the two it is.
+- **Caveats.** Five splits and six regression variants were looked at; only H1 was a hypothesis. The 12 events with gaps above 50% (M3) are still in and carry the means. Volume is correlated with firm size and period.
+
+**Sanity check for the human.** `m6b_1_regression.csv`, first row: n 150, 43 clusters, beta −0.00872, se 0.00359. `m6b_1_groups.csv`, row main / all events / level: 150 events, median 0.0088 (the M4 number). Figure, left panel: three points at about 1% with a long bar on the low tercile.
+
+### M6b-2 The final hours before the release
+**Not computable today: no event has a human-verified release timestamp** (`release_verified` = 0 of 338; `data/reference/release_overrides.csv` is empty). `reports/tables/m6b_2_final_hours.csv` is empty and `m6b_2_summary.csv` holds one row saying so; no figure is written. No number is reported, and EDGAR acceptance times were not used as a stand-in (reason in the pre-registration).
+- The code is ready: `evaluation.final_hours` is tested on a synthetic ladder (the median moves only in the final window, the placebo window is flat, a post-release candle is ignored). The table and summary code was also run once on real events with the release times moved **30 days earlier**, only to check that it executes; those numbers describe no final hours and were discarded.
+- **To get the result:** enter verified release times in `release_overrides.csv` (the 54-event check), rebuild the event table (`python -m kpi.events`), re-run `tools/run_m6b.py`. Tests need at least 10 events in 5 weeks. The `snap_looks_resolved` events then appear in their own rows.
+
+**Sanity check for the human.** `m6b_2_summary.csv` has a single row with `n_events` 0.
+
+### M6b-3 Economic size, comparable to Gómez-Cram et al.
+Table `reports/tables/m6b_3_r2.csv`; figure `reports/figures/m6b3_r2.png`. Releases with earnings that have an EPS surprise, z_pit and CAR[0,+1].
+
+| | events / weeks / firms | R², EPS surprise alone | R², crowd KPI surprise alone | R², both | incremental R² of the crowd (week-block bootstrap 95%) | permutation p (within week / unrestricted) | crowd slope with EPS in (wild p) |
+|---|---|---|---|---|---|---|---|
+| Ours, main (day 0 confident) | 79 / 30 / 41 | 0.067 | 0.004 | 0.068 | **0.001** (0.000 to 0.034) | 0.70 / 0.77 | 0.3% per unit of z (0.65) |
+| Ours, full | 217 / 47 / 102 | 0.002 | 0.031 | 0.033 | **0.031** (0.000 to 0.089) | 0.003 / 0.009 | 1.9% (0.14) |
+| Ours, main, one event per firm-day | 68 / 30 / 41 | 0.049 | 0.011 | 0.054 | 0.005 (0.000 to 0.053) | 0.44 / 0.55 | 0.7% (0.43) |
+| Ours, full, one event per firm-day | 189 / 47 / 102 | 0.001 | 0.027 | 0.027 | 0.026 (0.000 to 0.076) | 0.011 / 0.029 | 1.8% (0.10) |
+| Gómez-Cram et al. (2025), as quoted in methodology.md | – | 0.036 | – | 0.058 | 0.022 | – | – |
+
+- **By the pre-registered reading rule (within-week permutation p in the main sample = 0.70): the crowd KPI surprise's increment over the EPS surprise is not distinguishable from zero.** In the main sample the EPS surprise explains 6.7% of the announcement return and the crowd adds 0.1 points.
+- **Full sample: an increment of 0.031, the same order as their 0.022**, with a permutation p of 0.003, but the wild-cluster p of the crowd coefficient is 0.14. The two tests disagree because the permutation treats events as exchangeable while events in a week share returns; the cluster bootstrap is the one to quote (M6, open issue 5). And there the EPS surprise explains almost nothing (R² 0.002), so "over EPS" means little: with after-close filings the Yahoo EPS match or day 0 is probably noisy.
+- The bootstrap intervals start at zero by construction (an in-sample increment cannot be negative): they show the size of the uncertainty, not significance.
+- **Not like with like:** their market is on the EPS beat itself and their expectation is the analyst consensus; ours is a KPI ladder next to an unverified Yahoo EPS estimate. Their two numbers are the ones quoted in methodology.md and are on the M9 review list. Adjusted R² (both regressors): 0.043 main, 0.024 full.
+- As expected at pre-registration (small increment in the main sample, larger in the full sample).
+
+**Sanity check for the human.** `m6b_3_r2.csv`: rows 1 and 3 have n 79 and 217; `beta_crowd_alone` and `beta_crowd_joint` in row 1 are 0.0068 and 0.0034, the two F10 rows of `m6_regressions.csv`. Last row: 0.036, 0.058, increment 0.022.
+
+**Open issues (M6b).** (1) M6b-2 waits for verified release times. (2) Everything else is re-run after the 54-event check. (3) `ZeroDivisionError` fix in the image builder still open, before the CNN expansion. (4) Gómez-Cram numbers to be re-read in the paper.

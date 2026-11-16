@@ -534,6 +534,10 @@ Outputs: `reports/tables/m6b_*.csv`, one figure per analysis in `reports/figures
 entry per analysis in `decisions.md`. Written after M4–M7 were computed, so we are **not blind** to the
 headline results; what we already know is stated under each analysis. Nothing below has been run.
 
+> **Results (16 Nov, after the pre-registration commit `33dd00d`):** `decisions.md`, "M6b – RESULTS". M6b-1 and
+> M6b-3 are computed; M6b-2 waits for human-verified release times (none yet). The text below is the
+> pre-registration and is not edited.
+
 Common conventions (unchanged from M4 / M6): crowd point forecast = DKW implied median, last trade carried
 forward; error = ln(A) − ln(F) for level KPIs, A − F in percentage points for percent KPIs; week = ISO week
 of the release (ET); week-clustered CR1 standard errors, wild cluster bootstrap with the null imposed and

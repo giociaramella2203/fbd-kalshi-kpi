@@ -133,3 +133,43 @@ def test_build_benchmarks_rows_and_info_ts():
     j = f.merge(snaps, on=["event_ticker", "snapshot"])
     assert (j.info_ts < j.snapshot_ts).all()
     assert f[(f.event_ticker == "E2")].point.iloc[0] == 100.0 and f[f.event_ticker == "E1"].n_prior.iloc[0] == 6
+
+
+# ----------------------------------------------------------------------------- M6b helpers
+def test_calibration_summary_uniform_and_overconfident():
+    s = ev.calibration_summary(np.linspace(0.01, 0.99, 99))
+    assert abs(s["mean_pit"] - 0.5) < 1e-9 and abs(s["cover50"] - 0.5) < 0.02 and 0.9 < s["sd_z"] < 1.1
+    assert ev.calibration_summary([0.01, 0.99, 0.02, 0.98])["sd_z"] > 2          # outcomes always in the tails
+
+
+def test_share_closed_and_ratio_bootstrap():
+    assert ev.share_closed([0.10, 0.30], [0.05, 0.15]) == pytest.approx(0.5)
+    assert ev.share_closed([0.10], [0.20]) == pytest.approx(-1.0)               # the error doubled
+    assert np.isnan(ev.share_closed([0.0], [0.1]))
+    assert np.allclose(ev.ratio_bootstrap([1, 1, 1, 1], [2, 2, 2, 2], ["a", "a", "b", "c"], n=200), 0.5)
+
+
+def test_r2_and_incremental():
+    rng = np.random.default_rng(0)
+    x1, x2, noise = rng.normal(size=400), rng.normal(size=400), rng.normal(size=400)
+    y = x1 + x2 + rng.normal(size=400)
+    assert ev.r2(y, x1) == pytest.approx(np.corrcoef(y, x1)[0, 1] ** 2)
+    assert ev.r2(y, x1, adjusted=True) < ev.r2(y, x1)
+    assert 0.25 < ev.incremental_r2(y, x1, x2) < 0.42                           # x2 explains a third of the variance
+    assert ev.incremental_r2_perm_p(y, x1, x2, n=199) == pytest.approx(1 / 200)
+    assert ev.incremental_r2_perm_p(y, x1, noise, strata=np.arange(400) // 20, n=199) > 0.05
+
+
+def test_final_hours_moves_only_in_the_final_window():
+    # 3 strikes (100, 110, 120); realised 118. Flat prices until 12 hours before the release, then the
+    # crowd moves up. The placebo window (a week earlier) is flat, and no candle after the release is used.
+    rel = pd.Timestamp("2026-03-10 12:00", tz="UTC")
+    rows = []
+    for ts, prices in ((rel - pd.Timedelta(days=10), (0.9, 0.5, 0.1)), (rel - pd.Timedelta(hours=12), (0.95, 0.9, 0.3)),
+                       (rel + pd.Timedelta(hours=1), (0.0, 0.0, 0.0))):
+        rows += [dict(ticker=f"T{i}", ts=ts, price_last=p, volume=1.0, yes_bid=np.nan, yes_ask=np.nan) for i, p in enumerate(prices)]
+    final, placebo = ev.final_hours(["T0", "T1", "T2"], [100, 110, 120], 1.0, pd.DataFrame(rows), rel, 118.0, False)
+    assert final["median_m24h"] == pytest.approx(110) and final["median_m6h"] > 110
+    assert final["median_m0h"] == final["median_m1h"] == final["median_m6h"]    # the post-release candle is ignored
+    assert final["abs_err_m0h"] < final["abs_err_m24h"]
+    assert placebo["abs_err_m0h"] == pytest.approx(placebo["abs_err_m24h"]) == pytest.approx(final["abs_err_m24h"])
