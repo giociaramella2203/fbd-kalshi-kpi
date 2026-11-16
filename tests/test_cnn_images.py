@@ -65,6 +65,17 @@ def test_short_and_thin_markets_are_masked():
     assert img.shape == (3, 16, 30) and info["n_cols_valid"] == 3 and info["lifetime_h"] == 3
 
 
+def test_zero_spread_at_mid_life_is_not_a_crash():
+    # Every strike quoted at 100% until hour 150: the implied SD at mid-life is exactly 0.0, and the SD-change feature
+    # used to divide a float by it (ZeroDivisionError; 47 pre-training events were dropped for it, M8 step 2-3).
+    markets, candles = ladder()
+    candles.loc[candles.ts <= START + pd.Timedelta(hours=150), "price_last"] = 1.0
+    img, info = im.event_image(markets, candles, START, SNAP)
+    assert img is not None and np.isnan(info["d_logsd_half"])               # undefined, not an error
+    assert np.isfinite(info["d_logsd_late"]) and np.isfinite(info["d_median_half"])   # the late slice is normal again
+    assert img.shape == (3, 16, 30) and np.isfinite(img).all()
+
+
 def test_label_from_the_bracket_and_from_the_value():
     markets, candles = ladder()
     assert im.realized_bracket(markets) == (100.0, 102.5)

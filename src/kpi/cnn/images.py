@@ -129,9 +129,14 @@ def path_features(path, m, s, start_ts, snap_ts, T=T):
     end, half, late = at(T - 1), at(T // 2 - 1), at(T - T // 5 - 1)
     vol = np.bincount(col, weights=path.volume.values, minlength=T)
     last = path[path.ts == path.ts.max()]
+    def log_ratio(a, b):
+        """ln(a / b), NaN unless both are positive. `moments` returns plain floats, and a plain float divided by
+        0.0 raises ZeroDivisionError instead of giving inf (an earlier slice whose strikes all sit at 0 or 1 has sd = 0)."""
+        return float(np.log(a / b)) if a > 0 and b > 0 else np.nan
+
     with np.errstate(divide="ignore", invalid="ignore"):
         return dict(d_median_half=(end["median"] - half["median"]) / s, d_median_late=(end["median"] - late["median"]) / s,
-                    d_logsd_half=np.log(end["sd"] / half["sd"]), d_logsd_late=np.log(end["sd"] / late["sd"]),
+                    d_logsd_half=log_ratio(end["sd"], half["sd"]), d_logsd_late=log_ratio(end["sd"], late["sd"]),
                     skew=end["skew"], d_skew_half=end["skew"] - half["skew"],
                     vol_share_late=vol[T - T // 5:].sum() / vol.sum() if vol.sum() > 0 else 0.0,
                     stale_share_last=float(last.stale.mean()), cols_valid_share=len(np.unique(col)) / T,
