@@ -182,8 +182,8 @@ def final_hours_table(ver):
     for e in ver.itertuples():
         ce = pd.concat([by_ticker[t] for t in e.strike_tickers if t in by_ticker] or [candles.iloc[:0]])
         mult = e.strike_mult if np.isfinite(e.strike_mult) else 1.0
-        for r in ev.final_hours(list(e.strike_tickers), list(e.strikes), mult, ce, e.release_ts, e.realized_kalshi, e.unit == "percent"):
-            rows.append(dict(event_ticker=e.event_ticker, group="snap_looks_resolved" if e.snap_excluded else "regular",
+        for r in ev.final_hours(list(e.strike_tickers), list(e.strikes), mult, ce, e.release_ts, e.realized, e.unit == "percent"):
+            rows.append(dict(event_ticker=e.event_ticker, group="snap_looks_resolved" if e.snap_excluded else "verified_pending" if e.release_verified_pending else "regular",
                              percent=e.unit == "percent", week=e.release_ts.tz_convert(ET).strftime("%G-W%V"), release_ts=e.release_ts, **r))
     cols = ["event_ticker", "group", "percent", "week", "release_ts", "window", "quality_ok",
             *[f"{a}_m{h}h" for h in ev.HOURS for a in ("median", "abs_err")]]
@@ -198,7 +198,7 @@ def final_hours_summary(fh):
     f, p = (fh[fh.window == w].set_index("event_ticker") for w in ("final", "placebo"))
     ok = f.abs_err_m24h.notna() & f.abs_err_m0h.notna()
     rows = []
-    for group in ("regular", "snap_looks_resolved"):
+    for group in ("regular", "verified_pending", "snap_looks_resolved"):
         for sname, mask in (("main", ok & f.quality_ok & (f.group == group)), ("full", ok & (f.group == group))):
             a, b = f[mask], p.reindex(f.index)[mask]
             for klass, k in (("level (log error)", ~a.percent), ("percent (error in points)", a.percent)):
@@ -237,7 +237,7 @@ def final_hours_summary(fh):
     return pd.DataFrame(rows)
 
 
-verified = events[events.release_verified & events.release_ts.notna() & events.realized_kalshi.notna()]
+verified = events[(events.release_verified | events.release_verified_pending) & events.release_ts.notna() & events.realized.notna()]
 fh = final_hours_table(verified)
 fh.to_csv(TAB / "m6b_2_final_hours.csv", index=False)
 fh_sum = final_hours_summary(fh)

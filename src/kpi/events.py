@@ -399,10 +399,11 @@ def add_release(ev, user_agent, overrides):
     days, rows, cache = trading_days(), [], {}
     for r in ev.itertuples():
         out, flags = dict(release_ts=pd.NaT, release_ts_source="TODO", filing_form=None, filing_items=None,
-                          filing_pick=None, hours_release_to_close=np.nan), []
+                          filing_pick=None, hours_release_to_close=np.nan, release_confidence=""), []
         if r.event_ticker in overrides.index and pd.notna(overrides.release_ts_et[r.event_ticker]):
             out.update(release_ts=pd.Timestamp(overrides.release_ts_et[r.event_ticker]).tz_localize(ET).tz_convert("UTC"),
-                       release_ts_source="manual")
+                       release_ts_source="manual",
+                       release_confidence=str(overrides.confidence[r.event_ticker]) if "confidence" in overrides else "high")
         elif pd.notna(r.cik):
             if r.cik not in cache:
                 cache[r.cik] = edgar_filings(r.cik, user_agent)
@@ -430,7 +431,9 @@ def add_release(ev, user_agent, overrides):
         standalone = bool(STANDALONE_HINT.search(r.kpi)) or (out["filing_form"] == "8-K" and "2.02" not in (out["filing_items"] or ""))
         out.update(release_type="standalone_or_check" if standalone else "with_earnings",
                    release_session=release_session(ts), day0=day0(ts, days), **snapshots(ts, r.close_ts, days),
-                   release_verified=out["release_ts_source"] == "manual")
+                   # manual override with high / human confidence = verified; medium / low = verified-pending (flagged, not yet trusted)
+                   release_verified=out["release_ts_source"] == "manual" and out["release_confidence"] in ("high", "human"),
+                   release_verified_pending=out["release_ts_source"] == "manual" and out["release_confidence"] in ("medium", "low"))
         out["rflags"] = flags
         rows.append(out)
     return pd.concat([ev.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
@@ -615,7 +618,16 @@ def build_events(user_agent=None):
                    for a, b, s in zip(ev.pop("kflags"), ev.pop("rflags"), ev.snap_excluded)]
     # usable in the event study: verified stock ticker and a day 0 (decision 15 Nov: Paramount Skydance is out)
     ev["event_study_ok"] = ev.day0.notna() & (ev.series_ticker.map(fm.ticker_check) == "sec_name_match")
-    ev["realized_filing"], ev["realized_source_url"], ev["verified_by"] = np.nan, "", ""
+    # realised value: Kalshi's settlement; where Kalshi has none, the verified value (high confidence only, tools/build_realized_verified.py)
+    rv_path = REFERENCE / "realized_verified.csv"
+    rv = pd.read_csv(rv_path).set_index("event_ticker") if rv_path.exists() else pd.DataFrame(columns=["contract_value", "check", "confidence", "source_url"])
+    ev["realized_check"] = ev.event_ticker.map(rv["check"]).fillna("")
+    ev["realized_filing"] = np.where(ev.realized_check == "fill", ev.event_ticker.map(rv.contract_value), np.nan)
+    ev["realized"] = ev.realized_kalshi.where(ev.realized_kalshi.notna(), ev.realized_filing)
+    ev["realized_source"] = np.where(ev.realized_kalshi.notna(), "kalshi_settlement", np.where(ev.realized_filing.notna(), "verified_fill", ""))
+    ev["realized_verified"] = ev.realized_check.isin(["agrees", "fill"]) & (ev.event_ticker.map(rv.confidence) == "high")   # medium / low, approx and differing rows stay pending
+    ev["realized_source_url"] = ev.event_ticker.map(rv.source_url).fillna("")
+    ev["verified_by"] = np.where(ev.realized_check != "", "Claude 2026-11-16 (spot-check pending)", "")
     pp = RAW / "prices" / "daily.parquet"   # the volume hint needs stock prices (tools/download_prices.py)
     if pp.exists():
         hint = likely_day0_by_volume(ev, pd.read_parquet(pp, columns=["date", "ticker", "volume"]))

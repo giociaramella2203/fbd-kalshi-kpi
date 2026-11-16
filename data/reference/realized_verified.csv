@@ -1,0 +1,55 @@
+event_ticker,verified_value_text,kalshi_settlement,contract_value,check,confidence,source_url
+KXRACE-26MAYSHIP,"3,436",,3436.0,fill,high,https://www.sec.gov/Archives/edgar/data/1648416/000164841626000062/fnvq12026results.htm
+KXBOEING-26JUL,143,143.0,143.0,agrees,medium,https://boeing.mediaroom.com/2026-04-14-Boeing-Announces-First-Quarter-Deliveries
+KXSCHW-26JULBROK,"39,802",,,not_used,medium,https://pressroom.aboutschwab.com/press-releases/press-release/2026/Schwab-Reports-Record-Quarterly-Revenue-and-Earnings/default.aspx
+KXRIVN-26AUGDELIV,"12,194",12194.0,12194.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1874178/000187417826000048/ex-9912q26deliveryproducti.htm
+NETFLIXSUBS-24-Q4,18.91,18910000.0,18910000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1065280/000106528025000033/ex991_q424.htm
+KXSOFIMEMBERS-24-Q4,"754,708 (derived)",754000.0,754000.0,agrees,medium,
+KXSPOTIFYSUBS-24-Q4,263,263000000.0,263000000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1639920/000114036125002936/ef20042791_ex99-1.htm
+KXTESLA-26-Q1,"358,023",358023.0,358023.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026022956/exhibit9911111.htm
+KXCAVA-26MAYREST,459,459.0,459.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1639438/000162828026036461/earningsrelease2026q1.htm
+KXTESLA-25-Q4,"418,227",,418227.0,fill,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026000016/exhibit9914.htm
+KXTSLA-26JULDELIV,"480,126",480126.0,480126.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026046717/exhibit99111111.htm
+KXHOOD-26APRGOLDSUBS,4.3 million,4300000.0,4300000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1783879/000178387926000061/q12026robinhoodexhibit991.htm
+KXCBVOLUME-26-Q4,271.2 (spot 261.5 + stablecoin trading 9.7),271000000000.0,271000000000.0,agrees,medium,https://www.sec.gov/Archives/edgar/data/1679788/000167978826000087/q226earningsdeck_sec.htm
+KXMETAHEADCOUNT-26JUL,"77,986",77986.0,77986.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1326801/000162828026028364/meta-03312026xexhibit991.htm
+KXUBERTRIPS-26JUL,"3,643",,3643000000.0,fill,high,https://www.sec.gov/Archives/edgar/data/1543151/000154315126000019/uberq126earningspressrelea.htm
+KXCOINBASE-26JULVOL,153.9 (spot 146.4 + stablecoin trading 7.5),,,not_used,medium,https://www.sec.gov/Archives/edgar/data/1679788/000167978826000087/q226earningsdeck_sec.htm
+KXLYFT-26MAYRIDES,236.9,,236900000.0,fill,high,https://www.sec.gov/Archives/edgar/data/1759509/000162828026032102/lyft-20260331xpressrelease.htm
+KXPM-26APRZYNSHIP,2.3 billion pouches (155 million cans),,,not_used,low,https://www.sec.gov/Archives/edgar/data/0001413329/000162828026026385/earningsreleasepm-ex991xq1.htm
+KXCBVOLUME-Q4-24,439,439000000000.0,439000000000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1679788/000167978825000021/q424shareholderletter.htm
+KXHOOD-26JULFUNDED,28.4 million,28400000.0,28400000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1783879/000178387926000113/q22026robinhoodexhibit991.htm
+KXMETAHEADCOUNT-26Q4,"78,865",78865.0,78865.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1326801/000162828026003832/meta-12312025xexhibit991.htm
+KXTSLA-26JULPROD,"451,758",451758.0,451758.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026046717/exhibit99111111.htm
+KXTESLA-25-Q2,"384,122",384122.0,384122.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828025033842/exhibit99111.htm
+KXTESLA-25-Q1,"336,681",336681.0,336681.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828025016070/exhibit9911.htm
+KXBA-26OCTDELIV,161,161.0,161.0,agrees,medium,https://investors.boeing.com/investors/news/press-release-details/2026/Boeing-Announces-Third-Quarter-Deliveries/default.aspx
+KXCAKE-26OCTCOMP,15.2%,15.2,15.2,agrees,high,https://www.sec.gov/Archives/edgar/data/887596/000110465926119176/tm2628239d1_ex99-1.htm
+KXDASHORDERS-26JUL,933 million,,933000000.0,fill,high,https://www.sec.gov/Archives/edgar/data/1792789/000179278926000036/proddashex991-pressrelease.htm
+KXABNB-26APRNEB,156.2M,,156200000.0,fill,high,https://www.sec.gov/Archives/edgar/data/1559720/000119312526211816/d23351dex991.htm
+KXUAL-26JULPAX,"48,692",48692000.0,48692000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/100517/000010051726000135/ual_erx06302026xex991.htm
+KXSPOTIFYMAU-26JUL,761,761000000.0,761000000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1639920/000114036126017211/ef20071303_ex99-1.htm
+KXAXP-26OCTCARDS,155.4,155400000.0,155400000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/4962/000000496226000405/q326exhibit992.htm
+KXRBLX-26OCTHOURS,~34 billion ('nearly 34 billion'),33800000000.0,33800000000.0,agrees_approx,medium,https://www.sec.gov/Archives/edgar/data/1315098/000162828026068235/ex991-q32026earningsshar.htm
+KXFSLR-26OCTMWSOLD,"~4,100 (4.1 GW)",4128.0,4128.0,agrees_approx,low,https://www.taiyangnews.info/business/first-solar-reports-q3-2026-results-revises-annual-outlook
+KXCOST-26MAYCARDS,148.5MM,148500000.0,148500000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/909832/000090983226000046/costex9928-k52826.htm
+KXHOOD-26NOVFUNDED,28.7 million,28700000.0,28700000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1783879/000178387926000164/q32026robinhoodexhibit991.htm
+KXDPZ-26OCTSTORES,"7,257",7257.0,7257.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1286681/000128668126000039/dpz-ex99_1.htm
+KXAAL-26OCTPLF,83.4,83.4,83.4,agrees,high,https://www.sec.gov/Archives/edgar/data/6201/000000620126000064/a8kerexhibit991q3-26.htm
+KXMETA-26SEPHEAD,"75,472",75472.0,75472.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1326801/000162828026050596/meta-06302026xexhibit991.htm
+KXPM-26JULZYNSHIP,2.9 billion pouches,,,not_used,medium,https://www.sec.gov/Archives/edgar/data/0001413329/000162828026049107/earningsreleasepm-ex991xq2.htm
+KXCTCQ-26AUGCOMP,-0.8,-0.8,-0.8,agrees,high,https://www.newswire.ca/news-releases/canadian-tire-corporation-reports-second-quarter-2026-results-866796557.html
+KXMTCH-26MAYPAYERS,"13,521",,13521000.0,fill,high,https://www.sec.gov/Archives/edgar/data/891103/000089110326000072/mtch8-k20260505ex991.htm
+KXTESLA-25-Q3,"497,099",497099.0,497099.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828025043530/exhibit991111.htm
+KXCVNA-26OCTSALES,"217,385",217385.0,217385.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1690820/000169082026000066/ex99_1q32026.htm
+KXCCL-26SEPALBD,24.9,24900000.0,24900000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/815097/000081509726000104/a20263qearningsrelease8-k.htm
+TESLA-24-Q4,"495,570",495570.0,495570.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828025000007/exhibit991.htm
+KXTESLAPROD-26-Q1,"408,386",408386.0,408386.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026022956/exhibit9911111.htm
+KXRIVN-26OCTDELIV,"19,248",19248.0,19248.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1874178/000187417826000057/ex-9913q26deliveryproducti.htm
+TESLAPROD-24-Q4,"459,445",459445.0,459445.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828025000007/exhibit991.htm
+KXTSLA-26OCTDELIV,"486,532",486532.0,486532.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1318605/000162828026064366/exhibit991111111.htm
+KXPLTR-26MAYCUST,"1,007",,,not_used,medium,https://fool.com/earnings/call-transcripts/2026/05/04/palantir-pltr-q1-2026-earnings-transcript
+KXHIMS-26AUGSUBS,"2,891",2890000.0,2890000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1773751/000177375126000161/hims-20260630x8xkearningsr.htm
+KXBA-26JULDELIV,171,171.0,171.0,agrees,medium,https://katu.com/news/local/boeing-reports-171-commercial-aircraft-deliveries-in-second-quarter-boeing-737s-new-boeing-factory-commercial-planes-military-planes-airline-jet-travel-industry
+KXLUV-26OCTSEATS,"57,593",57593000.0,57593000.0,agrees,high,https://www.sec.gov/Archives/edgar/data/92380/000009238026000104/er-9302026xerdoc.htm
+KXCAVA-26AUGREST,476,476.0,476.0,agrees,high,https://www.sec.gov/Archives/edgar/data/1639438/000162828026055709/earningsrelease2026q2.htm

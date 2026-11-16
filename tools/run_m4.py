@@ -1,8 +1,8 @@
 """M4: crowd accuracy, benchmarks, calibration. Reads the M2/M3 tables, writes
 data/processed/forecasts.parquet, reports/tables/m4_*.csv and reports/figures/m4_*.png.
 
-Realised values are Kalshi's settlement values (`realized_kalshi`); `human_verified` marks the events
-whose value a team member has confirmed in reports/tables/events_to_verify.csv. Re-run after verification.
+Realised value = Kalshi's settlement, or the verified value where Kalshi has none (events.realized, `realized_source`); `human_verified`
+marks the events whose value was checked against the filing (events.realized_verified: high confidence, spot-check pending).
 Samples: "main" = D21 quality filter at the snapshot; "full" = every event with a density.
 """
 import sys
@@ -30,10 +30,9 @@ hist = pd.read_parquet(INTERIM / "kpi_history.parquet")
 dens = pd.read_parquet(PROC / "density.parquet")
 strikes = pd.read_parquet(PROC / "strikes_at_snapshot.parquet")
 ver = pd.read_csv(TAB / "events_to_verify.csv")
-verified = set(ver.event_ticker[ver.verified_value.notna()])
-info = events.set_index("event_ticker")[["firm", "stock_ticker", "kpi", "unit", "realized_kalshi", "release_ts", "n_strikes"]]
+info = events.set_index("event_ticker")[["firm", "stock_ticker", "kpi", "unit", "realized", "release_ts", "n_strikes"]]
 info["percent"] = info.unit == "percent"
-info["human_verified"] = info.index.isin(verified)
+info["human_verified"] = events.set_index("event_ticker").realized_verified      # realised value checked against the filing (high confidence; spot-check pending)
 info["block"] = info.release_ts.dt.tz_convert("America/New_York").dt.to_period("Q").astype(str)   # calendar quarter of the release
 info["week"] = info.release_ts.dt.tz_convert("America/New_York").dt.strftime("%G-W%V")
 
@@ -47,7 +46,6 @@ consensus = pd.read_csv(ROOT / "data" / "reference" / "analyst_kpi_consensus.csv
 analysts = bm.analyst_forecasts(consensus, events, crowd[crowd.snapshot == "T-1"][["event_ticker", "snapshot", "snapshot_ts"]])
 analysts = analysts.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
 fc = pd.concat([crowd, bench, analysts], ignore_index=True).join(info, on="event_ticker")
-fc = fc.rename(columns={"realized_kalshi": "realized"})
 fc["err"] = ev.forecast_error(fc.realized, fc.point, fc.percent)
 fc["abs_err"] = fc.err.abs()
 fc["kpi_type"] = np.where(fc.percent, "percent (error in points)", "level (log error)")
@@ -61,14 +59,14 @@ def summary(t):
 
 
 # ----------------------------------------------------------------------------- table 1: samples
-d = dens[dens.method == "dkw"].join(info[["realized_kalshi"]], on="event_ticker")
+d = dens[dens.method == "dkw"].join(info[["realized"]], on="event_ticker")
 rows = []
 for s in SNAPS:
     t = d[d.snapshot == s]
     rows.append(dict(snapshot=s, events_with_density=len(t), ge3_priced_strikes=int((t.n_strikes_used >= 3).sum()),
                      median_inside_ladder=int(t.median_bracketed.sum()), central_traded_72h=int((t.central_stale_hours <= 72).sum()),
-                     main_sample=int(t.quality_ok.sum()), main_with_realized=int((t.quality_ok & t.realized_kalshi.notna()).sum()),
-                     full_with_realized=int(t.realized_kalshi.notna().sum())))
+                     main_sample=int(t.quality_ok.sum()), main_with_realized=int((t.quality_ok & t.realized.notna()).sum()),
+                     full_with_realized=int(t.realized.notna().sum())))
 pd.DataFrame(rows).to_csv(TAB / "m4_sample_counts.csv", index=False)
 
 # ----------------------------------------------------------------------------- table 2: crowd accuracy
@@ -131,9 +129,11 @@ j = an[["abs_err", "err", "headline_sample", "days_before_release", "gap_days_vs
 j = j.join(cw[["abs_err", "err", "quality_ok"]].rename(columns={"abs_err": "crowd", "err": "err_crowd"})).join(info)
 j["d"] = j.crowd - j.analysts
 j["headline_sample"] = j.headline_sample.astype(bool)
-j.drop(columns=["release_ts", "realized_kalshi"], errors="ignore").reset_index().to_csv(TAB / "m4_analysts_events.csv", index=False)   # one row per event with a value, evaluable or not
+j.drop(columns=["release_ts", "realized"], errors="ignore").reset_index().to_csv(TAB / "m4_analysts_events.csv", index=False)   # one row per event with a value, evaluable or not
 j = j.dropna(subset=["analysts", "crowd"])
 SETS = [("headline, crowd main sample", j.headline_sample & j.quality_ok), ("headline, all crowd densities", j.headline_sample),
+        ("headline, FactSet snapshot within 1 day of the crowd's, crowd main sample", j.headline_sample & j.quality_ok & (j.gap_days_vs_crowd.abs() <= 1)),
+        ("headline, FactSet snapshot within 1 day of the crowd's, all crowd densities", j.headline_sample & (j.gap_days_vs_crowd.abs() <= 1)),
         ("robustness: all available, crowd main sample", j.quality_ok), ("robustness: all available, all crowd densities", pd.Series(True, index=j.index)),
         ("excluded only (flagged by the note rule), all crowd densities", ~j.headline_sample)]
 rows = [dict(sample="rows in the consensus file", n_events=len(consensus), n_with_value=int(consensus["mean"].notna().sum()), n_headline_by_note=int(consensus.headline_sample.sum()), n_not_used_no_release_date_or_no_crowd_T1=int(consensus["mean"].notna().sum() - len(an)),
@@ -157,7 +157,7 @@ pd.DataFrame(rows).to_csv(TAB / "m4_analysts.csv", index=False)
 st = strikes[strikes.snapshot == "T-1"]
 pit = {}
 for tk, g in st.groupby("event_ticker"):
-    a = info.realized_kalshi.get(tk)
+    a = info.realized.get(tk)
     if pd.isna(a) or len(g) < 2:
         continue
     x, raw, s = g.strike.values, g.price_last.values, g.s_dkw.values

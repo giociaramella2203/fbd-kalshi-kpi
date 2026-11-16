@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from kpi import events as ev
+ev_mod = ev  # the test below names its frame `ev_df`
 from kpi.io import env, read_candles
 
 
@@ -259,3 +260,13 @@ def test_read_candles_unifies_both_api_generations(tmp_path):
     c = read_candles(tmp_path / "c.parquet")
     assert c.price_last.tolist()[0] == 0.57 and np.isnan(c.price_last[1]) and c.price_last[2] == 0.49
     assert c.volume.tolist() == [100.0, 0.0, 7.0] and c.yes_bid[2] == 0.48 and str(c.ts.dt.tz) == "UTC"
+
+
+def test_add_release_manual_override_confidence_splits_verified_and_pending():
+    ev_df = pd.DataFrame({"event_ticker": ["A", "B", "C"], "cik": pd.array([pd.NA] * 3, dtype="Int64"), "kpi": "deliveries", "close_ts": pd.Timestamp("2026-05-30", tz="UTC")})
+    ov = pd.DataFrame({"release_ts_et": ["2026-04-14 11:00", "2026-04-15 11:00"], "confidence": ["high", "medium"]}, index=pd.Index(["A", "B"], name="event_ticker"))
+    out = ev_mod.add_release(ev_df, "x", ov).set_index("event_ticker")
+    assert out.loc["A", ["release_verified", "release_verified_pending"]].tolist() == [True, False]    # high = verified
+    assert out.loc["B", ["release_verified", "release_verified_pending"]].tolist() == [False, True]    # medium / low = verified-pending
+    assert out.loc["C", ["release_verified", "release_verified_pending"]].tolist() == [False, False]   # no override, no filing: neither
+    assert out.loc["B", "release_ts_source"] == "manual" and str(out.loc["A", "day0"].date()) == "2026-04-14"
