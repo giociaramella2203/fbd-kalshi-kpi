@@ -550,8 +550,21 @@ def write_verification_file(ev, path, n=50):
             if c in old:
                 typed = out.event_ticker.map(old[c]).fillna("")
                 out[c] = np.where(typed != "", typed, out[c])
+        for c in old.columns.difference(out.columns):       # columns added by other tools (the cand_* prefill) are kept, not dropped
+            out[c] = out.event_ticker.map(old[c]).fillna("")
     out.to_csv(path, index=False)
     return out
+
+
+def suspect_release(ev):
+    """True where the release time is probably the date of a LATER filing: it comes from a 10-Q / 10-K, or the event is
+    an earnings-day event dated more than one day after the earliest earnings-day event of the same firm and fiscal
+    period. Manual (checked) release times are never suspect."""
+    rel_date = ev.release_ts.dt.tz_convert(ET).dt.tz_localize(None).dt.normalize()
+    earn = ev.release_type == "with_earnings"
+    first_earn = rel_date.where(earn).groupby([ev.stock_ticker, ev.fiscal_period]).transform("min")
+    return (ev.release_ts_source != "manual") & (ev.release_ts_source.isin(["edgar_10-q", "edgar_10-k"])
+                                                 | (earn & ((rel_date - first_earn).dt.days > 1)))
 
 
 def build_events(user_agent=None):
@@ -597,7 +610,12 @@ def build_events(user_agent=None):
     ev["n_strikes_traded_before_snap"], ev["n_trade_hours_before_snap"] = head.n_strikes_traded, head.n_trade_hours
     ev["headline_looks_resolved"], ev["precise_looks_resolved"] = head.all_extreme, prec.all_extreme
     # decision 15 Nov: an event whose ladder looked resolved at either snapshot is excluded from BOTH until checked
-    ev["snap_excluded"] = ev.headline_looks_resolved | ev.precise_looks_resolved
+    # M9 review: a release time taken from a 10-Q / 10-K, or from a filing more than a day after another earnings-day
+    # event of the same firm and fiscal period, is the date of a LATER filing, not of the release. The "pre-release"
+    # snapshot would then already contain the outcome (look-ahead), and day 0 would be wrong. Such events are excluded
+    # from the density, accuracy and event-study samples until a human enters the release time (manual rows are exempt).
+    ev["release_suspect"] = suspect_release(ev)
+    ev["snap_excluded"] = ev.headline_looks_resolved | ev.precise_looks_resolved | ev.release_suspect
 
     # 4. KPI history and number of prior periods
     mp = REFERENCE / "kpi_history_manual.csv"
@@ -614,10 +632,10 @@ def build_events(user_agent=None):
 
     # 5. definition checks; collect flags
     ev["definition_flag"] = definitionkflags(ev)
-    ev["flags"] = [";".join(a + b + (["snap_looks_resolved"] if s else []))
-                   for a, b, s in zip(ev.pop("kflags"), ev.pop("rflags"), ev.snap_excluded)]
+    ev["flags"] = [";".join(a + b + (["release_date_suspect"] if r else ["snap_looks_resolved"] if s else []))
+                   for a, b, s, r in zip(ev.pop("kflags"), ev.pop("rflags"), ev.snap_excluded, ev.release_suspect)]
     # usable in the event study: verified stock ticker and a day 0 (decision 15 Nov: Paramount Skydance is out)
-    ev["event_study_ok"] = ev.day0.notna() & (ev.series_ticker.map(fm.ticker_check) == "sec_name_match")
+    ev["event_study_ok"] = ev.day0.notna() & (ev.series_ticker.map(fm.ticker_check) == "sec_name_match") & ~ev.release_suspect
     # realised value: Kalshi's settlement; where Kalshi has none, the verified value (high confidence only, tools/build_realized_verified.py)
     rv_path = REFERENCE / "realized_verified.csv"
     rv = pd.read_csv(rv_path).set_index("event_ticker") if rv_path.exists() else pd.DataFrame(columns=["contract_value", "check", "confidence", "source_url"])

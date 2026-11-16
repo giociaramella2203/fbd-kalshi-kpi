@@ -90,7 +90,7 @@ for sname, s in SAMPLES1.items():
                     inside = ((p >= 0.25) & (p <= 0.75)).astype(float)
                     r["cover50_ci95_lo"], r["cover50_ci95_hi"] = ci95(ev.ratio_bootstrap(inside, np.ones(len(p)), t.week[p.index], n=N_DRAWS))
                 r["pit_chi2_p_5bins"] = ev.pit_histogram(p)[1]            # NaN below 25 events
-                r["human_verified"] = int(t.human_verified.sum())
+                r["value_checked_spotcheck_pending"] = int(t.value_checked_spotcheck_pending.sum())
                 rows.append(r)
 groups = pd.DataFrame(rows)
 groups.to_csv(TAB / "m6b_1_groups.csv", index=False)
@@ -169,9 +169,9 @@ ax.set_title("Level KPIs: each event", fontsize=10, loc="left", color=INK)
 ax.legend(frameon=False, fontsize=8)
 for a in axes:
     style(a)
-fig.suptitle("M6b-1 (secondary): is the crowd more accurate where more is traded? PROVISIONAL, values not human-verified", fontsize=11, x=0.01, ha="left", color=INK)
+fig.suptitle("M6b-1 (secondary): is the crowd more accurate where more is traded? 54 events checked against filings (spot-check pending)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.93))
-fig.savefig(FIG / "m6b1_accuracy_by_volume.png", dpi=150)
+fig.savefig(FIG / "m6b1_accuracy_by_volume.png", dpi=300)
 
 
 # =============================================================================== M6b-2: the final hours before the release
@@ -254,9 +254,9 @@ if not fh.empty:                                                          # figu
     ax.set_ylim(bottom=0)
     ax.legend(frameon=False, fontsize=8)
     style(ax)
-    ax.set_title("M6b-2 (secondary): level KPIs, human-verified release times. PROVISIONAL", fontsize=10, loc="left", color=INK)
+    ax.set_title("M6b-2 (secondary): level KPIs, checked release times (spot-check pending)", fontsize=10, loc="left", color=INK)
     fig.tight_layout()
-    fig.savefig(FIG / "m6b2_final_hours.png", dpi=150)
+    fig.savefig(FIG / "m6b2_final_hours.png", dpi=300)
 
 # =============================================================================== M6b-3: economic size vs Gomez-Cram et al.
 t = pd.read_parquet(PROC / "eventstudy.parquet")
@@ -324,7 +324,7 @@ ax.legend(frameon=False, fontsize=8, loc="upper right")
 style(ax)
 ax.set_title("M6b-3 (secondary): how much of the announcement return do the surprises explain? PROVISIONAL", fontsize=10, loc="left", color=INK)
 fig.tight_layout()
-fig.savefig(FIG / "m6b3_r2.png", dpi=150)
+fig.savefig(FIG / "m6b3_r2.png", dpi=300)
 
 # =============================================================================== M6b-3b: analysts' surprise next to EPS and the crowd
 # ADDED 16 Nov 2026, AFTER the pre-registration (secondary, not pre-registered). FactSet analyst KPI consensus (m4_analysts_events.csv:

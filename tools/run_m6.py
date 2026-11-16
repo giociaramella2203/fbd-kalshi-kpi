@@ -215,9 +215,9 @@ for a in axes:
     a.tick_params(labelsize=8, colors=MUTED)
     for sp in ("top", "right"):
         a.spines[sp].set_visible(False)
-fig.suptitle("Event study, main sample (day 0 confident). PROVISIONAL: values not human-verified", fontsize=11, x=0.01, ha="left", color=INK)
+fig.suptitle("Event study, main sample (day 0 confident). 54 events checked against filings (spot-check pending)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.93))
-fig.savefig(FIG / "m6_car_on_surprise.png", dpi=150)
+fig.savefig(FIG / "m6_car_on_surprise.png", dpi=300)
 
 pd.set_option("display.width", 280, "display.max_columns", 40, "display.max_colwidth", 55)
 print(counts.to_string(index=False))

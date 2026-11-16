@@ -54,5 +54,5 @@ fig.suptitle("Implied survival functions at the headline snapshot (16:00 ET, tra
 fig.tight_layout(rect=(0, 0.04, 1, 0.96))
 out = ROOT / "reports" / "figures" / "density_examples_headline.png"
 out.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(out, dpi=150)
+fig.savefig(out, dpi=300)
 print(out)

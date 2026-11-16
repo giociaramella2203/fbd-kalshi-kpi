@@ -184,7 +184,7 @@ axes[0].set_ylabel("log error, % (reported minus forecast)", fontsize=9, color=M
 axes[0].legend(frameon=False, fontsize=8)
 fig.suptitle("Crowd vs alt-data nowcast, quarter by quarter ('def.' = Coinbase quarters with a changed definition)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.93))
-fig.savefig(FIG / "m5_errors_by_quarter.png", dpi=150)
+fig.savefig(FIG / "m5_errors_by_quarter.png", dpi=300)
 
 pd.set_option("display.width", 260, "display.max_columns", 40, "display.max_colwidth", 60)
 print(dt[["kalshi_settlement_bn", "spot_first_reported_bn", "crypto_spot_bn", "crypto_spot_plus_stablecoin_bn", "total_incl_derivatives_bn", "definition_flag"]].round(1).to_string())

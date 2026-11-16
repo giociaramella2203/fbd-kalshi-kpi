@@ -1,0 +1,49 @@
+# The 15 hardest questions, with short answers
+
+Every team member should be able to give each answer. Numbers are in `results_summary.md`; the weak points
+are in `docs/review_m9.md`.
+
+**1. How do you know your "pre-release" price is really before the release? One late date and your accuracy is look-ahead.**
+The snapshot is the 16:00 ET close of the trading day before the release date, never the release hour. Dates come from SEC filing times, which can be late. Two guards: a ladder whose traded strikes are all at 3c or 97c at the snapshot is excluded, and so is any event dated by a 10-Q / 10-K or by a filing more than a day after the same firm's earnings release. In the 54 events we checked, 4 had a wrong date and all 4 had already been excluded by the first guard. The review found 4 more through the second rule; they were in the full sample only. About 265 events remain unchecked: that is the main caveat of the project.
+
+**2. Who verified the data?**
+54 events (the highest-volume ones) were checked against the filings by an AI assistant: realised value, release time, source. Kalshi's settlement agreed with the filing in all 42 comparable cases. A human spot-check of those rows is still pending, and we say so on every slide. The other events use Kalshi's settlement values and SEC filing times.
+
+**3. A median error of 0.95%: is that good, or are KPIs just easy to forecast?**
+Against the random walk (last quarter's value) the crowd's error is 2.5% against 12.7% on 62 events in 33 firms, and it is closer in 92% of them. Against seasonal growth, 3.0% against 12.6%, but on 11 events in 3 firms. Against the analyst consensus of the same day (secondary), closer in 15 of 21. So it is good relative to what is freely available; we cannot compare with paid alternative data.
+
+**4. Why the median and not the mean of the implied distribution?**
+The median depends only on the two strikes around 50%, which are the most traded. The mean needs the tails, where cheap contracts are overpriced (favourite-longshot bias; our reliability slope is 1.05) and where the last bin is open-ended.
+
+**5. What happens when the outcome is outside the ladder?**
+If more than half of the probability lies beyond the last strike, the median is not identified: we place it one grid step outside. Such events (26 of 237 in the full sample) are excluded from the main sample, because their "error" is censoring, not forecasting. The calibration tests (PIT, reliability) still use them correctly.
+
+**6. Your event-study coefficient is not significant in the main sample. Is there an effect or not?**
+The estimate is 1.2% per unit of surprise in the main sample (p 0.14, 125 events) and 1.7% in the full sample (p 0.08 with the cluster bootstrap, 265 events). Same sign and size, wide intervals. The mean signed announcement return is 2.4% with a BMP t of 2.4. We read it as: prices move with the crowd's surprise on the announcement, with modest statistical support. We do not claim more.
+
+**7. Why cluster by week and use a wild bootstrap?**
+Earnings releases bunch on the same days, so returns are correlated within a week. With 44 to 58 week clusters, standard cluster errors are too optimistic; the wild cluster bootstrap corrects that. It matters: in the full sample the plain cluster p is 0.02 and the bootstrap p is 0.08. A permutation test gives 0.003, but it treats events as exchangeable, so we quote the bootstrap.
+
+**8. How many tests did you run? Is the result a product of searching?**
+The event-study table has about 50 regressions. Pre-specified, with the specification committed before computing: the trading rule (M7), the CNN protocol (M8), the three secondary analyses (M6b). The announcement regression was fixed in the plan before any data. Everything else is labelled robustness or secondary. Two "findings" that came from unplanned tests did not survive more data (the pre-drift) or are flagged as such (the dispersion result for standalone releases).
+
+**9. Is the KPI surprise just the earnings surprise in disguise?**
+Partly unknowable with our data. With the EPS surprise in the regression the main-sample slope is 0.6% (p 0.46); in the full sample it stays at 1.9%. The incremental R² over EPS is 0.004 in the main sample and 0.030 in the full sample (Gómez-Cram et al. report 0.022 for an EPS market). Our EPS estimates are from Yahoo, with no documentation, so this is a weak control.
+
+**10. If the crowd is so accurate, why can't you trade on it?**
+Because accuracy about the KPI is not information about the stock that the stock market lacks. The crowd's revision in the last week does not predict the surprise or the return. The pre-specified rule (long if the crowd revised up) has a 46% hit rate and loses 1.0% per trade after the spread. The surprise itself moves the stock, but it is known only at the release.
+
+**11. Does the market leak the number before the release?**
+We tested it (pre-registered): does the implied median move towards the outcome in the final 24 hours more than in the same hours a week earlier? No: the difference is -0.003 (p 0.46, 37 events) and the error is not smaller at the last candle. Caveat: most release times are filing times, which can be minutes to hours late.
+
+**12. The CNN failed. Why show it?**
+It was a pre-specified test of whether the path of beliefs contains information beyond the final distribution. The answer is no: the headline model scores 1.283 against 1.031 for class frequencies, and a larger exploratory run (24,154 pre-training images, temperature scaling) reaches 1.097, still worse. A calibrated market leaves nothing for a pattern detector to find, which is consistent with our calibration and trading results. We report it as run, without tuning on the test set.
+
+**13. Is your CNN the Jiang-Kelly-Xiu model?**
+No. It is a small network in the same style: two convolution blocks (5x3 kernels, batch normalisation, leaky ReLU, max-pooling) with 32 and 64 filters, on 16x30 images with 3 channels. We have thousands of images, they had millions. We could not check their exact layer settings against the paper, so we do not claim a replication.
+
+**14. Is the comparison with analysts fair?**
+It is secondary and was added after the main analysis. Both forecasts are dated the day before the release (FactSet daily consensus; crowd at the 16:00 close). Only 21 events have both, 8 of them Tesla deliveries; without Tesla the crowd is closer in 9 of 13 and the errors are 2.0% against 2.4%. With poorly traded ladders included the difference is not significant (p 0.21). We say "usually closer", not "better than analysts".
+
+**15. What would change your conclusions?**
+(a) The human spot-check finding errors in the checked values or dates. (b) Wrong release dates among the 265 unchecked events: this would mostly add noise to the event study, and the guards above protect the accuracy numbers. (c) A different EPS source changing slide 9. The accuracy and calibration results rest on the largest samples and are the most robust; the event-study and analyst results are the most fragile.

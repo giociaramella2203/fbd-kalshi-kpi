@@ -1,7 +1,7 @@
 """M4: crowd accuracy, benchmarks, calibration. Reads the M2/M3 tables, writes
 data/processed/forecasts.parquet, reports/tables/m4_*.csv and reports/figures/m4_*.png.
 
-Realised value = Kalshi's settlement, or the verified value where Kalshi has none (events.realized, `realized_source`); `human_verified`
+Realised value = Kalshi's settlement, or the verified value where Kalshi has none (events.realized, `realized_source`); `value_checked_spotcheck_pending`
 marks the events whose value was checked against the filing (events.realized_verified: high confidence, spot-check pending).
 Samples: "main" = D21 quality filter at the snapshot; "full" = every event with a density.
 """
@@ -32,12 +32,12 @@ strikes = pd.read_parquet(PROC / "strikes_at_snapshot.parquet")
 ver = pd.read_csv(TAB / "events_to_verify.csv")
 info = events.set_index("event_ticker")[["firm", "stock_ticker", "kpi", "unit", "realized", "release_ts", "n_strikes"]]
 info["percent"] = info.unit == "percent"
-info["human_verified"] = events.set_index("event_ticker").realized_verified      # realised value checked against the filing (high confidence; spot-check pending)
+info["value_checked_spotcheck_pending"] = events.set_index("event_ticker").realized_verified      # realised value checked against the filing (high confidence; spot-check pending)
 info["block"] = info.release_ts.dt.tz_convert("America/New_York").dt.to_period("Q").astype(str)   # calendar quarter of the release
 info["week"] = info.release_ts.dt.tz_convert("America/New_York").dt.strftime("%G-W%V")
 
 # ----------------------------------------------------------------------------- forecasts table
-crowd = dens[dens.method == "dkw"][["event_ticker", "snapshot", "snapshot_ts", "median", "sd", "quality_ok"]]
+crowd = dens[dens.method == "dkw"][["event_ticker", "snapshot", "snapshot_ts", "median", "sd", "quality_ok", "median_bracketed"]]
 crowd = crowd.rename(columns={"median": "point"}).assign(forecaster="crowd_dkw", info_ts=lambda t: t.snapshot_ts)
 bench = bm.build_benchmarks(events, hist, crowd[["event_ticker", "snapshot", "snapshot_ts"]])
 bench = bench.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
@@ -55,7 +55,9 @@ c = fc[fc.forecaster == "crowd_dkw"]
 
 def summary(t):
     return dict(n_events=len(t), n_firms=t.stock_ticker.nunique(), median_abs_err=t.abs_err.median(),
-                mean_abs_err=t.abs_err.mean(), human_verified=int(t.human_verified.sum()))
+                mean_abs_err=t.abs_err.mean(), value_checked_spotcheck_pending=int(t.value_checked_spotcheck_pending.sum()),
+                # median outside the ladder = censored at one grid step beyond the last strike: its "error" is not a forecast error
+                n_median_outside_ladder=int((t.median_bracketed == False).sum()))  # noqa: E712
 
 
 # ----------------------------------------------------------------------------- table 1: samples
@@ -116,7 +118,7 @@ for name in ("rw", "seasonal"):
                              geo_mean_ratio_across_firms=ev.geo_mean_ratio(t.crowd, t.bench, t.stock_ticker),
                              crowd_win_rate=wr, win_binom_p=wp, dm_hln_stat=dm, dm_hln_p=dmp, block_test_stat=bt, block_test_p=btp, n_blocks=kb,
                              scaled_err_crowd=(sc.crowd / sc.naive_scale).mean(), scaled_err_bench=(sc.bench / sc.naive_scale).mean(), n_scaled=len(sc),
-                             human_verified=int(t.human_verified.sum())))
+                             value_checked_spotcheck_pending=int(t.value_checked_spotcheck_pending.sum())))
 pd.DataFrame(rows).to_csv(TAB / "m4_benchmarks.csv", index=False)
 
 # ----------------------------------------------------------------------------- table 5: analysts vs crowd (SECONDARY)
@@ -180,7 +182,7 @@ for sample, t in (("main", p[p.quality_ok]), ("full", p)):
     rows.append(dict(sample=sample, n_events=len(t), n_weeks=t.week.nunique(), **{f"share_bin{i + 1}": counts[i] / len(t) for i in range(5)},
                      **{f"ci95_bin{i + 1}": f"{lo[i]:.3f}-{hi[i]:.3f}" for i in range(5)}, chi2_p_iid=chi_p, mean_pit=t.pit.mean(),
                      share_below_ladder_clip=float((t.pit <= dn.CLIP[0]).mean()), share_above_ladder_clip=float((t.pit >= dn.CLIP[1]).mean()),
-                     human_verified=int(t.human_verified.sum())))
+                     value_checked_spotcheck_pending=int(t.value_checked_spotcheck_pending.sum())))
 pd.DataFrame(rows).to_csv(TAB / "m4_pit.csv", index=False)
 
 # ----------------------------------------------------------------------------- reliability (T-1): every strike is a binary forecast
@@ -235,7 +237,7 @@ for ax, sample in zip(axes, ("main", "full")):
 axes[0].set_ylabel("share of events", fontsize=9, color=MUTED)
 fig.suptitle("PIT histogram at T-1 (bars: 95% interval from a bootstrap by release week)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.94))
-fig.savefig(FIG / "m4_pit_histogram.png", dpi=150)
+fig.savefig(FIG / "m4_pit_histogram.png", dpi=300)
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4.6), facecolor=BG, sharey=True)
 for ax, sample in zip(axes, ("main", "full")):
@@ -252,7 +254,7 @@ for ax, sample in zip(axes, ("main", "full")):
 axes[0].set_ylabel("share that resolved yes", fontsize=9, color=MUTED)
 fig.suptitle("Reliability diagram at T-1 (bars: 95% interval from a bootstrap by event)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.94))
-fig.savefig(FIG / "m4_reliability.png", dpi=150)
+fig.savefig(FIG / "m4_reliability.png", dpi=300)
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), facecolor=BG)
 for ax, k, unit in zip(axes, ("level (log error)", "percent (error in points)"), ("median absolute log error", "median absolute error, points")):
@@ -273,7 +275,7 @@ for ax, k, unit in zip(axes, ("level (log error)", "percent (error in points)"),
     style(ax)
 fig.suptitle("Crowd accuracy by horizon, same events at every snapshot (bars: 95% bootstrap by week)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.94))
-fig.savefig(FIG / "m4_accuracy_by_horizon.png", dpi=150)
+fig.savefig(FIG / "m4_accuracy_by_horizon.png", dpi=300)
 
 pd.set_option("display.width", 250, "display.max_columns", 40)
 for f in ("m4_sample_counts", "m4_crowd_accuracy", "m4_accuracy_by_horizon", "m4_benchmarks", "m4_analysts", "m4_pit", "m4_reliability"):

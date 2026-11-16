@@ -270,3 +270,26 @@ def test_add_release_manual_override_confidence_splits_verified_and_pending():
     assert out.loc["B", ["release_verified", "release_verified_pending"]].tolist() == [False, True]    # medium / low = verified-pending
     assert out.loc["C", ["release_verified", "release_verified_pending"]].tolist() == [False, False]   # no override, no filing: neither
     assert out.loc["B", "release_ts_source"] == "manual" and str(out.loc["A", "day0"].date()) == "2026-04-14"
+
+
+def test_verification_file_keeps_columns_added_by_other_tools(tmp_path):
+    days = pd.Timestamp("2026-05-05 12:00", tz="UTC")
+    e = pd.DataFrame({c: ["x"] for c in ["firm", "stock_ticker", "kpi", "unit", "fiscal_period", "strikes", "expiration_value_raw", "release_ts_source", "filing_form",
+                                         "filing_items", "release_type", "flags", "definition_flag", "rules_text"]})
+    e = e.assign(event_ticker="E1", volume_contracts=10.0, realized_kalshi=1.0, realized_lo=0.0, realized_hi=2.0, release_ts=days, day0=days.tz_localize(None),
+                 likely_day0_by_volume=pd.NaT, abvol_prev_day=np.nan, abvol_filing_day=np.nan, abvol_day0=np.nan, headline_looks_resolved=False)
+    path = tmp_path / "v.csv"
+    ev.write_verification_file(e, path)
+    old = pd.read_csv(path, dtype=str, keep_default_na=False).assign(cand_value="3,436")      # what tools/prefill_verification.py adds
+    old.to_csv(path, index=False)
+    assert ev.write_verification_file(e, path).cand_value.tolist() == ["3,436"]                # a rebuild must not drop it
+
+
+def test_suspect_release_flags_late_filings_only():
+    ts = lambda d: pd.Timestamp(d, tz="UTC")
+    e = pd.DataFrame({"stock_ticker": ["LOW", "LOW", "PLTR", "TSLA", "TSLA", "BA"], "fiscal_period": ["2026Q2", "2026Q2", "2025Q4", "2026Q1", "2026Q1", "2026Q1"],
+                      "release_type": ["with_earnings", "with_earnings", "with_earnings", "standalone_or_check", "with_earnings", "with_earnings"],
+                      "release_ts_source": ["edgar_8-k", "edgar_8-k", "edgar_10-k", "edgar_8-k", "edgar_8-k", "manual"],
+                      "release_ts": [ts("2026-08-19 10:00"), ts("2026-08-27 20:00"), ts("2026-02-17 11:00"), ts("2026-04-02 13:00"), ts("2026-04-22 20:00"), ts("2026-04-30 15:00")]})
+    # the later Lowe's filing and the 10-K are suspect; Tesla's earnings three weeks after its standalone deliveries release are not; manual never is
+    assert ev.suspect_release(e).tolist() == [False, True, True, False, False, False]

@@ -1,4 +1,4 @@
-event_ticker,pit,firm,stock_ticker,kpi,unit,realized,release_ts,n_strikes,percent,human_verified,block,week,quality_ok
+event_ticker,pit,firm,stock_ticker,kpi,unit,realized,release_ts,n_strikes,percent,value_checked_spotcheck_pending,block,week,quality_ok
 CBVOLUME-Q1-24,0.36131045580204013,Coinbase Global Inc.,COIN,total trading volume,USD,312000000000.0,2024-05-02 20:02:51+00:00,4,False,False,2024Q2,2024-W18,False
 CBVOLUME-Q2-24,0.6705068218348148,Coinbase Global Inc.,COIN,total trading volume,USD,226000000000.0,2024-08-01 20:12:12+00:00,3,False,False,2024Q3,2024-W31,False
 CBVOLUME-Q3-24,0.3003919199424093,Coinbase Global Inc.,COIN,total trading volume,USD,185000000000.0,2024-10-30 20:10:05+00:00,4,False,False,2024Q4,2024-W44,False
@@ -104,7 +104,6 @@ KXLIF-26NOVMAU,0.802,"Life360, Inc.",LIF,global monthly active users,count,10770
 KXLMND-26NOVCUST,0.27924000000000004,Lemonade Inc.,LMND,total customers,count,3520560.0,2026-11-05 01:38:58+00:00,8,False,False,2026Q4,2026-W45,False
 KXLMT-26OCTF35,0.8400000000000001,Lockheed Martin Corporation,LMT,f-35 aircraft deliveries,count,43.0,2026-10-22 10:26:08+00:00,9,False,False,2026Q4,2026-W43,True
 KXLOW-26AUGCOMP,0.06000000000000005,"Lowe's Companies, Inc.",LOW,comparable sales growth,percent,0.2,2026-08-19 12:45:07+00:00,11,True,False,2026Q3,2026-W34,False
-KXLOW-26AUGTXN,0.929864547117733,"Lowe's Companies, Inc.",LOW,customer transactions,count,219000000.0,2026-08-27 20:44:37+00:00,9,False,False,2026Q3,2026-W35,False
 KXLOW-26MAYTRAN,0.5566666666666666,"Lowe's Companies, Inc.",LOW,customer transactions,count,197000000.0,2026-05-20 12:45:10+00:00,6,False,False,2026Q2,2026-W21,True
 KXLULU-26SEPAMERCOMP,0.010000000000000009,Lululemon Athletica Inc,LULU,americas comparable sales growth,percent,-12.0,2026-09-03 20:07:59+00:00,18,True,False,2026Q3,2026-W36,False
 KXLUV-26APRFARE,0.995,Southwest Airlines Company,LUV,average passenger fare,count,225.93,2026-04-22 20:19:14+00:00,7,False,False,2026Q2,2026-W17,True
@@ -177,7 +176,6 @@ KXRKLB-26NOVLAUNCH,0.97,Rocket Lab Corporation,RKLB,vehicles launched,count,6.0,
 KXROKU-26JULHOURS,0.088,Roku Inc.,ROKU,hours streamed,count,37900000000.0,2026-08-06 20:12:49+00:00,8,False,False,2026Q3,2026-W32,True
 KXSBUX-26JULSTORES,0.40800000000000003,Starbucks Corporation,SBUX,total global stores,count,41304.0,2026-07-29 20:06:12+00:00,6,False,False,2026Q3,2026-W31,True
 KXSBUX-26JULTXGRW,0.5020000000000001,Starbucks Corporation,SBUX,company comparable transactions growth,percent,4.2,2026-07-29 20:06:12+00:00,5,True,False,2026Q3,2026-W31,True
-KXSBUXA-26NOVHEAD,0.6989375807080923,Starbucks Corporation,SBUX,total headcount,count,306000.0,2026-11-12 21:06:55+00:00,17,False,False,2026Q4,2026-W46,False
 KXSBUXA-28JANCOMPTXN,0.278,Starbucks Corporation,SBUX,comparable transactions growth,percent,3.2,2026-10-29 20:07:14+00:00,6,True,False,2026Q4,2026-W44,False
 KXSBUXA-28JANSTORES,0.8,Starbucks Corporation,SBUX,total global stores,count,41607.0,2026-10-29 20:07:14+00:00,8,False,False,2026Q4,2026-W44,True
 KXSE-26NOVGMV,0.302,Sea Ltd,SE,shopee gmv,count,39700000000.0,2026-11-10 21:05:09+00:00,15,False,False,2026Q4,2026-W46,False
