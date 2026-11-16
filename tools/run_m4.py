@@ -42,7 +42,7 @@ crowd = dens[dens.method == "dkw"][["event_ticker", "snapshot", "snapshot_ts", "
 crowd = crowd.rename(columns={"median": "point"}).assign(forecaster="crowd_dkw", info_ts=lambda t: t.snapshot_ts)
 bench = bm.build_benchmarks(events, hist, crowd[["event_ticker", "snapshot", "snapshot_ts"]])
 bench = bench.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
-# analysts (secondary, FactSet consensus filled by hand): only events whose row has a mean; compared with the crowd at T-1
+# analysts (secondary): FactSet consensus built by tools/build_analyst_consensus.py; compared with the crowd at T-1
 consensus = pd.read_csv(ROOT / "data" / "reference" / "analyst_kpi_consensus.csv")
 analysts = bm.analyst_forecasts(consensus, events, crowd[crowd.snapshot == "T-1"][["event_ticker", "snapshot", "snapshot_ts"]])
 analysts = analysts.merge(crowd[["event_ticker", "snapshot", "snapshot_ts", "quality_ok"]], on=["event_ticker", "snapshot"])
@@ -121,26 +121,36 @@ for name in ("rw", "seasonal"):
                              human_verified=int(t.human_verified.sum())))
 pd.DataFrame(rows).to_csv(TAB / "m4_benchmarks.csv", index=False)
 
-# ----------------------------------------------------------------------------- table 5: analysts vs crowd (SECONDARY, incomplete)
-# d = loss(crowd) - loss(analysts), d < 0 = the crowd is closer. Different information dates: the analysts' last FactSet
-# month-end (days_before_release before the release) against the crowd's T-1 snapshot (the close before the release day).
+# ----------------------------------------------------------------------------- table 5: analysts vs crowd (SECONDARY)
+# FactSet consensus (daily, last value strictly before the release date) against the crowd's T-1 median, both against the
+# realised value. d = loss(crowd) - loss(analysts): d < 0 = the crowd is closer. Headline sample = analyst_kpi_consensus.csv
+# rows with headline_sample (a value and no note with NOT COMPARABLE / unreliable / ACCOUNTS / check); robustness = every row
+# with a value; "excluded only" = the rest. Block test and bootstrap use ISO release weeks as blocks.
 an = fc[(fc.forecaster == "analysts") & (fc.snapshot == "T-1")].set_index("event_ticker")
-rows = [dict(sample="all rows", kpi_type="-", n_events=len(an), n_consensus_rows_filled=int(consensus["mean"].notna().sum()), n_consensus_rows=len(consensus),
-             status="SECONDARY, INCOMPLETE: " + (f"{int(consensus['mean'].notna().sum())} of {len(consensus)} rows filled" if len(consensus) else "no rows"))]
-j = an[["abs_err", "days_before_release", "n_estimates"]].rename(columns={"abs_err": "analysts"}).join(cw[["abs_err", "quality_ok"]].rename(columns={"abs_err": "crowd"})).join(info)
-j = j.dropna(subset=["analysts", "crowd"])
+j = an[["abs_err", "err", "headline_sample", "days_before_release", "gap_days_vs_crowd", "n_estimates"]].rename(columns={"abs_err": "analysts", "err": "err_analysts"})
+j = j.join(cw[["abs_err", "err", "quality_ok"]].rename(columns={"abs_err": "crowd", "err": "err_crowd"})).join(info)
 j["d"] = j.crowd - j.analysts
-for label, m in (("main sample", j.quality_ok), ("full sample", pd.Series(True, index=j.index))):
+j["headline_sample"] = j.headline_sample.astype(bool)
+j.drop(columns=["release_ts", "realized_kalshi"], errors="ignore").reset_index().to_csv(TAB / "m4_analysts_events.csv", index=False)   # one row per event with a value, evaluable or not
+j = j.dropna(subset=["analysts", "crowd"])
+SETS = [("headline, crowd main sample", j.headline_sample & j.quality_ok), ("headline, all crowd densities", j.headline_sample),
+        ("robustness: all available, crowd main sample", j.quality_ok), ("robustness: all available, all crowd densities", pd.Series(True, index=j.index)),
+        ("excluded only (flagged by the note rule), all crowd densities", ~j.headline_sample)]
+rows = [dict(sample="rows in the consensus file", n_events=len(consensus), n_with_value=int(consensus["mean"].notna().sum()), n_headline_by_note=int(consensus.headline_sample.sum()), n_not_used_no_release_date_or_no_crowd_T1=int(consensus["mean"].notna().sum() - len(an)),
+             n_evaluable=len(j), n_headline_evaluable=int(j.headline_sample.sum()),
+             status="SECONDARY: evaluable = has a value, a realised Kalshi value and a crowd density at T-1")]
+for label, m in SETS:
     for k, t in j[m].groupby(np.where(j[m].percent, "percent (error in points)", "level (log error)")):
         wr, wp, wn = ev.win_rate(t.d)
         dm, dmp, _ = ev.dm_hln(t.d)
-        bt, btp, kb = ev.qtz_block_test(t.d, t.block)
-        rows.append(dict(sample=label, kpi_type=k, n_events=len(t), n_firms=t.stock_ticker.nunique(), mae_crowd=t.crowd.mean(), mae_analysts=t.analysts.mean(),
-                         median_ae_crowd=t.crowd.median(), median_ae_analysts=t.analysts.median(), crowd_win_rate=wr, win_binom_p=wp,
-                         dm_hln_stat=dm, dm_hln_p=dmp, block_test_stat=bt, block_test_p=btp, n_blocks=kb,
-                         median_days_before_release=t.days_before_release.median(), median_n_estimates=t.n_estimates.median(),
+        bt, btp, kb = ev.qtz_block_test(t.d, t.week)
+        ci = np.percentile(ev.block_bootstrap(t, "week", lambda g: g.d.mean(), n=2000), [2.5, 97.5]) if kb >= 5 else [np.nan, np.nan]
+        rows.append(dict(sample=label, kpi_type=k, n_events=len(t), n_firms=t.stock_ticker.nunique(), n_weeks=t.week.nunique(), mae_crowd=t.crowd.mean(), mae_analysts=t.analysts.mean(),
+                         median_ae_crowd=t.crowd.median(), median_ae_analysts=t.analysts.median(), mean_d=t.d.mean(), mean_d_ci95_week_bootstrap=f"{ci[0]:.4f} to {ci[1]:.4f}" if kb >= 5 else "",
+                         crowd_win_rate=wr, win_binom_p=wp, n_wins_ties_dropped=len(t) - wn, dm_hln_stat=dm, dm_hln_p=dmp, week_block_stat=bt, week_block_p=btp,
                          geo_mean_ratio_across_firms=ev.geo_mean_ratio(t.crowd, t.analysts, t.stock_ticker),
-                         status="SECONDARY, INCOMPLETE: tests need >= 3 events (>= 2 blocks)"))
+                         median_days_before_release=t.days_before_release.median(), max_gap_days_vs_crowd=t.gap_days_vs_crowd.abs().max(),
+                         median_n_estimates=t.n_estimates.median(), status="SECONDARY; tests need >= 3 events (>= 5 weeks for the bootstrap interval)"))
 pd.DataFrame(rows).to_csv(TAB / "m4_analysts.csv", index=False)
 
 # ----------------------------------------------------------------------------- PIT (T-1)

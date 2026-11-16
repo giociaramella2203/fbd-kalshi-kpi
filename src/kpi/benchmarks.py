@@ -79,31 +79,35 @@ def build_benchmarks(events, hist, snapshots):
 
 
 def analyst_forecasts(consensus, events, snapshots):
-    """Analyst consensus (data/reference/analyst_kpi_consensus.csv, FactSet, filled by hand) as a forecaster.
-    One row per filled consensus x crowd snapshot of the same event; rows without a mean are ignored, so the
-    table can be half empty. `point` = mean x unit_multiplier (the file may quote thousands). The analysts' information
-    is their snapshot date (end of that day, UTC); it must lie before BOTH the release and the crowd snapshot
-    it is compared with, or the row is a look-ahead and the function raises. `days_before_release` is recomputed
-    here (ET date of the release minus snapshot date) and must match the file if the file has one.
-    Columns as `build_benchmarks`, plus days_before_release and n_estimates; n_prior and naive_scale are NaN."""
-    c = consensus.dropna(subset=["mean"]).copy()
+    """Analyst consensus (data/reference/analyst_kpi_consensus.csv, built from the FactSet daily Estimate History by
+    tools/build_analyst_consensus.py) as a forecaster. One row per consensus row with a mean x crowd snapshot of the same
+    event; rows without a mean, and rows of events with no release date (`release_ts` missing), are ignored. `point` = mean x unit_multiplier.
+    Look-ahead guard: the FactSet value is the last daily consensus strictly before the release DATE, so the function
+    requires snapshot_date < the release's ET date (it raises otherwise). The FactSet date may equal the crowd snapshot's
+    calendar date (both are "the day before the release"); no ordering against the crowd's 16:00 ET snapshot is required.
+    `gap_days_vs_crowd` = crowd snapshot ET date - FactSet snapshot date (0 = the same day, > 0 = FactSet older).
+    Columns as `build_benchmarks`, plus days_before_release, gap_days_vs_crowd, n_estimates, headline_sample;
+    n_prior and naive_scale are NaN. info_ts = the start of the day after snapshot_date, UTC (nothing later is known)."""
+    cols = ["event_ticker", "snapshot", "forecaster", "point", "info_ts", "n_prior", "naive_scale", "days_before_release",
+            "gap_days_vs_crowd", "n_estimates", "headline_sample"]
+    c = consensus.dropna(subset=["mean"])
     if c.empty:
-        return pd.DataFrame(columns=["event_ticker", "snapshot", "forecaster", "point", "info_ts", "n_prior", "naive_scale",
-                                     "days_before_release", "n_estimates"])
+        return pd.DataFrame(columns=cols)
     assert c.event_ticker.is_unique, "two consensus rows for one event"
     ev = events.set_index("event_ticker")
+    et_date = lambda ts: pd.Timestamp(ts.tz_convert("America/New_York").date())
     rows = []
     for r in c.itertuples():
         e = ev.loc[r.event_ticker]                                   # KeyError = a consensus row for an unknown event
+        if pd.isna(e.release_ts):
+            continue                                                 # no release date in the event table: the guard cannot be checked, so the row is not used
         snap_date = pd.Timestamp(r.snapshot_date)
-        info_ts = (snap_date + pd.Timedelta(days=1)).tz_localize("UTC")
-        days = (pd.Timestamp(e.release_ts.tz_convert("America/New_York").date()) - snap_date).days
-        assert info_ts <= e.release_ts and days > 0, f"{r.event_ticker}: consensus snapshot is not before the release"
-        if pd.notna(r.days_before_release):
-            assert int(r.days_before_release) == days, f"{r.event_ticker}: days_before_release {r.days_before_release} != {days}"
+        days = (et_date(e.release_ts) - snap_date).days
+        assert days >= 1, f"{r.event_ticker}: consensus snapshot {r.snapshot_date} is not strictly before the release date"
         mult = 1.0 if pd.isna(r.unit_multiplier) else float(r.unit_multiplier)
         for s in snapshots[snapshots.event_ticker == r.event_ticker].itertuples():
-            assert info_ts <= s.snapshot_ts, f"{r.event_ticker}: consensus is dated after the crowd snapshot {s.snapshot}"
             rows.append(dict(event_ticker=r.event_ticker, snapshot=s.snapshot, forecaster="analysts", point=float(r.mean) * mult,
-                             info_ts=info_ts, n_prior=np.nan, naive_scale=np.nan, days_before_release=days, n_estimates=r.n_estimates))
-    return pd.DataFrame(rows)
+                             info_ts=(snap_date + pd.Timedelta(days=1)).tz_localize("UTC"), n_prior=np.nan, naive_scale=np.nan,
+                             days_before_release=days, gap_days_vs_crowd=(et_date(s.snapshot_ts) - snap_date).days,
+                             n_estimates=r.n_estimates, headline_sample=bool(getattr(r, "headline_sample", True))))
+    return pd.DataFrame(rows, columns=cols)

@@ -178,12 +178,15 @@ def test_final_hours_moves_only_in_the_final_window():
 def test_analyst_forecasts_units_look_ahead_and_empty_rows():
     ev = pd.DataFrame({"event_ticker": ["E1", "E2"], "release_ts": pd.to_datetime(["2026-04-02 13:07", "2026-04-02 13:07"], utc=True)})
     snaps = pd.DataFrame({"event_ticker": ["E1", "E2"], "snapshot": "T-1", "snapshot_ts": pd.to_datetime(["2026-04-01 20:00", "2026-04-01 20:00"], utc=True)})
-    cons = pd.DataFrame({"event_ticker": ["E1", "E2"], "snapshot_date": ["2026-03-31", None], "mean": [381.0, np.nan], "days_before_release": [2, np.nan],
-                         "unit_multiplier": [1000, np.nan], "n_estimates": [11, np.nan]})
+    cons = pd.DataFrame({"event_ticker": ["E1", "E2"], "snapshot_date": ["2026-04-01", None], "mean": [378.0, np.nan], "unit_multiplier": [1000, np.nan],
+                         "n_estimates": [12, np.nan], "headline_sample": [True, False]})
     f = b.analyst_forecasts(cons, ev, snaps)
-    assert len(f) == 1 and f.point.iloc[0] == 381000 and f.days_before_release.iloc[0] == 2 and f.forecaster.iloc[0] == "analysts"
-    assert b.analyst_forecasts(cons.assign(mean=np.nan), ev, snaps).empty                 # an unfilled file gives nothing
-    with pytest.raises(AssertionError):                                                    # snapshot on the release day itself
-        b.analyst_forecasts(cons.assign(snapshot_date="2026-04-02", days_before_release=np.nan), ev, snaps)
-    with pytest.raises(AssertionError):                                                    # the file's day count is wrong
-        b.analyst_forecasts(cons.assign(days_before_release=5), ev, snaps)
+    # the FactSet date is the crowd snapshot's own calendar date: allowed, gap 0 days, one day before the release
+    assert len(f) == 1 and f.point.iloc[0] == 378000 and f.days_before_release.iloc[0] == 1 and f.gap_days_vs_crowd.iloc[0] == 0
+    assert f.forecaster.iloc[0] == "analysts" and bool(f.headline_sample.iloc[0])
+    assert b.analyst_forecasts(cons.assign(snapshot_date="2026-03-31"), ev, snaps).gap_days_vs_crowd.iloc[0] == 1   # FactSet one day older
+    assert b.analyst_forecasts(cons.assign(mean=np.nan), ev, snaps).empty                  # nothing filled gives nothing
+    no_date = ev.assign(release_ts=pd.NaT.tz_localize("UTC")) if False else ev.assign(release_ts=pd.to_datetime([None, None], utc=True))
+    assert b.analyst_forecasts(cons, no_date, snaps).empty                                 # no release date: not usable, not a crash
+    with pytest.raises(AssertionError):                                                    # snapshot on the release date itself
+        b.analyst_forecasts(cons.assign(snapshot_date="2026-04-02"), ev, snaps)

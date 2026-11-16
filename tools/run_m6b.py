@@ -326,6 +326,43 @@ ax.set_title("M6b-3 (secondary): how much of the announcement return do the surp
 fig.tight_layout()
 fig.savefig(FIG / "m6b3_r2.png", dpi=150)
 
+# =============================================================================== M6b-3b: analysts' surprise next to EPS and the crowd
+# ADDED 16 Nov 2026, AFTER the pre-registration (secondary, not pre-registered). FactSet analyst KPI consensus (m4_analysts_events.csv:
+# tools/run_m4.py) gives a point forecast, so the analysts' surprise is the signed forecast error: sign x ln(A / consensus) for level KPIs,
+# sign x (A - consensus) / 100 for percent KPIs, positive = better news. The comparable crowd quantity is the same error of its T-1 median
+# (s_crowd_median); z_pit is the M6b-3 crowd surprise. Sample: earnings-day events with CAR, EPS surprise, z_pit and an evaluable consensus.
+aj = pd.read_csv(TAB / "m4_analysts_events.csv").dropna(subset=["analysts", "crowd"]).set_index("event_ticker")
+a3 = pd.read_parquet(PROC / "eventstudy.parquet")
+a3 = a3[~a3.standalone].dropna(subset=["car_0_1", "eps_surprise", "z_pit"]).join(aj[["err_analysts", "err_crowd", "headline_sample"]], on="event_ticker", how="inner")
+a3["sign"], a3["pct"] = a3.event_ticker.map(events.good_news_sign), (a3.event_ticker.map(events.unit) == "percent")
+a3["s_analysts"] = a3.sign * a3.err_analysts / np.where(a3.pct, 100, 1)
+a3["s_crowd_median"] = a3.sign * a3.err_crowd / np.where(a3.pct, 100, 1)
+a3 = a3.dropna(subset=["s_analysts", "s_crowd_median"])
+SPECS = {"EPS surprise alone": ["eps_surprise"], "crowd PIT surprise z alone": ["z_pit"], "crowd median error alone": ["s_crowd_median"],
+         "analysts' surprise alone": ["s_analysts"], "EPS + analysts": ["eps_surprise", "s_analysts"], "EPS + crowd z": ["eps_surprise", "z_pit"],
+         "EPS + analysts + crowd z": ["eps_surprise", "s_analysts", "z_pit"]}
+rows = []
+for sname, g in (("all available consensus values", a3), ("headline sample (note rule)", a3[a3.headline_sample]), ):
+    y = g.car_0_1.values
+    base = dict(sample=sname, n=len(g), n_weeks=g.week.nunique(), n_firms=g.stock_ticker.nunique(), n_day0_confident=int(g.day0_confident.sum()))
+    testable = len(g) >= 10 and g.week.nunique() >= 5            # pre-registered minimum for any test
+    for name, xs in SPECS.items():
+        r = dict(base, row=name, r2=ev.r2(y, g[xs].values), adj_r2=ev.r2(y, g[xs].values, adjusted=True))
+        if testable:
+            m = es.surprise_regression(g, "car_0_1", xs[-1] if len(xs) == 1 else xs[1], [x for x in xs if x != (xs[-1] if len(xs) == 1 else xs[1])], n=N_DRAWS)
+            r.update(coef_on=xs[-1] if len(xs) == 1 else xs[1], beta=m["beta"], se=m["se"], p_wild=m["p_wild"])
+        rows.append(r)
+    for name, b, add in (("incremental R2: analysts over EPS", ["eps_surprise"], "s_analysts"), ("incremental R2: crowd z over EPS", ["eps_surprise"], "z_pit"),
+                         ("incremental R2: crowd z over EPS + analysts", ["eps_surprise", "s_analysts"], "z_pit"),
+                         ("incremental R2: analysts over EPS + crowd z", ["eps_surprise", "z_pit"], "s_analysts")):
+        r = dict(base, row=name, r2=ev.incremental_r2(y, g[b].values, g[add].values))
+        if testable:
+            r["p_perm_within_week"] = ev.incremental_r2_perm_p(y, g[b].values, g[add].values, g.week.values, n=N_DRAWS)
+        rows.append(r)
+a3tab = pd.DataFrame(rows)
+a3tab["status"] = "SECONDARY, ADDED AFTER PRE-REGISTRATION; tests only with >= 10 events in >= 5 weeks; unverified EPS source; few events"
+a3tab.to_csv(TAB / "m6b_3_analysts.csv", index=False)
+
 if __name__ == "__main__":
     pd.set_option("display.width", 300, "display.max_columns", 60, "display.max_colwidth", 70, "display.max_rows", 300)
     print("events with a T-1 error:", len(c), "| without volume before the snapshot:", int(c.ln_vol.isna().sum()),
@@ -335,3 +372,4 @@ if __name__ == "__main__":
     print("M6b-2: verified events:", len(verified))
     print(fh_sum.round(4).to_string(index=False))
     print(r2_tab.drop(columns=["source"]).round(4).T.to_string())
+    print(a3tab.drop(columns=["status"]).round(4).to_string(index=False))
