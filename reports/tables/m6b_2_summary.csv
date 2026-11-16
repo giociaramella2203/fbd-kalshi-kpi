@@ -1,2 +1,17 @@
-group,sample,row,n_events,note
-regular,-,-,0,0 events with a human-verified release timestamp: not computable yet
+group,sample,row,n_events,n_weeks,mean_abs_err_m24h,median_abs_err_m24h,placebo_mean_abs_err_m24h,mean_abs_err_m6h,median_abs_err_m6h,placebo_mean_abs_err_m6h,mean_abs_err_m1h,median_abs_err_m1h,placebo_mean_abs_err_m1h,mean_abs_err_m0h,median_abs_err_m0h,placebo_mean_abs_err_m0h,share_of_24h_error_closed,placebo_share_closed,median_event_share_closed,share_median_unchanged_24h,mean_move_final,mean_move_placebo,mean_d
+regular,main,errors: level (log error),1,1,0.04411069844747293,0.04411069844747293,0.05221064148426367,0.04517114393391197,0.04517114393391197,0.05221064148426367,0.04411069844747293,0.04411069844747293,0.05221064148426367,0.038016273788842016,0.038016273788842016,0.05221064148426367,0.1381620530422606,0.0,0.1381620530422606,0.0,,,
+regular,main,errors: percent (error in points),1,1,0.6407407407407408,0.6407407407407408,0.6088607594936715,0.4638297872340429,0.4638297872340429,0.6088607594936715,0.4638297872340429,0.4638297872340429,0.6088607594936715,0.3696969696969701,0.3696969696969701,0.6088607594936715,0.42301629006831265,0.0,0.42301629006831265,0.0,,,
+regular,main,"test: movement towards the realised value, last 24 h minus placebo",2,1,,,,,,,,,,,,,,,,,0.0044024311845343115,0.0,0.0044024311845343115
+regular,main,"test: movement towards the realised value, last 6 h minus placebo",2,1,,,,,,,,,,,,,,,,,0.0040480991602203425,0.0,0.0040480991602203425
+regular,main,"test: movement towards the realised value, last 1 h minus placebo",2,1,,,,,,,,,,,,,,,,,0.0035178764170008215,0.0,0.0035178764170008215
+regular,full,errors: level (log error),2,1,0.02919623162675112,0.02919623162675112,0.03359114969211527,0.02972645436997064,0.02972645436997064,0.03359114969211527,0.02919623162675112,0.02919623162675112,0.03359114969211527,0.026149019297435662,0.026149019297435662,0.03359114969211527,0.1043700559809041,0.0,0.0690810265211303,0.5,,,
+regular,full,errors: percent (error in points),1,1,0.6407407407407408,0.6407407407407408,0.6088607594936715,0.4638297872340429,0.4638297872340429,0.6088607594936715,0.4638297872340429,0.4638297872340429,0.6088607594936715,0.3696969696969701,0.3696969696969701,0.6088607594936715,0.42301629006831265,0.0,0.42301629006831265,0.0,,,
+regular,full,"test: movement towards the realised value, last 24 h minus placebo",3,1,,,,,,,,,,,,,,,,,0.0029349541230228745,0.0,0.0029349541230228745
+regular,full,"test: movement towards the realised value, last 6 h minus placebo",3,1,,,,,,,,,,,,,,,,,0.0026987327734802283,0.0,0.0026987327734802283
+regular,full,"test: movement towards the realised value, last 1 h minus placebo",3,1,,,,,,,,,,,,,,,,,0.0023452509446672144,0.0,0.0023452509446672144
+snap_looks_resolved,main,"test: movement towards the realised value, last 24 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,
+snap_looks_resolved,main,"test: movement towards the realised value, last 6 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,
+snap_looks_resolved,main,"test: movement towards the realised value, last 1 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,
+snap_looks_resolved,full,"test: movement towards the realised value, last 24 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,
+snap_looks_resolved,full,"test: movement towards the realised value, last 6 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,
+snap_looks_resolved,full,"test: movement towards the realised value, last 1 h minus placebo",0,0,,,,,,,,,,,,,,,,,,,

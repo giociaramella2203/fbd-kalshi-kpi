@@ -52,8 +52,8 @@ KXDASH-26NOVORDERS,0.24600000000000002,DoorDash Inc.,DASH,total orders,count,993
 KXDAVE-26NOVORIG,0.54,Dave Inc.,DAVE,extracash origination volume,count,2500000000.0,2026-11-04 21:20:07+00:00,5,False,False,2026Q4,2026-W45,False
 KXDDOG-26NOVCUST100K,0.10999999999999999,"Datadog, Inc.",DDOG,customers with arr over $100k,count,4860.0,2026-11-04 12:11:26+00:00,11,False,False,2026Q4,2026-W45,False
 KXDG-26AUGSSSG,0.8300000000000001,Dollar General Corporation,DG,same-store sales growth,percent,3.5,2026-08-27 10:57:04+00:00,7,True,False,2026Q3,2026-W35,False
-KXDKNG-26NOVMARGIN,0.25599999999999973,DraftKings Inc.,DKNG,sportsbook net revenue margin,percent,5.6,2026-11-06 11:50:28+00:00,9,True,False,2026Q4,2026-W45,True
-KXDKNG-26NOVMUP,0.7099999999999994,DraftKings Inc.,DKNG,average monthly unique payers,count,4099999.9999999995,2026-11-06 11:50:28+00:00,6,False,False,2026Q4,2026-W45,True
+KXDKNG-26NOVMARGIN,0.16999999999999982,DraftKings Inc.,DKNG,sportsbook net revenue margin,percent,5.6,2026-11-05 21:05:00+00:00,9,True,False,2026Q4,2026-W45,True
+KXDKNG-26NOVMUP,0.6799999999999998,DraftKings Inc.,DKNG,average monthly unique payers,count,4099999.9999999995,2026-11-05 21:05:00+00:00,6,False,False,2026Q4,2026-W45,True
 KXDKS-26AUGCOMP,0.3460000000000001,Dick's Sporting Goods Inc,DKS,comparable store sales,percent,4.9,2026-08-25 11:01:39+00:00,6,True,False,2026Q3,2026-W35,True
 KXDPZ-26JULSSSG,0.47,Domino's Pizza Inc,DPZ,us stores same store sales growth,percent,0.1,2026-07-20 10:05:16+00:00,14,True,False,2026Q3,2026-W30,True
 KXDPZ-26JULSTORES,0.34600000000000003,Domino's Pizza Inc,DPZ,total us stores,count,7231.0,2026-07-20 10:05:16+00:00,10,False,False,2026Q3,2026-W30,True
@@ -75,7 +75,7 @@ KXFUTU-26AUGFUNDED,0.61801,Futu Holdings Limited,FUTU,total funded accounts,coun
 KXFUTU-26MAYFUNDED,0.350015,Futu Holdings Limited,FUTU,total funded accounts,count,3590325.0,2026-05-28 10:06:07+00:00,7,False,False,2026Q2,2026-W22,True
 KXGOOG-26NOVHEAD,0.87,Alphabet Inc.,GOOGL,total headcount,count,204757.0,2026-10-28 20:01:33+00:00,15,False,False,2026Q4,2026-W44,True
 KXGOOG-26OCTHEAD,0.995,Alphabet Inc.,GOOGL,total number of employees,count,198933.0,2026-07-22 20:01:36+00:00,10,False,False,2026Q3,2026-W30,True
-KXGRAB-26NOVMTU,0.7633333333333333,Grab Holdings Limited,GRAB,monthly transacting users,count,57200000.0,2026-11-03 13:13:51+00:00,13,False,False,2026Q4,2026-W45,False
+KXGRAB-26NOVMTU,0.7373333333333333,Grab Holdings Limited,GRAB,monthly transacting users,count,57200000.0,2026-11-02 22:15:00+00:00,13,False,False,2026Q4,2026-W45,True
 KXGRND-26NOVAPU,0.006890165114141199,Grindr Inc.,GRND,average paying users,count,1400000.0,2026-11-05 21:18:58+00:00,8,False,False,2026Q4,2026-W45,True
 KXGTLB-26SEPCUST100K,0.3115,GitLab Inc.,GTLB,customers with arr over $100k,count,1571.0,2026-09-01 20:12:41+00:00,5,False,False,2026Q3,2026-W36,True
 KXHD-26AUGTXN,0.2952,Home Depot Inc.,HD,customer transactions,count,443200000.0,2026-08-18 10:10:33+00:00,7,False,False,2026Q3,2026-W34,False

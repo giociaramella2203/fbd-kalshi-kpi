@@ -1,0 +1,6 @@
+bucket,events,excluded_series,no_price_at_snapshot,keep,pct_removed
+climate,20194,892,1545,17757,12.1
+crypto,1487,1487,0,0,100.0
+economics,5742,0,209,5533,3.6
+financials,8198,2119,2491,3588,56.2
+total,35621,4498,4245,26878,24.5
