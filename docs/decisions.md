@@ -437,6 +437,7 @@ Computed once, exactly as pre-specified above (the pre-specification is commit `
 - **Corwin–Schultz spread** (`eventstudy.corwin_schultz`, M7): check the α, β, γ formulas and the handling of negative estimates and overnight gaps against the original paper.
 - The two Coinbase first prints (Q4'25, Q1'26) from the PDFs (Giovanni, M5 open issue 1).
 - **JKX network details** (`cnn/model.py`, M8): kernel sizes, strides, pooling and filter counts against Jiang, Kelly & Xiu (2023).
+- **Gómez-Cram et al. R² 0.036 → 0.058** (M6b-3 comparison row): re-read both numbers, and whether they are plain or adjusted R², in the paper.
 
 ## M8 step 1 – label-snapshot rule per series, D19 filter v4 (15 Nov 2026)
 `tools/build_pretrain_series.py` → `data/interim/pretrain_series.csv` (git-ignored; committed copy `reports/tables/pretrain_series.csv`, 1,060 series). The filter kernel `kaggle/pretrain_filter/` now reads it (embedded at push time by the new `kaggle/_push.py`, which also lets later kernels carry `src/kpi` modules) and writes each event's snapshot. Outputs pulled to `reports/tables/pretrain_events_keep.csv` and `pretrain_filter_counts.csv` (`pretrain_dropped_series.csv` is replaced by the series table).
@@ -540,3 +541,23 @@ Run once, exactly as pre-specified above (pre-specification = commit `eb17945`, 
 - **Reading rule**: the exploratory extension "would work" only if a primary model beats the class frequencies, the feature models and the scratch CNN on the log score with a bootstrap interval excluding zero. Even then it is reported as exploratory next to the headline, with the leakage caution of (b).
 
 **Reported at the end:** both variants next to the headline in one table, labelled exploratory; per-shard download counts; pre-training validation scores; whether 5 channels differ from 3 channels (paired week-block bootstrap on the test events).
+
+## M6b – three secondary analyses, PRE-REGISTRATION (16 Nov 2026, committed before anything is computed)
+Instruction given by the user on 16 Nov 2026. **Full specification: plan.md section 9** (D22); this entry records the hypotheses, the choices and why. Status: **secondary** (M4 and M6 stay the headline), **provisional** until the human verification like M4–M7. Order of work: `ZeroDivisionError` fix in the image builder → M6b → CNN expansion (M8 step 3b). Nothing below has been run; only column names and sample counts were read. We are not blind to M4–M7; what is already known is listed per analysis in plan.md.
+
+**M6b-1 Where is the crowd accurate?** Outcome: absolute error of the T-1 implied median (log error for level KPIs, points for percent KPIs) and PIT calibration per group. Splits: volume (terciles and ln), priced strikes, KPI type (count / currency / percent), standalone vs with earnings, period (2024–25, then 2026 by quarter). Pooled regression of the absolute error on all of them, week clusters, wild bootstrap.
+- **H1 (Jame et al. 2016): accuracy improves with volume**, i.e. the coefficient on ln(volume) is negative. "Supported" only if negative in the main sample with wild-bootstrap p < 0.05 and the same sign in the full sample. The other splits are descriptive, no directional hypothesis.
+- *Choice:* volume = contracts traded **up to the T-1 snapshot**, not the lifetime `volume_contracts`. *Why:* lifetime volume includes trading after the release, which can respond to the size of the surprise (a reverse channel from the error to the regressor). Lifetime volume is a robustness row.
+- *Choice:* headline regression on level KPIs only; percent KPIs separately and pooled with points / 100 as rows. *Why:* log errors and percentage points are different units.
+
+**M6b-2 The final hours before the release.** Implied median at release −24 h, −6 h, −1 h and the last hourly candle before the release; share of the T-24h error closed by the last candle; placebo = the same windows 7 days earlier; test of whether the movement towards the realised value is larger in the final hours than in the placebo (week clusters, wild bootstrap, sign test).
+- **H2: the median moves towards the realised value in the final 24 hours more than in the placebo window.**
+- *Sample:* only events with a **human-verified** release timestamp (`release_verified`); `snap_looks_resolved` events in separate rows, never pooled. **Today no event is verified (0 of 338; `release_overrides.csv` is empty), so M6b-2 cannot be computed yet.** *Why not EDGAR times as a stand-in:* an acceptance time later than the press release would count post-release trades as "final hours" and produce the result mechanically.
+- *Wording fixed now:* if supported, "consistent with information arriving before the official release" and nothing more; no claim about who traded.
+
+**M6b-3 Economic size, comparable to Gómez-Cram et al.** Releases with earnings and an EPS surprise: CAR[0,+1] on the EPS surprise, on z_pit, on both; R² of each and the incremental R² of the crowd surprise over EPS with a week-block bootstrap 95% interval, main and full samples; their 0.036 → 0.058 in the same table.
+- No pass/fail hypothesis. Expectation recorded: a small increment in the main sample, larger in the full sample (from the M6 EPS-control rows).
+- *Choice:* a permutation p-value is reported next to the bootstrap interval. *Why:* an in-sample incremental R² is never negative, so its bootstrap interval cannot include zero and is not a test.
+- *Caveats known now:* the EPS estimate is from Yahoo (unverified, F10); their prediction market is on the EPS beat itself, ours on a KPI, so the comparison is of sizes, not of like with like. The two numbers of the paper are the ones quoted in methodology.md and have not been re-read in the paper (added to the M9 review list).
+
+**Sanity check for the human.** `git log` shows this entry and plan.md section 9 in a commit earlier than `tools/run_m6b.py` and any `reports/tables/m6b_*` file.

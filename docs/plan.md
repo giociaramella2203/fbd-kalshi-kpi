@@ -31,6 +31,7 @@ in the "Cut list" (section 8) is deliberately not built unless the headline path
 | D15 | **Wrong release dates (15 Nov).** The 5 events still resolved at the headline snapshot are treated as having a wrong release date: they stay excluded and are in `events_to_verify.csv` with the note "find the actual KPI press release". For the 33 `filing_after_market_close` events, `likely_day0_by_volume` (larger abnormal volume of filing date vs previous trading day, against the trailing 20-day mean) is a hint for the human check only; it is never used in the analysis. | `events.py::likely_day0_by_volume`, `write_verification_file` |
 | D21 | **Density conventions (15 Nov).** Candles ending at or before the snapshot are used. Snapshots T-1 (headline), T-3, T-7. Normal fit where lognormal is impossible. Main sample = ≥ 3 priced strikes, median inside the ladder, central strikes traded within 72 h; full sample as robustness. | `density.py`, `tools/run_m4.py` |
 | D18 | **Pre-training data (15 Nov).** Shards 0–3 pulled; Kaggle dataset `fbd-kalshi-data` v2 = `company/` + `pretrain/pretrain_<n>/`. No-candle rate 4.6–5.7% (financials), see decisions.md. | `tools/pretrain_counts.py` |
+| D22 | **M6b (16 Nov).** Three **secondary** analyses, pre-registered in section 9 before anything is computed. M4 / M6 stay the headline. Order of work: `ZeroDivisionError` fix in the image builder → M6b → CNN expansion (M8 step 3b). | Section 9, `tools/run_m6b.py`, `reports/tables/m6b_*` |
 | D10 | **Benchmarks (M4).** Calibration, PIT and event-study tests use **all** KPI events. The benchmark comparison is a **secondary table** restricted to firms with ≥ 4 prior quarters; prior values come from Kalshi settlements plus manual entries made during the 50-event verification. | `benchmarks.py`, `evaluation.py`, `eventstudy.py` |
 
 ---
@@ -480,6 +481,14 @@ Checkpoints are 20-minute calls. Kaggle runs go in the background from day 1.
 
 5–6 Dec: slack. 7–8 Dec: presentation. 9–11 Dec: write-up from the slide material, submit.
 
+### Queue added 16 Nov (D22)
+
+1. Fix the `ZeroDivisionError` in the image builder (47 pre-training events dropped, decisions.md M8 steps 2–3).
+2. **M6b** secondary analyses (section 9), pre-registration committed first.
+3. CNN expansion (M8 step 3b: download shards, images, exploratory training).
+
+M6b reads only company tables and the company hourly candles; it does not depend on the image builder.
+
 ### Slides (~10, CNN gets 3)
 
 1. Question and positioning vs Gómez-Cram et al. · 2. Data and the event table · 3. Ladder → distribution
@@ -512,3 +521,120 @@ bootstrap and permutation already cover date clustering, per rule 7) · attentio
 CORP reliability (plain binned diagram with an event bootstrap instead) · second CNN head on abnormal
 returns · packages `dieboldmariano`, `scoringrules`, `event-study-toolkit` (each replaced by a short tested
 function).
+
+---
+
+## 9. M6b – three secondary analyses (PRE-REGISTERED 16 Nov 2026, before anything is computed)
+
+**Status.** Secondary. The M4 (accuracy, calibration) and M6 (event study) results stay the headline; nothing
+here replaces them, and every table, figure and slide line from this section is labelled "secondary".
+**Provisional until the human verification**, like M4–M7 (realised values = Kalshi settlements, release
+times = EDGAR acceptance). Code: `tools/run_m6b.py`, helpers in `src/kpi/evaluation.py` with tests.
+Outputs: `reports/tables/m6b_*.csv`, one figure per analysis in `reports/figures/m6b*_*.png`, one results
+entry per analysis in `decisions.md`. Written after M4–M7 were computed, so we are **not blind** to the
+headline results; what we already know is stated under each analysis. Nothing below has been run.
+
+Common conventions (unchanged from M4 / M6): crowd point forecast = DKW implied median, last trade carried
+forward; error = ln(A) − ln(F) for level KPIs, A − F in percentage points for percent KPIs; week = ISO week
+of the release (ET); week-clustered CR1 standard errors, wild cluster bootstrap with the null imposed and
+permutation tests with 9,999 draws, seed 20598 (`eventstudy.surprise_regression`); week-block bootstrap
+with 9,999 draws (`evaluation.block_bootstrap`). No test is reported with fewer than 10 events or 5 weeks
+(descriptive rows only). No variable is added, dropped or redefined after seeing results; anything extra is
+labelled "not pre-registered".
+
+### M6b-1 Where is the crowd accurate?
+
+- **Outcome.** Absolute error of the T-1 implied median (`forecasts.parquet`, `crowd_dkw`, snapshot T-1):
+  absolute log error for level KPIs, absolute error in points for percent KPIs. Calibration per group from
+  the M4 PIT values (`m4_pit_values.csv`): number of events, mean PIT, share of PITs in [0.25, 0.75]
+  (50% if calibrated) with a week-block bootstrap interval, SD of z = Φ⁻¹(PIT) (1 if calibrated, above 1 =
+  over-confident), and the 5-bin chi-square p-value where the group has at least 25 events.
+- **Samples.** Main = D21 quality filter at T-1; full = every event with a density and a realised value.
+  Level and percent KPIs are never averaged together in the group tables (different units).
+- **Splits** (one group table per split, main and full):
+  1. *Kalshi volume*: contracts traded **up to the T-1 snapshot**, summed over the event's strikes (hourly
+     candles ending at or before the snapshot). Not the lifetime volume `volume_contracts`, which includes
+     trading after the release and could react to the size of the surprise; lifetime volume is a robustness
+     row. Terciles with cut-points from the full sample, and continuous as ln(volume).
+  2. *Number of priced strikes* at T-1 (`n_strikes_used`): groups ≤ 5, 6–8, ≥ 9, and continuous.
+  3. *KPI type*: count / currency (`unit` = USD) / percent.
+  4. *Release*: standalone vs with earnings (`release_type`; standalone is still "standalone_or_check").
+  5. *Calendar period* of the release: 2024–25 (one group), then 2026 Q1, Q2, Q3, Q4.
+- **Pooled regression** (headline: level KPIs, main sample):
+  abs error = a + b₁·ln(volume to T-1) + b₂·priced strikes + b₃·standalone + b₄·currency + period dummies
+  (base 2024–25) + e, week clusters, wild bootstrap and permutation p on b₁. Rows also for: the full sample;
+  percent KPIs alone (in points, no currency dummy; only if it is estimable); all KPI types pooled with
+  percent errors divided by 100 and a percent dummy (the M6 convention); ln(volume) alone (no controls, with
+  the Spearman rank correlation); lifetime volume in place of volume to T-1; abs error winsorised at the
+  95th percentile (the error distribution has a long right tail).
+- **Hypothesis H1 (Jame, Johnston, Markov & Wolfe 2016: crowd value rises with the number of contributors):
+  accuracy improves with volume, b₁ < 0.** Reading rule: "supported" only if b₁ < 0 in the main sample with
+  a two-sided wild-bootstrap p below 0.05 and the same sign in the full sample; otherwise "not supported".
+  The other four splits have **no directional hypothesis** and are descriptive (five splits, so an isolated
+  p-value near 0.05 among them is not evidence).
+- **Already known:** M4 pooled accuracy and PIT (median abs log error 0.9% main, calibrated); M5 showed two
+  large Coinbase misses. No split by volume, strikes, type, release or period has been looked at.
+- **Outputs.** `m6b_1_groups.csv` (accuracy and calibration per group), `m6b_1_regression.csv`,
+  `reports/figures/m6b1_accuracy_by_volume.png`.
+
+### M6b-2 The final hours before the release
+
+- **Sample.** Only events whose release timestamp is **human-verified** (`release_verified` = True, i.e. a
+  manual entry in `data/reference/release_overrides.csv`), with a realised value. EDGAR acceptance times are
+  not used here: an acceptance that lags the press release would put post-release trades in the "final
+  hours" and manufacture the result. **At pre-registration no event is verified (0 of 338)**, so this
+  analysis is computed when verification delivers timestamps; until then the tables state n = 0 and no
+  number is reported. Events flagged `snap_looks_resolved` (`snap_excluded`, 15 today) are computed with
+  the same code and reported in **separate rows, never pooled** with the rest.
+- **Measurement.** From the hourly candles (candle `ts` = end of the hour; a candle is used if `ts` ≤ the
+  cut-off, D21), the DKW implied median at four cut-offs: release − 24 h, − 6 h, − 1 h, and the release
+  time itself ("last candle before the release"). Error at each cut-off against the realised value, as in
+  M4. An event needs a density (≥ 2 priced strikes) at − 24 h and at the last candle. Main = D21 quality
+  filter at release − 24 h; full = all.
+- **Reported.** Mean and median absolute error at the four cut-offs; **share of the T-24h error closed by
+  the last candle** = 1 − Σ|e_last| / Σ|e_−24h| (ratio of sums, level and percent KPIs separately, week-block
+  bootstrap interval) and the median of the per-event shares 1 − |e_last| / |e_−24h| (events with
+  |e_−24h| > 0); share of events whose median did not change at all in the 24 hours (no trade).
+- **Placebo.** The same four cut-offs shifted back by exactly 7 days (release − 7 d − 24 h … release − 7 d),
+  errors against the same realised value.
+- **Test.** Per event, movement towards the realised value M = |e_−24h| − |e_last| (percent KPIs in
+  points / 100 so that the types can be pooled, the M6 convention); D = M(final 24 h) − M(placebo window).
+  H0: mean D = 0, from a regression of D on a constant with week clusters, wild bootstrap (sign flips by
+  week); plus the share of events with D > 0 among D ≠ 0 with an exact binomial test. The − 6 h and − 1 h
+  windows are reported the same way as secondary rows.
+- **Hypothesis H2: the median moves towards the realised value in the final 24 hours more than in the
+  placebo window (mean D > 0).** Reading rule: "supported" only if mean D > 0 with a two-sided
+  wild-bootstrap p below 0.05 in the verified sample excluding the `snap_looks_resolved` events.
+- **Wording, fixed now.** If supported, outputs and slides say only: "consistent with information arriving
+  before the official release". No statement about who traded, and no use of the words "insider" or "leak".
+  If not supported: "no evidence that the crowd's median moves towards the outcome in the final hours".
+- **Already known:** the M4 horizon profile (T-7 / T-3 / T-1 errors are similar). Nothing inside the last 24 h.
+- **Outputs.** `m6b_2_final_hours.csv` (one row per event and window), `m6b_2_summary.csv`,
+  `reports/figures/m6b2_final_hours.png` (written only when the sample is not empty).
+
+### M6b-3 Economic size, comparable to Gómez-Cram et al.
+
+- **Sample.** `eventstudy.parquet`: releases with earnings that have an EPS surprise (Yahoo, winsorised
+  1/99, **unverified source**, F10), a signed crowd surprise z_pit and CAR[0,+1]. Main = day 0 confident;
+  full = all (79 and 217 events at pre-registration, from the M6 counts). Unit = event, as in M6;
+  robustness = one event per firm and day 0 (the one with the largest Kalshi volume, as in M7).
+- **Regressions** (OLS, week clusters): CAR[0,+1] on (1) the EPS surprise alone, (2) z_pit alone, (3) both.
+- **Reported.** Coefficients with week-clustered SE and wild-bootstrap p; R² and adjusted R² of each;
+  **incremental R² = R²(3) − R²(1)** with a week-block bootstrap 95% percentile interval (9,999 draws), and
+  the ratio R²(3) / R²(1). An in-sample incremental R² cannot be negative, so the bootstrap interval cannot
+  contain zero by construction; the test of "adds something" is therefore the permutation p-value (z_pit
+  shuffled across events, within week and unrestricted, 9,999 draws: share of shuffles with an incremental
+  R² at least as large) next to the wild p of z_pit in (3).
+- **Comparison row.** Gómez-Cram, Guo, Jensen & Kung (2025), as quoted in `methodology.md`: R² 0.036 with
+  the analyst surprise alone, 0.058 with the prediction-market surprise added (increment 0.022). Printed
+  next to ours in the table with the differences stated: their market is on the EPS beat itself and their
+  expectation is the analyst consensus; ours is a KPI ladder and the EPS estimate is from Yahoo. The two
+  numbers are taken from methodology.md and are re-opened in the paper before they reach a slide (M9 list).
+- **No pass/fail hypothesis**; this is a size. Reading rule: we say the crowd KPI surprise "adds explanatory
+  power beyond the EPS surprise" only if the within-week permutation p is below 0.05 in the main sample;
+  otherwise the increment is reported as not distinguishable from zero.
+- **Already known (M6):** R² of z_pit alone on all releases is about 1% (main) and 3% (full); with the EPS
+  control the slope on z falls from 0.7% to 0.3% in the main sample and stays at 1.9% in the full sample.
+  So we expect a small increment in the main sample and a larger one in the full sample. The R² values of
+  the three regressions on this sample have not been computed.
+- **Outputs.** `m6b_3_r2.csv`, `reports/figures/m6b3_r2.png`.
