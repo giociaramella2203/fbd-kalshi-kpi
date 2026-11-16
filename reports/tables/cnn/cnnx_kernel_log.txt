@@ -1,0 +1,130 @@
+[{"stream_name":"stdout","time":10.940248285,"data":"device: cuda \n"}
+,{"stream_name":"stdout","time":94.037912734,"data":"c3 done\n"}
+,{"stream_name":"stdout","time":173.247108498,"data":"c5 done\n"}
+,{"stream_name":"stdout","time":1238.091559272,"data":"                             set     n  weeks                     first                      last\n"}
+,{"stream_name":"stdout","time":1238.091612255,"data":"                  pretrain train 21739    201 2022-12-21 21:00:00+00:00 2026-10-22 03:59:00+00:00\n"}
+,{"stream_name":"stdout","time":1238.09161953,"data":"             pretrain validation  2415      4 2026-10-22 03:59:00+00:00 2026-11-15 09:00:00+00:00\n"}
+,{"stream_name":"stdout","time":1238.091624973,"data":"               company fine-tune    95     38 2024-04-01 03:59:00+00:00 2026-06-08 20:24:54+00:00\n"}
+,{"stream_name":"stdout","time":1238.091630475,"data":"company validation (temperature)    32      5 2026-06-23 14:47:39+00:00 2026-07-30 20:48:11+00:00\n"}
+,{"stream_name":"stdout","time":1238.091635511,"data":"                    company test   166     13 2026-08-03 17:10:02+00:00 2026-11-13 18:39:45+00:00\n"}
+,{"stream_name":"stdout","time":1238.091640936,"data":"        pool climate (all dates) 17015    204 2022-12-23 04:59:00+00:00 2026-11-15 09:00:00+00:00\n"}
+,{"stream_name":"stdout","time":1238.091645972,"data":"      pool economics (all dates)  4482    203 2022-12-22 16:55:00+00:00 2026-11-14 04:59:00+00:00\n"}
+,{"stream_name":"stdout","time":1238.091651092,"data":"     pool financials (all dates)  2657    204 2022-12-21 21:00:00+00:00 2026-11-13 21:00:00+00:00\n"}
+,{"stream_name":"stdout","time":1238.102771696,"data":"variant     seed  epochs_run  best_val_loss  val_log_score  val_log_score_prior  val_accuracy  val_mean_diff  val_dm_hln_stat  val_dm_hln_p  val_n_weeks  val_ci_low  val_ci_high  val_n\n"}
+,{"stream_name":"stdout","time":1238.102792116,"data":"     c3        0         7.0         1.0463         0.9718               0.9962        0.5536            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102810211,"data":"     c3        1         9.0         1.0415         0.9658               0.9962        0.5561            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102814911,"data":"     c3        2        17.0         1.0362         0.9635               0.9962        0.5520            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102819464,"data":"     c3        3        15.0         1.0399         0.9665               0.9962        0.5507            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102824044,"data":"     c3        4        18.0         1.0395         0.9659               0.9962        0.5536            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102828741,"data":"     c3 ensemble         NaN            NaN         0.9610               0.9962        0.5569        -0.0351          -3.7189        0.0338          4.0     -0.0522      -0.0175 2415.0\n"}
+,{"stream_name":"stdout","time":1238.102833523,"data":"     c5        0         7.0         1.0503         0.9750               0.9962        0.5545            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102838162,"data":"     c5        1        12.0         1.0401         0.9659               0.9962        0.5615            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102843136,"data":"     c5        2        19.0         1.0397         0.9658               0.9962        0.5578            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102860196,"data":"     c5        3        22.0         1.0378         0.9641               0.9962        0.5569            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102865135,"data":"     c5        4        11.0         1.0406         0.9668               0.9962        0.5602            NaN              NaN           NaN          NaN         NaN          NaN    NaN\n"}
+,{"stream_name":"stdout","time":1238.102868641,"data":"     c5 ensemble         NaN            NaN         0.9627               0.9962        0.5549        -0.0335          -3.7940        0.0321          4.0     -0.0485      -0.0171 2415.0\n"}
+,{"stream_name":"stdout","time":1238.105611684,"data":"                   model  exploratory  n_test  log_score  brier    rps  accuracy\n"}
+,{"stream_name":"stdout","time":1238.105629664,"data":" prior_class_frequencies        False     166     1.0311 0.6189 0.1824    0.5241\n"}
+,{"stream_name":"stdout","time":1238.105634584,"data":"       features_logistic        False     166     1.1813 0.6669 0.1921    0.5181\n"}
+,{"stream_name":"stdout","time":1238.105638142,"data":"            features_gbm        False     166     1.0956 0.6571 0.1881    0.5301\n"}
+,{"stream_name":"stdout","time":1238.10564169,"data":"features_logistic_pooled        False     166     1.0548 0.6233 0.1885    0.5241\n"}
+,{"stream_name":"stdout","time":1238.105645648,"data":"cnn_scratch_company_only        False     166     1.1332 0.6740 0.1961    0.4880\n"}
+,{"stream_name":"stdout","time":1238.10564941,"data":"   cnn_pre_all_finetuned        False     166     1.2835 0.7321 0.2107    0.4578\n"}
+,{"stream_name":"stdout","time":1238.105652962,"data":"           x_c3_zero_raw         True     166     1.0268 0.6161 0.1805    0.5181\n"}
+,{"stream_name":"stdout","time":1238.1056567,"data":"            x_c3_zero_ts         True     166     1.0273 0.6164 0.1805    0.5181\n"}
+,{"stream_name":"stdout","time":1238.105660071,"data":"           x_c3_fine_raw         True     166     1.1981 0.6995 0.2035    0.4639\n"}
+,{"stream_name":"stdout","time":1238.105663938,"data":"            x_c3_fine_ts         True     166     1.0965 0.6554 0.1933    0.4639\n"}
+,{"stream_name":"stdout","time":1238.105667901,"data":"        x_c3_scratch_raw         True     166     1.1752 0.6895 0.2012    0.4699\n"}
+,{"stream_name":"stdout","time":1238.105671535,"data":"         x_c3_scratch_ts         True     166     1.0734 0.6439 0.1905    0.4699\n"}
+,{"stream_name":"stdout","time":1238.105675515,"data":"           x_c5_zero_raw         True     166     1.0197 0.6091 0.1798    0.5301\n"}
+,{"stream_name":"stdout","time":1238.105679438,"data":"            x_c5_zero_ts         True     166     1.0210 0.6098 0.1799    0.5301\n"}
+,{"stream_name":"stdout","time":1238.10568339,"data":"           x_c5_fine_raw         True     166     1.1369 0.6769 0.1988    0.4578\n"}
+,{"stream_name":"stdout","time":1238.105687271,"data":"            x_c5_fine_ts         True     166     1.0963 0.6574 0.1937    0.4880\n"}
+,{"stream_name":"stdout","time":1238.105691202,"data":"        x_c5_scratch_raw         True     166     1.1736 0.6958 0.2046    0.4518\n"}
+,{"stream_name":"stdout","time":1238.105695156,"data":"         x_c5_scratch_ts         True     166     1.0919 0.6570 0.1943    0.4639\n"}
+,{"stream_name":"stdout","time":1238.114662522,"data":"         model_a                  model_b  primary     score  mean_diff  dm_hln_stat  dm_hln_p  n_weeks  ci_low  ci_high   n\n"}
+,{"stream_name":"stdout","time":1238.114678906,"data":"   x_c3_zero_raw  prior_class_frequencies    False log_score    -0.0043      -0.2808    0.7836       13 -0.0430   0.0261 166\n"}
+,{"stream_name":"stdout","time":1238.11468959,"data":"   x_c3_zero_raw        features_logistic    False log_score    -0.1546      -1.8373    0.0910       13 -0.3272   0.0036 166\n"}
+,{"stream_name":"stdout","time":1238.114693744,"data":"   x_c3_zero_raw             features_gbm    False log_score    -0.0689      -1.6296    0.1291       13 -0.1633   0.0043 166\n"}
+,{"stream_name":"stdout","time":1238.114697297,"data":"   x_c3_zero_raw features_logistic_pooled    False log_score    -0.0280       0.6287    0.5413       13 -0.0853   0.0473 166\n"}
+,{"stream_name":"stdout","time":1238.114700954,"data":"   x_c3_zero_raw cnn_scratch_company_only    False log_score    -0.1064      -0.5234    0.6103       13 -0.1780  -0.0335 166\n"}
+,{"stream_name":"stdout","time":1238.114705208,"data":"   x_c3_zero_raw    cnn_pre_all_finetuned    False log_score    -0.2567      -2.0231    0.0659       13 -0.3557  -0.1524 166\n"}
+,{"stream_name":"stdout","time":1238.114709003,"data":"    x_c3_zero_ts  prior_class_frequencies    False log_score    -0.0038      -0.2489    0.8076       13 -0.0424   0.0265 166\n"}
+,{"stream_name":"stdout","time":1238.114712742,"data":"    x_c3_zero_ts        features_logistic    False log_score    -0.1541      -1.8210    0.0936       13 -0.3266   0.0042 166\n"}
+,{"stream_name":"stdout","time":1238.114716145,"data":"    x_c3_zero_ts             features_gbm    False log_score    -0.0684      -1.5999    0.1356       13 -0.1628   0.0049 166\n"}
+,{"stream_name":"stdout","time":1238.114720049,"data":"    x_c3_zero_ts features_logistic_pooled    False log_score    -0.0275       0.6430    0.5323       13 -0.0845   0.0475 166\n"}
+,{"stream_name":"stdout","time":1238.114723741,"data":"    x_c3_zero_ts cnn_scratch_company_only    False log_score    -0.1059      -0.5109    0.6187       13 -0.1772  -0.0332 166\n"}
+,{"stream_name":"stdout","time":1238.11472773,"data":"    x_c3_zero_ts    cnn_pre_all_finetuned    False log_score    -0.2562      -2.0076    0.0678       13 -0.3549  -0.1521 166\n"}
+,{"stream_name":"stdout","time":1238.114732097,"data":"   x_c3_fine_raw  prior_class_frequencies    False log_score     0.1670       1.4767    0.1655       13  0.0918   0.2334 166\n"}
+,{"stream_name":"stdout","time":1238.114736079,"data":"   x_c3_fine_raw        features_logistic    False log_score     0.0168      -0.3868    0.7057       13 -0.1159   0.1253 166\n"}
+,{"stream_name":"stdout","time":1238.114740021,"data":"   x_c3_fine_raw             features_gbm    False log_score     0.1024       0.6452    0.5309       13  0.0091   0.1797 166\n"}
+,{"stream_name":"stdout","time":1238.114745154,"data":"   x_c3_fine_raw features_logistic_pooled    False log_score     0.1433       2.1928    0.0488       13  0.0820   0.2351 166\n"}
+,{"stream_name":"stdout","time":1238.114748683,"data":"   x_c3_fine_raw cnn_scratch_company_only    False log_score     0.0649       1.7694    0.1022       13 -0.0070   0.1237 166\n"}
+,{"stream_name":"stdout","time":1238.114752786,"data":"   x_c3_fine_raw    cnn_pre_all_finetuned    False log_score    -0.0854      -1.3370    0.2060       13 -0.1457  -0.0355 166\n"}
+,{"stream_name":"stdout","time":1238.114756486,"data":"    x_c3_fine_ts  prior_class_frequencies     True log_score     0.0655       0.1105    0.9138       13  0.0088   0.1034 166\n"}
+,{"stream_name":"stdout","time":1238.114760205,"data":"    x_c3_fine_ts        features_logistic     True log_score    -0.0848      -1.7304    0.1092       13 -0.2486   0.0528 166\n"}
+,{"stream_name":"stdout","time":1238.114763535,"data":"    x_c3_fine_ts             features_gbm     True log_score     0.0009      -0.7812    0.4498       13 -0.1039   0.0767 166\n"}
+,{"stream_name":"stdout","time":1238.114767066,"data":"    x_c3_fine_ts features_logistic_pooled     True log_score     0.0418       0.8948    0.3885       13 -0.0119   0.1128 166\n"}
+,{"stream_name":"stdout","time":1238.11477466,"data":"    x_c3_fine_ts cnn_scratch_company_only     True log_score    -0.0366      -0.9721    0.3502       13 -0.0924  -0.0015 166\n"}
+,{"stream_name":"stdout","time":1238.114778741,"data":"    x_c3_fine_ts    cnn_pre_all_finetuned     True log_score    -0.1869      -3.6034    0.0036       13 -0.2654  -0.1247 166\n"}
+,{"stream_name":"stdout","time":1238.11478267,"data":"x_c3_scratch_raw  prior_class_frequencies    False log_score     0.1441       0.9031    0.3842       13  0.0888   0.1964 166\n"}
+,{"stream_name":"stdout","time":1238.11478648,"data":"x_c3_scratch_raw        features_logistic    False log_score    -0.0061      -0.6502    0.5278       13 -0.1526   0.1408 166\n"}
+,{"stream_name":"stdout","time":1238.114790142,"data":"x_c3_scratch_raw             features_gbm    False log_score     0.0796       0.1713    0.8669       13 -0.0087   0.1718 166\n"}
+,{"stream_name":"stdout","time":1238.114794123,"data":"x_c3_scratch_raw features_logistic_pooled    False log_score     0.1205       1.5802    0.1400       13  0.0633   0.2132 166\n"}
+,{"stream_name":"stdout","time":1238.114798012,"data":"x_c3_scratch_raw cnn_scratch_company_only    False log_score     0.0420       1.5440    0.1485       13  0.0167   0.0690 166\n"}
+,{"stream_name":"stdout","time":1238.11480197,"data":"x_c3_scratch_raw    cnn_pre_all_finetuned    False log_score    -0.1083      -2.2546    0.0436       13 -0.1676  -0.0419 166\n"}
+,{"stream_name":"stdout","time":1238.11480595,"data":" x_c3_scratch_ts  prior_class_frequencies    False log_score     0.0423      -0.3695    0.7182       13 -0.0116   0.0934 166\n"}
+,{"stream_name":"stdout","time":1238.114810314,"data":" x_c3_scratch_ts        features_logistic    False log_score    -0.1080      -1.8209    0.0936       13 -0.2922   0.0663 166\n"}
+,{"stream_name":"stdout","time":1238.114814337,"data":" x_c3_scratch_ts             features_gbm    False log_score    -0.0223      -1.0620    0.3092       13 -0.1353   0.0809 166\n"}
+,{"stream_name":"stdout","time":1238.114818346,"data":" x_c3_scratch_ts features_logistic_pooled    False log_score     0.0186       0.3363    0.7425       13 -0.0429   0.1046 166\n"}
+,{"stream_name":"stdout","time":1238.114822414,"data":" x_c3_scratch_ts cnn_scratch_company_only    False log_score    -0.0598      -2.5708    0.0245       13 -0.1136  -0.0164 166\n"}
+,{"stream_name":"stdout","time":1238.114826424,"data":" x_c3_scratch_ts    cnn_pre_all_finetuned    False log_score    -0.2101      -4.1076    0.0015       13 -0.3076  -0.1168 166\n"}
+,{"stream_name":"stdout","time":1238.114830198,"data":"   x_c5_zero_raw  prior_class_frequencies    False log_score    -0.0114      -0.0930    0.9274       13 -0.0506   0.0258 166\n"}
+,{"stream_name":"stdout","time":1238.114833814,"data":"   x_c5_zero_raw        features_logistic    False log_score    -0.1617      -1.7219    0.1107       13 -0.3394   0.0052 166\n"}
+,{"stream_name":"stdout","time":1238.114837449,"data":"   x_c5_zero_raw             features_gbm    False log_score    -0.0760      -1.3918    0.1892       13 -0.1754   0.0054 166\n"}
+,{"stream_name":"stdout","time":1238.114841266,"data":"   x_c5_zero_raw features_logistic_pooled    False log_score    -0.0351       0.6962    0.4996       13 -0.1013   0.0519 166\n"}
+,{"stream_name":"stdout","time":1238.114844666,"data":"   x_c5_zero_raw cnn_scratch_company_only    False log_score    -0.1135      -0.4505    0.6604       13 -0.1843  -0.0355 166\n"}
+,{"stream_name":"stdout","time":1238.114848753,"data":"   x_c5_zero_raw    cnn_pre_all_finetuned    False log_score    -0.2638      -1.9263    0.0781       13 -0.3668  -0.1511 166\n"}
+,{"stream_name":"stdout","time":1238.114852697,"data":"    x_c5_zero_ts  prior_class_frequencies    False log_score    -0.0101      -0.0107    0.9916       13 -0.0499   0.0282 166\n"}
+,{"stream_name":"stdout","time":1238.114860186,"data":"    x_c5_zero_ts        features_logistic    False log_score    -0.1604      -1.6817    0.1184       13 -0.3380   0.0063 166\n"}
+,{"stream_name":"stdout","time":1238.114864392,"data":"    x_c5_zero_ts             features_gbm    False log_score    -0.0747      -1.3298    0.2083       13 -0.1745   0.0067 166\n"}
+,{"stream_name":"stdout","time":1238.114868068,"data":"    x_c5_zero_ts features_logistic_pooled    False log_score    -0.0338       0.7278    0.4807       13 -0.1004   0.0541 166\n"}
+,{"stream_name":"stdout","time":1238.114871921,"data":"    x_c5_zero_ts cnn_scratch_company_only    False log_score    -0.1122      -0.4157    0.6850       13 -0.1835  -0.0329 166\n"}
+,{"stream_name":"stdout","time":1238.114876213,"data":"    x_c5_zero_ts    cnn_pre_all_finetuned    False log_score    -0.2625      -1.8781    0.0849       13 -0.3661  -0.1485 166\n"}
+,{"stream_name":"stdout","time":1238.114881412,"data":"   x_c5_fine_raw  prior_class_frequencies    False log_score     0.1058       0.6541    0.5254       13  0.0394   0.1592 166\n"}
+,{"stream_name":"stdout","time":1238.114885537,"data":"   x_c5_fine_raw        features_logistic    False log_score    -0.0444      -1.1933    0.2558       13 -0.2164   0.0912 166\n"}
+,{"stream_name":"stdout","time":1238.114889208,"data":"   x_c5_fine_raw             features_gbm    False log_score     0.0413      -0.2321    0.8203       13 -0.0777   0.1267 166\n"}
+,{"stream_name":"stdout","time":1238.114893079,"data":"   x_c5_fine_raw features_logistic_pooled    False log_score     0.0821       1.4285    0.1787       13  0.0128   0.1715 166\n"}
+,{"stream_name":"stdout","time":1238.11489719,"data":"   x_c5_fine_raw cnn_scratch_company_only    False log_score     0.0037       0.1970    0.8472       13 -0.0667   0.0532 166\n"}
+,{"stream_name":"stdout","time":1238.114901261,"data":"   x_c5_fine_raw    cnn_pre_all_finetuned    False log_score    -0.1466      -3.4154    0.0051       13 -0.2311  -0.0846 166\n"}
+,{"stream_name":"stdout","time":1238.114905752,"data":"    x_c5_fine_ts  prior_class_frequencies     True log_score     0.0652      -0.0602    0.9530       13  0.0000   0.1076 166\n"}
+,{"stream_name":"stdout","time":1238.114910417,"data":"    x_c5_fine_ts        features_logistic     True log_score    -0.0850      -1.7043    0.1141       13 -0.2696   0.0640 166\n"}
+,{"stream_name":"stdout","time":1238.114914521,"data":"    x_c5_fine_ts             features_gbm     True log_score     0.0007      -0.8157    0.4305       13 -0.1234   0.0861 166\n"}
+,{"stream_name":"stdout","time":1238.114918686,"data":"    x_c5_fine_ts features_logistic_pooled     True log_score     0.0415       0.7073    0.4929       13 -0.0278   0.1217 166\n"}
+,{"stream_name":"stdout","time":1238.11492282,"data":"    x_c5_fine_ts cnn_scratch_company_only     True log_score    -0.0369      -1.4075    0.1846       13 -0.1090   0.0031 166\n"}
+,{"stream_name":"stdout","time":1238.114926655,"data":"    x_c5_fine_ts    cnn_pre_all_finetuned     True log_score    -0.1872      -4.1738    0.0013       13 -0.2827  -0.1153 166\n"}
+,{"stream_name":"stdout","time":1238.114930948,"data":"x_c5_scratch_raw  prior_class_frequencies    False log_score     0.1425       1.0517    0.3137       13  0.0816   0.2096 166\n"}
+,{"stream_name":"stdout","time":1238.114935541,"data":"x_c5_scratch_raw        features_logistic    False log_score    -0.0077      -0.7144    0.4887       13 -0.1601   0.1378 166\n"}
+,{"stream_name":"stdout","time":1238.114939329,"data":"x_c5_scratch_raw             features_gbm    False log_score     0.0780       0.1985    0.8460       13 -0.0193   0.1775 166\n"}
+,{"stream_name":"stdout","time":1238.114943518,"data":"x_c5_scratch_raw features_logistic_pooled    False log_score     0.1189       1.7433    0.1068       13  0.0450   0.2341 166\n"}
+,{"stream_name":"stdout","time":1238.114952031,"data":"x_c5_scratch_raw cnn_scratch_company_only    False log_score     0.0404       1.4504    0.1726       13 -0.0086   0.0973 166\n"}
+,{"stream_name":"stdout","time":1238.114956623,"data":"x_c5_scratch_raw    cnn_pre_all_finetuned    False log_score    -0.1099      -3.2268    0.0073       13 -0.1791  -0.0362 166\n"}
+,{"stream_name":"stdout","time":1238.114960837,"data":" x_c5_scratch_ts  prior_class_frequencies    False log_score     0.0608      -0.0362    0.9717       13  0.0109   0.1093 166\n"}
+,{"stream_name":"stdout","time":1238.114964912,"data":" x_c5_scratch_ts        features_logistic    False log_score    -0.0894      -1.7114    0.1127       13 -0.2698   0.0791 166\n"}
+,{"stream_name":"stdout","time":1238.114969131,"data":" x_c5_scratch_ts             features_gbm    False log_score    -0.0037      -0.8174    0.4296       13 -0.1127   0.0952 166\n"}
+,{"stream_name":"stdout","time":1238.114973346,"data":" x_c5_scratch_ts features_logistic_pooled    False log_score     0.0371       0.8064    0.4357       13 -0.0281   0.1267 166\n"}
+,{"stream_name":"stdout","time":1238.114977862,"data":" x_c5_scratch_ts cnn_scratch_company_only    False log_score    -0.0413      -1.5653    0.1435       13 -0.0951   0.0018 166\n"}
+,{"stream_name":"stdout","time":1238.114982044,"data":" x_c5_scratch_ts    cnn_pre_all_finetuned    False log_score    -0.1916      -4.3761    0.0009       13 -0.2817  -0.1036 166\n"}
+,{"stream_name":"stdout","time":1238.114986114,"data":"    x_c3_fine_ts          x_c3_scratch_ts     True log_score     0.0232       1.2119    0.2489       13 -0.0268   0.0629 166\n"}
+,{"stream_name":"stdout","time":1238.114990117,"data":"    x_c3_zero_ts          x_c3_scratch_ts    False log_score    -0.0461       0.2033    0.8423       13 -0.1070   0.0117 166\n"}
+,{"stream_name":"stdout","time":1238.114994198,"data":"    x_c5_fine_ts          x_c5_scratch_ts     True log_score     0.0044      -0.1436    0.8882       13 -0.0313   0.0337 166\n"}
+,{"stream_name":"stdout","time":1238.114999221,"data":"    x_c5_zero_ts          x_c5_scratch_ts    False log_score    -0.0709       0.0227    0.9823       13 -0.1234  -0.0111 166\n"}
+,{"stream_name":"stdout","time":1238.115003693,"data":"    x_c5_fine_ts             x_c3_fine_ts     True log_score    -0.0002      -0.3997    0.6964       13 -0.0265   0.0221 166\n"}
+,{"stream_name":"stdout","time":1238.11500797,"data":"    x_c5_zero_ts             x_c3_zero_ts    False log_score    -0.0063       0.7732    0.4544       13 -0.0199   0.0110 166\n"}
+,{"stream_name":"stderr","time":1245.446897423,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1245.446927401,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1245.733828845,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1245.73385589,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1246.590076063,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1247.590863834,"data":"[NbConvertApp] Writing 470082 bytes to __results__.html\n"}
+]
