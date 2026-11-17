@@ -2,6 +2,9 @@
 values and release times are not human-verified yet.
 
     python tools/run_m6.py            (needs tools/run_m4.py outputs; tools/download_eps.py for the EPS control)
+    python tools/run_m6.py --eps-main factset
+                                      A2 (docs/preregistration_17nov.md): FactSet EPS (tools/build_eps_factset.py) is the
+                                      main EPS control, Yahoo a robustness row. Without the flag the output is as before.
 
 Writes data/processed/eventstudy.parquet, reports/tables/m6_*.csv and reports/figures/m6_car_on_surprise.png.
 
@@ -45,6 +48,12 @@ eps_file = RAW / "eps" / "yahoo_earnings_dates.csv"
 eps = pd.read_csv(eps_file) if eps_file.exists() else pd.DataFrame(columns=["ticker", "earnings_ts", "eps_estimate", "eps_reported"])
 eps["date"] = pd.to_datetime(eps.earnings_ts.astype(str).str.slice(0, 10))                        # Yahoo's local (ET) date
 eps = eps.dropna(subset=["eps_estimate", "eps_reported"])
+EPS_MAIN = sys.argv[sys.argv.index("--eps-main") + 1] if "--eps-main" in sys.argv else "yahoo"
+assert EPS_MAIN in ("yahoo", "factset"), "--eps-main must be yahoo or factset"
+EPS_LABEL = "FactSet" if EPS_MAIN == "factset" else "Yahoo, unverified"
+fs_file = ROOT / "data" / "reference" / "eps_factset.csv"          # A2, built by tools/build_eps_factset.py
+assert EPS_MAIN == "yahoo" or fs_file.exists(), "run tools/build_eps_factset.py first"
+fs = pd.read_csv(fs_file).set_index("event_ticker") if fs_file.exists() else pd.DataFrame(columns=["eps_surprise_per_share", "check_actual_basis"])
 
 # ----------------------------------------------------------------------------- one row per event
 rows = []
@@ -90,6 +99,9 @@ for e in events[events.event_study_ok].itertuples():
     px = close[e.stock_ticker].iloc[i - 1] if i > 0 else np.nan
     row["eps_surprise"] = (c.eps_reported.iloc[0] - c.eps_estimate.iloc[0]) / px if len(c) and e.release_type == "with_earnings" else np.nan
     row["eps_source"] = "yahoo_earnings_dates (unverified)" if pd.notna(row["eps_surprise"]) else ""
+    # A2: FactSet surprise per share (consensus strictly before the release date), scaled the same way
+    row["eps_surprise_factset"] = fs.eps_surprise_per_share.get(e.event_ticker, np.nan) / px if e.release_type == "with_earnings" else np.nan
+    row["eps_factset_check_basis"] = bool(fs.check_actual_basis.get(e.event_ticker, False))
     rows.append(row)
 t = pd.DataFrame(rows)
 t["abs_car_0_1"] = t.car_0_1.abs()
@@ -97,6 +109,12 @@ t["log_implied_sd"] = np.log(t.implied_sd_rel)      # logs: the ratio is right-s
 t["standalone"] = t.release_type != "with_earnings"
 lo, hi = t.eps_surprise.quantile([0.01, 0.99])
 t["eps_surprise"] = t.eps_surprise.clip(lo, hi)                                                    # winsorised 1/99
+t["eps_surprise_yahoo"] = t.eps_surprise
+lo, hi = t.eps_surprise_factset.quantile([0.01, 0.99])
+t["eps_surprise_factset"] = t.eps_surprise_factset.clip(lo, hi)                                    # winsorised 1/99, as Yahoo
+if EPS_MAIN == "factset":                                                                          # A2: FactSet is the main EPS surprise
+    t["eps_surprise"] = t.eps_surprise_factset
+    t["eps_source"] = np.where(t.eps_surprise.notna(), "factset", "")
 t["d_median_std"] = t.d_median / t.d_median.std()      # in cross-sectional SDs (a constant: scaling only)
 t["n_same_day"] = t.groupby("day0").stock_ticker.transform("nunique")
 t["signed_car_0_1"] = np.sign(t.z_pit) * t.car_0_1
@@ -160,7 +178,14 @@ for sname, s in SAMPLES.items():
         s.assign(a=s.z_pit.abs()).sort_values("a").drop_duplicates(["stock_ticker", "day0"], keep="last"), "car_0_1", "z_pit")
     e = s[~s.standalone & s.eps_surprise.notna()]
     reg("F10: same events, no EPS control", sname, "with earnings, EPS available", e, "car_0_1", "z_pit")
-    reg("F10: with EPS surprise control (Yahoo, unverified)", sname, "with earnings, EPS available", e, "car_0_1", "z_pit", ("eps_surprise",))
+    reg(f"F10: with EPS surprise control ({EPS_LABEL})", sname, "with earnings, EPS available", e, "car_0_1", "z_pit", ("eps_surprise",))
+    if EPS_MAIN == "factset":      # A2 robustness rows
+        e2 = e[~e.eps_factset_check_basis]
+        reg("F10 robustness: same events, no EPS control (FactSet without 'check actual basis' rows)", sname, "with earnings, EPS available", e2, "car_0_1", "z_pit")
+        reg("F10 robustness: with FactSet EPS control, without 'check actual basis' rows", sname, "with earnings, EPS available", e2, "car_0_1", "z_pit", ("eps_surprise",))
+        ey = s[~s.standalone & s.eps_surprise_yahoo.notna()]
+        reg("F10 robustness: same events, no EPS control (Yahoo sample)", sname, "with earnings, EPS available", ey, "car_0_1", "z_pit")
+        reg("F10 robustness: with EPS surprise control (Yahoo, unverified)", sname, "with earnings, EPS available", ey, "car_0_1", "z_pit", ("eps_surprise_yahoo",))
     # second moments: all events, headcount KPIs included (unsigned)
     reg("|CAR[0,+1]| on log implied dispersion", sname, "all releases", s, "abs_car_0_1", "log_implied_sd")
     reg("|CAR[0,+1]| on log implied dispersion + stock volatility", sname, "all releases", s, "abs_car_0_1", "log_implied_sd", ("resid_sd",))

@@ -21,7 +21,10 @@ checks"). Do exactly this, in order:
 ## Prompt 2 (Fable 5.2): code for the pre-registered additions (do not run on new data yet)
 
 ```
-Read docs/preregistration_17nov.md in full. Implement the code it needs, without changing any existing
+First commit, on their own, the data files collected after the tag (data/reference/factset_kpi_consensus_raw.csv,
+factset_kpi_units.csv, analyst_kpi_consensus.csv, factset_eps_consensus_raw.csv and the A1/A2 entry in docs/decisions.md)
+with the message "A1/A2 FactSet data collected after tag frozen-2026-11-17", and push.
+Then read docs/preregistration_17nov.md in full. Implement the code it needs, without changing any existing
 estimation function in src/ (the tag frozen-2026-11-17 must keep scoring the same way). Write tests first
 where it makes sense; pytest -q must pass. Do not run anything on data that does not exist yet.
 

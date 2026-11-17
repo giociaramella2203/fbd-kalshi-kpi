@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from kpi import benchmarks as bm
 from kpi import density as dn
 from kpi import evaluation as ev
+from kpi import prereg as pr
 from kpi.io import INTERIM, RAW, ROOT
 
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
@@ -153,7 +154,30 @@ for label, m in SETS:
                          geo_mean_ratio_across_firms=ev.geo_mean_ratio(t.crowd, t.analysts, t.stock_ticker),
                          median_days_before_release=t.days_before_release.median(), max_gap_days_vs_crowd=t.gap_days_vs_crowd.abs().max(),
                          median_n_estimates=t.n_estimates.median(), status="SECONDARY; tests need >= 3 events (>= 5 weeks for the bootstrap interval)"))
+
+# A1 (docs/preregistration_17nov.md, tag frozen-2026-11-17): the pre-registered headline row and robustness rows, appended
+# after the rows above (which stay as they were). Headline = level KPIs, crowd main sample, FactSet snapshot within 1 day of
+# the crowd's, note rule; decision rule in kpi.prereg.a1_verdict; tests only with >= 10 events in >= 5 weeks.
+batch1 = {s.strip() for s in (ROOT / "data" / "reference" / "factset_batch1_events.txt").read_text().splitlines() if s.strip() and not s.startswith("#")}
+level, near = ~j.percent, j.gap_days_vs_crowd.abs() <= 1
+head = j.headline_sample & j.quality_ok & near
+A1 = [("A1 HEADLINE: level KPIs, crowd main sample, FactSet within 1 day", head & level),
+      ("A1 robustness 1: new events only (not in the 16 Nov batch)", head & level & ~j.index.isin(batch1)),
+      ("A1 robustness 3: without Tesla", head & level & (j.stock_ticker != "TSLA")),
+      ("A1 robustness 4a: all crowd densities (full sample), level KPIs", j.headline_sample & near & level),
+      ("A1 robustness 4b: percent KPIs (error in points), crowd main sample", head & j.percent)]
+for label, m in A1:
+    rows.append(dict(sample=label, kpi_type="percent (error in points)" if "percent" in label else "level (log error)",
+                     **pr.a1_row(j[m]), status="SECONDARY, PRE-REGISTERED 17 Nov (A1)"))
+fv = pr.firm_vote(j[head & level].d, j[head & level].stock_ticker)
+rows.append(dict(sample="A1 robustness 2: one vote per firm (mean d within firm, exact sign test across firms)", kpi_type="level (log error)",
+                 n_events=int((head & level).sum()), n_firms=fv["n_firms"], crowd_win_rate=fv["share_firms_crowd_closer"], win_binom_p=fv["sign_test_p"],
+                 verdict=("descriptive only (fewer than 10 firms)" if fv["n_firms"] < pr.MIN_EVENTS else
+                          "crowd closer in most firms" if fv["sign_test_p"] < 0.05 and fv["firms_crowd_closer"] > fv["n_firms"] / 2 else
+                          "analysts closer in most firms" if fv["sign_test_p"] < 0.05 else "no detectable difference"),
+                 status="SECONDARY, PRE-REGISTERED 17 Nov (A1); crowd_win_rate = share of firms, win_binom_p = sign test across firms"))
 pd.DataFrame(rows).to_csv(TAB / "m4_analysts.csv", index=False)
+print("A1 verdict (pre-registered headline):", rows[-6]["verdict"], "|", {k: rows[-6][k] for k in ("n_events", "n_firms", "n_weeks", "mean_d", "dm_hln_p", "week_block_p")})
 
 # ----------------------------------------------------------------------------- PIT (T-1)
 st = strikes[strikes.snapshot == "T-1"]

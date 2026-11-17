@@ -8,6 +8,12 @@ MODE = "pretrain" -> non-company ladder events (economics, financials, climate, 
                      sampled with an equal cap per series, at random within a series (fixed seed).
                      Split into shards so each Kaggle run stays under the time limit.
 
+MODE = "company_new"  -> A3 (docs/preregistration_17nov.md): as "company", but only events whose last market closes
+                     on or after SETTLED_AFTER (UTC date). Same output files and columns as "company".
+MODE = "company_open" -> A4: OPEN company KPI ladders: every strike with last trade, bid, ask, volume, open
+                     interest and close time at the snapshot (column snapshot_utc), plus hourly candles up to
+                     the snapshot. Extra output: snapshot.json.
+
 Do not edit MODE / SHARD by hand: `python push.py company` or `python push.py pretrain <shard>`
 writes them and pushes to one Kaggle kernel per run (fbd-kalshi-company, fbd-kalshi-pretrain-0..3).
 
@@ -35,7 +41,8 @@ import pandas as pd
 import requests
 
 # ------------------------------------------------------------------ CONFIG (edit before pushing)
-MODE = "company"            # "company", "pretrain", "extra_count" or "extra"   (set by push.py)
+MODE = "company"            # "company", "company_new", "company_open", "pretrain", "extra_count" or "extra"   (set by push.py)
+SETTLED_AFTER = None        # company_new: "YYYY-MM-DD" (UTC); events whose last market closes on or after it (set by push.py)
 SHARD, N_SHARDS = 0, 1      # pretrain: 4 shards, one kernel each (set by push.py)
 EXTRA_SERIES = []           # extra modes: [(series_ticker, bucket)] of the daily climate / financials series (set by push.py)
 SEED = 20598                # fixed seed for the pre-train sample
@@ -167,6 +174,20 @@ def settled_markets(series_ticker, max_pages=None):
     return out
 
 
+def open_markets(series_ticker):
+    """Markets of a series that are still open (A4 live snapshot)."""
+    out = paginate("/markets", {"series_ticker": series_ticker, "status": "open"}, "markets")
+    for m in out:
+        m["_source"] = "live"
+    return out
+
+
+def closes_after(ms, date):
+    """True if the last market of an event closes on or after `date` (UTC calendar date)."""
+    c = [pd.Timestamp(m["close_time"]) for m in ms if m.get("close_time")]
+    return bool(c) and max(c) >= pd.Timestamp(date, tz="UTC")
+
+
 def to_ts(x):
     if not x:
         return None
@@ -225,6 +246,8 @@ MARKET_FIELDS = ["ticker", "event_ticker", "title", "subtitle", "yes_sub_title",
                  "strike_type", "floor_strike", "cap_strike", "custom_strike",
                  "volume", "volume_fp", "open_interest", "open_interest_fp",
                  "last_price", "last_price_dollars", "rules_primary", "rules_secondary", "_source"]
+QUOTE_FIELDS = ["yes_bid", "yes_ask", "yes_bid_dollars", "yes_ask_dollars", "no_bid", "no_ask", "no_bid_dollars",
+                "no_ask_dollars", "volume_24h", "volume_24h_fp", "liquidity", "liquidity_dollars"]   # company_open only
 
 
 def main():
@@ -234,7 +257,7 @@ def main():
     if extra:
         chosen = [dict(ticker=t, _bucket=b) for t, b in EXTRA_SERIES]
         print(f"{MODE}: {len(chosen)} series, {len(have)} events already in the dataset")
-    elif MODE == "company":
+    elif MODE.startswith("company"):
         chosen = [dict(s, _bucket="company") for s in series if is_company_series(s)]
     else:
         chosen = []
@@ -253,11 +276,13 @@ def main():
     for s in chosen:
         if out_of_time():
             break
-        mk = settled_markets(s["ticker"], max_pages=20 if MODE == "pretrain" else None)
+        mk = open_markets(s["ticker"]) if MODE == "company_open" else settled_markets(s["ticker"], max_pages=20 if MODE == "pretrain" else None)
         by_event = {}
         for m in mk:
             by_event.setdefault(m.get("event_ticker"), []).append(m)
         ladders = [e for e, ms in by_event.items() if e and len(ms) >= LADDER_MIN_STRIKES]
+        if MODE == "company_new":
+            ladders = [e for e in ladders if closes_after(by_event[e], SETTLED_AFTER)]
         counts.append(dict(series_ticker=s["ticker"], bucket=s["_bucket"], events_listed=len(ladders), events_already=sum(e in have for e in ladders),
                            events_remaining=sum(e not in have for e in ladders), markets_remaining=sum(len(by_event[e]) for e in ladders if e not in have)))
         ladders = [e for e in ladders if e not in have]
@@ -290,14 +315,19 @@ def main():
                 todo.extend((st, bucket, m) for m in ms)
     print(f"markets to download: {len(todo)}; events per bucket (this shard): {per_bucket_count}")
 
+    snap = datetime.now(timezone.utc)                       # company_open: the snapshot time of every quote
+    fields = MARKET_FIELDS + QUOTE_FIELDS if MODE == "company_open" else MARKET_FIELDS
     mrows, crows, part, done, no_candles = [], [], 0, 0, 0
     for st, bucket, m in todo:
         if out_of_time():
             break
-        rec = {k: m.get(k) for k in MARKET_FIELDS}
+        rec = {k: m.get(k) for k in fields}
         rec.update(series_ticker=st, bucket=bucket)
+        if MODE == "company_open":
+            rec["snapshot_utc"] = snap.isoformat()
+            m = dict(m, close_time=snap.isoformat())         # candles up to the snapshot, not to the future close
         mrows.append(rec)
-        got = candles(st, m, company=MODE == "company")
+        got = candles(st, m, company=MODE.startswith("company"))
         no_candles += not got
         crows.extend(got)
         done += 1
@@ -310,6 +340,8 @@ def main():
         pd.DataFrame(mrows).to_parquet(f"{OUT}/markets_part{part:03d}.parquet", index=False)
         pd.DataFrame(crows).to_parquet(f"{OUT}/candles_part{part:03d}.parquet", index=False)
 
+    if MODE == "company_open":
+        json.dump({"snapshot_utc": snap.isoformat(), "markets": done}, open(f"{OUT}/snapshot.json", "w"), indent=2)
     left = [m.get("ticker") for _, _, m in todo[done:]]
     json.dump({"mode": MODE, "shard": SHARD, "n_shards": N_SHARDS,
                "finished_utc": datetime.now(timezone.utc).isoformat(),

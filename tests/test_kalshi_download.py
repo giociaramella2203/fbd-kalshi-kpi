@@ -56,3 +56,16 @@ def test_flat():
 def test_push_fills_config():
     code = push.configured((KDIR / "kalshi_download.py").read_text(encoding="utf-8"), "pretrain", 3, 4)
     assert 'MODE = "pretrain"' in code and "SHARD, N_SHARDS = 3, 4" in code
+
+
+def test_push_fills_company_new_and_open():
+    code = (KDIR / "kalshi_download.py").read_text(encoding="utf-8")
+    new = push.configured(code, "company_new", 0, 1, settled_after="2026-11-17")
+    assert 'MODE = "company_new"' in new and "SETTLED_AFTER = '2026-11-17'" in new
+    assert "SETTLED_AFTER = None" in push.configured(code, "company_open", 0, 1)
+
+
+def test_closes_after():
+    ms = [{"close_time": "2026-11-16T20:00:00Z"}, {"close_time": "2026-11-18T01:00:00Z"}]
+    assert kd.closes_after(ms, "2026-11-17") and not kd.closes_after(ms, "2026-11-19")
+    assert not kd.closes_after([{"close_time": None}], "2026-11-17")

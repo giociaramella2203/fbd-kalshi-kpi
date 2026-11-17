@@ -2,6 +2,9 @@
 file was written. M4 and M6 stay the headline. PROVISIONAL: nothing is human-verified yet.
 
     python tools/run_m6b.py        (needs the outputs of tools/run_m4.py and tools/run_m6.py)
+    python tools/run_m6b.py --eps-main factset
+                                   A2 (docs/preregistration_17nov.md): M6b-3 with the FactSet EPS surprise as the main rows and
+                                   Yahoo as a robustness row; needs `tools/run_m6.py --eps-main factset` first. Without the flag: as before.
 
   M6b-1  Where is the crowd accurate?      -> reports/tables/m6b_1_groups.csv, m6b_1_regression.csv
   M6b-2  The final hours before the release -> reports/tables/m6b_2_final_hours.csv, m6b_2_summary.csv
@@ -27,6 +30,8 @@ from kpi.io import INTERIM, ROOT
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
 BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
 N_DRAWS = 9999
+EPS_MAIN = sys.argv[sys.argv.index("--eps-main") + 1] if "--eps-main" in sys.argv else "yahoo"
+assert EPS_MAIN in ("yahoo", "factset"), "--eps-main must be yahoo or factset"
 ET = "America/New_York"
 
 
@@ -263,6 +268,9 @@ t = pd.read_parquet(PROC / "eventstudy.parquet")
 t["volume_contracts"] = t.event_ticker.map(events.volume_contracts)
 # tools/audit_eps_alignment.py: does Yahoo's report date / hour agree with our release (day 0)?
 t["eps_alignment_ok"] = t.event_ticker.map(pd.read_csv(TAB / "m6b_3_eps_alignment.csv").set_index("event_ticker").alignment_ok).fillna(False).astype(bool)
+if EPS_MAIN == "factset":
+    assert (t.eps_source.isin(["factset", ""])).all(), "eventstudy.parquet was not built with `run_m6.py --eps-main factset`"
+    ty = t[~t.standalone].assign(eps_surprise=t.eps_surprise_yahoo).dropna(subset=["car_0_1", "eps_surprise", "z_pit"])   # A2 robustness: Yahoo
 t = t[~t.standalone].dropna(subset=["car_0_1", "eps_surprise", "z_pit"])
 
 
@@ -273,31 +281,36 @@ def r2_stats(g):
     return [ev.r2(y, e), ev.r2(y, z), ev.r2(y, both), ev.r2(y, both) - ev.r2(y, e)]
 
 
-rows, r2_plot = [], {}
+rows, r2_plot, specs3 = [], {}, []
 for sname, s in (("main (day 0 confident)", t[t.day0_confident]), ("full", t)):
     one = s.sort_values("volume_contracts").drop_duplicates(["stock_ticker", "day0"], keep="last")
-    for unit, g in (("event", s), ("one event per firm-day (largest Kalshi volume)", one),
-                    ("NOT PRE-REGISTERED: only events whose Yahoo EPS date and hour agree with our release", s[s.eps_alignment_ok])):
-        y, e, z = g.car_0_1.values, g.eps_surprise.values, g.z_pit.values
-        m1, m2, m3 = (es.surprise_regression(g, "car_0_1", x, k, n=N_DRAWS) for x, k in (("eps_surprise", ()), ("z_pit", ()), ("z_pit", ("eps_surprise",))))
-        point = r2_stats(g)
-        boot = ev.block_bootstrap(g[["car_0_1", "eps_surprise", "z_pit", "week"]], "week", r2_stats, n=N_DRAWS)
-        lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
-        r2_plot[(sname, unit)] = (point, lo, hi, len(g))
-        rows.append(dict(
-            source="this project (PROVISIONAL; EPS estimate from Yahoo, unverified)", sample=sname, unit=unit, n=len(g), n_weeks=g.week.nunique(),
-            n_firms=g.stock_ticker.nunique(),
-            beta_eps_alone=m1["beta"], se_eps_alone=m1["se"], p_wild_eps_alone=m1["p_wild"],
-            beta_crowd_alone=m2["beta"], se_crowd_alone=m2["se"], p_wild_crowd_alone=m2["p_wild"],
-            beta_crowd_joint=m3["beta"], se_crowd_joint=m3["se"], p_wild_crowd_joint=m3["p_wild"],
-            beta_eps_joint=m3.get("beta_eps_surprise"), se_eps_joint=m3.get("se_eps_surprise"),
-            r2_eps_alone=point[0], r2_crowd_alone=point[1], r2_both=point[2],
-            adj_r2_eps_alone=ev.r2(y, e, adjusted=True), adj_r2_crowd_alone=ev.r2(y, z, adjusted=True), adj_r2_both=ev.r2(y, np.column_stack([e, z]), adjusted=True),
-            incremental_r2_crowd_over_eps=point[3], incremental_r2_ci95_lo=lo[3], incremental_r2_ci95_hi=hi[3],
-            r2_both_over_r2_eps=point[2] / point[0] if point[0] > 0 else np.nan,
-            r2_eps_ci95=f"{lo[0]:.4f}-{hi[0]:.4f}", r2_crowd_ci95=f"{lo[1]:.4f}-{hi[1]:.4f}", r2_both_ci95=f"{lo[2]:.4f}-{hi[2]:.4f}",
-            p_perm_incremental_within_week=ev.incremental_r2_perm_p(y, e, z, g.week.values, n=N_DRAWS),
-            p_perm_incremental_unrestricted=ev.incremental_r2_perm_p(y, e, z, None, n=N_DRAWS)))
+    specs3 += [(sname, "event", s), (sname, "one event per firm-day (largest Kalshi volume)", one)]
+    if EPS_MAIN == "yahoo":
+        specs3.append((sname, "NOT PRE-REGISTERED: only events whose Yahoo EPS date and hour agree with our release", s[s.eps_alignment_ok]))
+    else:                                                                 # A2 robustness rows
+        specs3.append((sname, "A2 robustness: FactSet EPS without 'check actual basis' rows", s[~s.eps_factset_check_basis.astype(bool)]))
+        specs3.append((sname, "A2 robustness: Yahoo EPS (unverified) instead of FactSet", ty[ty.day0_confident] if sname.startswith("main") else ty))
+for sname, unit, g in specs3:
+    y, e, z = g.car_0_1.values, g.eps_surprise.values, g.z_pit.values
+    m1, m2, m3 = (es.surprise_regression(g, "car_0_1", x, k, n=N_DRAWS) for x, k in (("eps_surprise", ()), ("z_pit", ()), ("z_pit", ("eps_surprise",))))
+    point = r2_stats(g)
+    boot = ev.block_bootstrap(g[["car_0_1", "eps_surprise", "z_pit", "week"]], "week", r2_stats, n=N_DRAWS)
+    lo, hi = np.percentile(boot, [2.5, 97.5], axis=0)
+    r2_plot[(sname, unit)] = (point, lo, hi, len(g))
+    rows.append(dict(
+        source="this project (PROVISIONAL; EPS estimate from Yahoo, unverified)" if EPS_MAIN == "yahoo" or "Yahoo" in unit else "this project (A2: EPS estimate from FactSet)", sample=sname, unit=unit, n=len(g), n_weeks=g.week.nunique(),
+        n_firms=g.stock_ticker.nunique(),
+        beta_eps_alone=m1["beta"], se_eps_alone=m1["se"], p_wild_eps_alone=m1["p_wild"],
+        beta_crowd_alone=m2["beta"], se_crowd_alone=m2["se"], p_wild_crowd_alone=m2["p_wild"],
+        beta_crowd_joint=m3["beta"], se_crowd_joint=m3["se"], p_wild_crowd_joint=m3["p_wild"],
+        beta_eps_joint=m3.get("beta_eps_surprise"), se_eps_joint=m3.get("se_eps_surprise"),
+        r2_eps_alone=point[0], r2_crowd_alone=point[1], r2_both=point[2],
+        adj_r2_eps_alone=ev.r2(y, e, adjusted=True), adj_r2_crowd_alone=ev.r2(y, z, adjusted=True), adj_r2_both=ev.r2(y, np.column_stack([e, z]), adjusted=True),
+        incremental_r2_crowd_over_eps=point[3], incremental_r2_ci95_lo=lo[3], incremental_r2_ci95_hi=hi[3],
+        r2_both_over_r2_eps=point[2] / point[0] if point[0] > 0 else np.nan,
+        r2_eps_ci95=f"{lo[0]:.4f}-{hi[0]:.4f}", r2_crowd_ci95=f"{lo[1]:.4f}-{hi[1]:.4f}", r2_both_ci95=f"{lo[2]:.4f}-{hi[2]:.4f}",
+        p_perm_incremental_within_week=ev.incremental_r2_perm_p(y, e, z, g.week.values, n=N_DRAWS),
+        p_perm_incremental_unrestricted=ev.incremental_r2_perm_p(y, e, z, None, n=N_DRAWS)))
 GC = dict(r2_eps_alone=0.036, r2_both=0.058)                              # as quoted in docs/methodology.md; to re-read in the paper (M9 list)
 rows.append(dict(source="Gomez-Cram, Guo, Jensen & Kung (2025), as quoted in docs/methodology.md (not re-read in the paper): analyst EPS surprise, "
                         "then + Polymarket EPS-beat surprise", sample="their sample", unit="firm-quarter", **GC,
