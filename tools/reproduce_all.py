@@ -2,7 +2,8 @@
 
     python tools/reproduce_all.py                      local steps only (needs data/raw already in place)
     python tools/reproduce_all.py --with-downloads     first re-download the free non-Kalshi data (needs internet)
-    python tools/reproduce_all.py --eps factset        A2: FactSet EPS as the main EPS surprise (docs/preregistration_17nov.md)
+    python tools/reproduce_all.py --eps yahoo          the pre-A2 version: Yahoo EPS as the main EPS surprise (default since the A2 run
+                                                       of 17 Nov: FactSet, docs/preregistration_17nov.md, as in the committed tables)
     python tools/reproduce_all.py --dry-run            list the steps and what each needs, run nothing
     python tools/reproduce_all.py --only m7            one step;  --from m6   from that step to the end
 
@@ -13,8 +14,7 @@ data/raw/kalshi/ and reports/tables/cnn/. The script stops with a message if dat
 Every step is an existing script, run with the same arguments as in decisions.md; seeds are fixed (20598), so a re-run writes
 the same numbers. `python -m kpi.events` rewrites reports/tables/events_to_verify.csv without its human `cand_*` columns
 (review C3 fixed this, but the committed 54-row file is the one the verification refers to), so the script restores it from a copy.
-Careful: the re-run uses the CURRENT data/reference files (e.g. the larger FactSet file of 17 Nov), so m4_analysts.csv changes
-against the committed version; that is the pre-registered A1 re-run, not an error.
+The committed tables (since 17 Nov) use the current data/reference files, including the FactSet KPI and EPS files of A1 / A2.
 """
 import argparse
 import os
@@ -66,7 +66,7 @@ def local_steps(eps):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--with-downloads", action="store_true")
-    ap.add_argument("--eps", choices=["yahoo", "factset"], default="yahoo")
+    ap.add_argument("--eps", choices=["yahoo", "factset"], default="factset")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only")
     ap.add_argument("--from", dest="start")

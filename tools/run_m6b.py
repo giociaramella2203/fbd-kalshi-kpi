@@ -373,7 +373,7 @@ for sname, g in (("all available consensus values", a3), ("headline sample (note
             r["p_perm_within_week"] = ev.incremental_r2_perm_p(y, g[b].values, g[add].values, g.week.values, n=N_DRAWS)
         rows.append(r)
 a3tab = pd.DataFrame(rows)
-a3tab["status"] = "SECONDARY, ADDED AFTER PRE-REGISTRATION; tests only with >= 10 events in >= 5 weeks; unverified EPS source; few events"
+a3tab["status"] = "SECONDARY, ADDED AFTER PRE-REGISTRATION; tests only with >= 10 events in >= 5 weeks; " + ("EPS source: FactSet (A2)" if EPS_MAIN == "factset" else "unverified EPS source (Yahoo); few events")
 a3tab.to_csv(TAB / "m6b_3_analysts.csv", index=False)
 
 if __name__ == "__main__":

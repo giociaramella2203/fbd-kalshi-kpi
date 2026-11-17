@@ -2,7 +2,7 @@
 
 State of the data: 54 events checked against filings by Claude (spot-check by a human pending); all other
 realised values are Kalshi settlements and all other release times are EDGAR filing times. Numbers are
-from the run of 17 Nov 2026, after the M9 review fix and the five day-0 corrections of 17 Nov. Tables are in `reports/tables/`. "Main" = main sample
+from the run of 17 Nov 2026, after the M9 review fix and the five day-0 corrections of 17 Nov; the analyst rows and the EPS rows use the pre-registered A1 / A2 data of 17 Nov (FactSet, collected by Claude, human spot-check of 10 rows pending). Tables are in `reports/tables/`. "Main" = main sample
 (quality filter for accuracy; day 0 confident for the event study). p-values for regressions are from the
 wild cluster bootstrap by release week unless stated.
 
@@ -24,9 +24,10 @@ wild cluster bootstrap by release week unless stated.
 | **Alt data (M5)**, mean absolute log error | | |
 | Coinbase, clean definition, 7 quarters | nowcast 1.9%, crowd 4.4%, random walk 41.8% | `m5_summary.csv` |
 | Uber, 4 quarters / Lyft, 3 quarters | nowcast 7.4% vs crowd 1.2% / 5.2% vs 1.6% | `m5_summary.csv` |
-| **Analysts vs crowd (secondary, added later)** | | |
-| Same-day FactSet consensus, crowd main sample | crowd closer in **15 of 21** (p 0.078); 1.9% vs 4.4%; DM p 0.048, week-block p 0.051; 8 of 21 are Tesla | `m4_analysts.csv` (headline, within 1 day, crowd main sample); `m4_analysts_events.csv` |
-| Same, all crowd densities | 15 of 23 (p 0.21); 5.8% vs 7.4% | `m4_analysts.csv` |
+| **Analysts vs crowd (A1, pre-registered 17 Nov, secondary)** | | |
+| A1 headline: level KPIs, crowd main sample, FactSet within 1 day | 80 events, 37 firms, 34 weeks; crowd closer in **57 of 80** (p 0.0002); mean abs. log error 2.6% vs 4.8% (medians 0.58% vs 1.06%); mean d -2.3 points (-4.6 to -0.5); DM p 0.038, week-block p 0.051: **verdict "no detectable difference"** (the rule needs both p < 0.05) | `m4_analysts.csv` (row "A1 HEADLINE"); `m4_analysts_events.csv` |
+| A1 robustness | new events only 59: 71% closer, DM p 0.12; one vote per firm: 30 of 37 firms (sign test p 0.0002); without Tesla 69: 72%, DM p 0.12; all crowd densities 120: 60%, DM p 0.22; percent KPIs 23: analysts closer on average (+0.24 points, DM p 0.07) | `m4_analysts.csv` (rows "A1 robustness") |
+| Before A1 (16 Nov batch, post hoc) | 15 of 21 (p 0.078); 1.9% vs 4.4%; DM p 0.048, week-block p 0.051 | `decisions.md` (A1 result entry) |
 | **Event study (M6)** | | |
 | CAR[0,+1] per unit of crowd surprise z | **1.33%** main (128 events, 44 weeks; SE 0.76, p 0.12); **1.73%** full (265 events; SE 0.72, p 0.08) | `m6_regressions.csv` (CAR on PIT surprise, all releases, car_0_1) |
 | Mean signed CAR[0,+1] | 2.4% main, BMP t 2.37 (p 0.019) and Kolari-Pynnonen-adjusted t 2.39 (p 0.019), 107 firm-days; 2.5% full, t 3.39 / 3.42 | `m6_rob_bmp_kp.csv` |
@@ -41,8 +42,9 @@ wild cluster bootstrap by release week unless stated.
 | H1: error on ln(volume), level KPIs | -0.80 points per log unit, main (160 events; p 0.015); -0.45 full (p 0.17) | `m6b_1_regression.csv` (HEADLINE rows) |
 | Error by volume tercile, main | median 0.95 / 0.73 / 0.99%; mean 5.3 / 2.3 / 1.6% | `m6b_1_groups.csv` |
 | H2: final 24 hours vs placebo week | mean difference -0.0029 (p 0.46), 37 events in 20 weeks; share of the error closed -23% (-96 to +13%) | `m6b_2_summary.csv` |
-| R² of CAR[0,+1]: EPS alone, + crowd | 0.041 to 0.046, increment 0.005 (permutation p 0.50), main, 100 events; 0.002 to 0.032, increment 0.030 (p 0.15), full, 223 events | `m6b_3_r2.csv` |
-| Gómez-Cram et al. (2025), as quoted in methodology.md | 0.036 to 0.058 (not re-read in the paper) | `m6b_3_r2.csv` (last row) |
+| R² of CAR[0,+1]: EPS alone, + crowd (A2: FactSet EPS) | 0.071 to 0.079, increment 0.008 (permutation p 0.35), main, 105 events; 0.008 to 0.043, increment 0.035 (wild p of the crowd slope 0.11), full, 225 events. Yahoo EPS (robustness): 0.041 to 0.046 main, 0.002 to 0.032 full | `m6b_3_r2.csv` |
+| Crowd slope with the FactSet EPS control (A2) | 0.90% per unit of z (p 0.31), main, 105 events (without the control 1.06%, p 0.27); 2.05% (p 0.11), full, 225 events; with Yahoo EPS 0.71% (p 0.41) main | `m6_regressions.csv` (rows F10) |
+| Gómez-Cram et al. (2025), Table 3 p. 14 (re-read 17 Nov, `decisions.md`) | 0.036 to 0.058 | `m6b_3_r2.csv` (last row) |
 | **CNN (M8)**, log score on 166 company test events, lower is better | | |
 | Class frequencies (baseline) | 1.016 | `cnn/cnn_scores.csv` |
 | Headline CNN (pre-specified) | **1.223**; +0.206 vs baseline (+0.099 to +0.302) | `cnn/cnn_scores.csv`; `cnn/cnn_tests.csv` |
