@@ -124,11 +124,12 @@ Gomez-Cram numbers 0.036 and 0.058 are copied from `docs/methodology.md`, not re
 
   Conclusion: not a replication. Slides say "a small CNN in the style of JKX" and list the differences when asked (Q&A 13).
 
-**I10. (being re-done, see the update below) CNN inputs were not rebuilt after the date corrections.** `data/interim/cnn_company_events.csv` was
-exported before the overrides and before C1, so the 4 suspect events (and the events whose dates changed) keep
-their old snapshots in the 293 company images of both CNN runs. Up to 4 images contain post-release
-prices. The verdict is negative in every model, so this cannot have created a false positive, but the CNN
-tables are not consistent with the current event table.
+**I10. (RESOLVED 17 Nov) CNN inputs were not rebuilt after the date corrections.** `cnn_company_events.csv` had been exported
+before the overrides and before C1, so up to 4 company images held post-release prices. Company events were re-exported,
+images rebuilt, and both CNN runs re-scored on the same 166 test events (pre-training pools unchanged). Effect, old -> new log
+score: class frequencies 1.031 -> 1.016; headline CNN 1.283 -> 1.223 (vs prior +0.252 -> +0.206, interval +0.167/+0.329 -> +0.099/+0.302);
+scratch CNN 1.133 -> 1.250; exploratory primary 1.097/1.096 -> 1.062/1.071 (vs prior +0.066/+0.065 -> +0.046/+0.054, intervals now include zero).
+No sign flips; no model beats the class frequencies, so the verdict is unchanged. Details: decisions.md, "M8 step 3b - re-run on corrected company images".
 
 **I11. Exploratory CNN run: leakage by design.** 34% of its pre-training images come from markets that
 closed inside the company test period (`kaggle/cnn_train_extra/train_extra.py:61`); pre-registered as

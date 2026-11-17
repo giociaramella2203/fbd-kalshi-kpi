@@ -756,8 +756,35 @@ Run once as pre-registered (pre-registration: the "M8 step 3b" entry above; kern
 
 **Also changed:** `m4_crowd_accuracy.csv` has `n_median_outside_ladder` (26 of 237 full-sample level events have a censored median; none in the main sample); all figure scripts save at 300 dpi; 126 tests pass.
 
-**Still unverified (review I9):** the Jiang-Kelly-Xiu layer details. The paper could not be read from five public addresses on 16 Nov (404 / 403). Slides say "a small CNN in the style of JKX"; our network is not a replication. Corwin-Schultz and the Kolari-Pynnonen adjustment are also unchecked against the papers. The CNN company images were not rebuilt after the date corrections (review I10).
+**Still unverified (review I9):** the Jiang-Kelly-Xiu layer details. The paper could not be read from five public addresses on 16 Nov (404 / 403). Slides say "a small CNN in the style of JKX"; our network is not a replication. Corwin-Schultz and the Kolari-Pynnonen adjustment are also unchecked against the papers. (Review I10, CNN images not rebuilt after the date corrections, was resolved on 17 Nov: see the last M8 entry.)
 
 **Slide material:** `reports/slides_material/`: `outline.md` (12 slides: message as title, one figure or table, 2-3 numbers, speaker note; backup slides), `figures/` (12 figures; 11 at 300 dpi, `cnn_gradcam.png` at 140 dpi from the kernel; two new ones drawn by `tools/make_slide_figures.py` from the tables), `results_summary.md` (every headline number with its source file and row), `qa.md` (15 questions with answers).
 
 **Sanity check for the human.** `results_summary.md`, first accuracy row: 0.95% on 160 events, and the same in `m4_crowd_accuracy.csv` (main, T-1, level). In `data/interim/events.parquet`, `release_suspect` is True for exactly four events.
+
+
+## M8 step 3b – re-run on corrected company images (17 Nov 2026, closes review I10; EXPLORATORY / PROVISIONAL)
+Both runs (headline `train.py`, exploratory `train_extra.py`, kernel `giociara22/fbd-kalshi-cnn-train-extra`, pulled with `kaggle kernels output`) were repeated on company images rebuilt after the release-date overrides; protocol, pools and seeds unchanged, nothing tuned. Company split now 131 train (99 fine-tune + 32 temperature) / 166 test (13 weeks, same test events). The 3 DraftKings / Grab label snapshots are the only open point left from the earlier entry. Pre-training validation: 3 channels −0.035 (−0.051 to −0.017), 5 channels −0.033 (−0.049 to −0.017) against the pool's class frequencies.
+
+**Log score on the 166 test events, old -> new (lower is better).**
+| model | old | new |
+|---|---|---|
+| class frequencies | 1.031 | **1.016** |
+| features: logistic / gbm / pooled | 1.181 / 1.096 / 1.055 | 1.171 / 1.070 / 1.048 |
+| scratch CNN, company only | 1.133 | 1.250 |
+| **headline CNN** (pre-trained on all, fine-tuned) | 1.283 | **1.223** |
+| exploratory primary, 3 ch. fine-tuned + temp. scaling | 1.097 | **1.062** |
+| exploratory primary, 5 ch. fine-tuned + temp. scaling | 1.096 | **1.071** |
+| exploratory 3 / 5 ch. zero-shot, temp. scaling | 1.027 / 1.021 | 1.019 / 1.011 |
+
+**Reading rule (unchanged): a primary model must beat class frequencies, feature models and scratch CNN with a bootstrap interval excluding zero. It does not.** Differences in log score (week-block bootstrap 95%; DM-HLN p):
+- **Headline vs class frequencies:** +0.206 (+0.099 to +0.302), p 0.057 (old +0.252, +0.167 to +0.329, p 0.042). Still worse; the bootstrap interval excludes zero, the weekly DM test is now borderline.
+- **Exploratory primaries vs class frequencies:** 3 ch. +0.046 (−0.011 to +0.086), p 0.85; 5 ch. +0.054 (−0.002 to +0.094), p 0.97. **Changed: the intervals now include zero (before +0.009 to +0.103 and 0.000 to +0.108).** The point estimates are still worse than the prior, so the statement is "no better than the class frequencies", no longer "worse". Zero-shot: +0.002 (−0.030 to +0.033) and −0.005 (−0.036 to +0.028): ties.
+- **vs feature models (3 ch.):** logistic −0.109 (−0.301 to +0.068), gbm −0.008 (−0.135 to +0.091), pooled +0.014 (−0.051 to +0.090): no difference.
+- **vs the scratch CNN of the headline run (not like-for-like; it is now 1.250):** −0.187 (−0.322 to −0.030) and −0.179 (−0.313 to −0.022). **Like-for-like** (same 99 events, both temperature-scaled): +0.003 (−0.017 to +0.014) and −0.004 (−0.030 to +0.014): pre-training adds nothing.
+- **vs headline CNN:** −0.161 (−0.283 to −0.032), p 0.017, and −0.152 (−0.274 to −0.024), p 0.026: better, mainly because temperature scaling removes over-confidence (raw: 1.184 and 1.154).
+- **5 vs 3 channels:** fine-tuned +0.009 (−0.0004 to +0.019), p 0.45; zero-shot −0.007 (−0.016 to +0.005), p 0.91. Spread and open interest add nothing.
+
+**What changed and what did not.** Scores moved by 0.01 to 0.12 (the scratch CNN most, +0.12: 127 -> 131 training events and different images, a single small network, so noisy). The headline CNN is no longer the worst model (the scratch CNN is), and the exploratory intervals now straddle zero. **The verdict is unchanged: no CNN beats the class frequencies; the shape of the belief path adds nothing beyond the final distribution.** The leakage caution (34% of pre-training images from the test period) stands, so the exploratory rows stay exploratory. Slides updated: outline row 11, results_summary, qa, `slide_cnn_scores.png` regenerated.
+
+**Sanity check for the human.** `cnnx_scores.csv`: `prior_class_frequencies` 1.0163, `cnn_pre_all_finetuned` 1.2228, `x_c3_fine_ts` 1.0621, `x_c5_fine_ts` 1.0707. In `cnn_tests.csv`, `cnn_pre_all_finetuned` vs `prior_class_frequencies`, log score: mean_diff 0.2064, ci 0.0985 to 0.3021.

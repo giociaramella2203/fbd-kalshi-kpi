@@ -44,11 +44,11 @@ wild cluster bootstrap by release week unless stated.
 | R² of CAR[0,+1]: EPS alone, + crowd | 0.037 to 0.041, increment 0.004 (permutation p 0.51), main, 97 events; 0.002 to 0.032, increment 0.030 (p 0.15), full, 223 events | `m6b_3_r2.csv` |
 | Gómez-Cram et al. (2025), as quoted in methodology.md | 0.036 to 0.058 (not re-read in the paper) | `m6b_3_r2.csv` (last row) |
 | **CNN (M8)**, log score on 166 company test events, lower is better | | |
-| Class frequencies (baseline) | 1.031 | `cnn/cnn_scores.csv` |
-| Headline CNN (pre-specified) | **1.283**; +0.252 vs baseline (+0.167 to +0.329) | `cnn/cnn_scores.csv`; `cnn/cnn_tests.csv` |
-| Exploratory run, fine-tuned + temperature scaling | 1.097 (3 channels), 1.096 (5 channels); +0.066 (+0.009 to +0.103) | `cnn/cnnx_scores.csv`; `cnn/cnnx_tests.csv` |
-| Exploratory run, no fine-tuning | 1.027 / 1.021; -0.004 (-0.042 to +0.027) | `cnn/cnnx_tests.csv` |
-| 5 vs 3 channels | -0.0002 (-0.027 to +0.022) | `cnn/cnnx_tests.csv` |
+| Class frequencies (baseline) | 1.016 | `cnn/cnn_scores.csv` |
+| Headline CNN (pre-specified) | **1.223**; +0.206 vs baseline (+0.099 to +0.302) | `cnn/cnn_scores.csv`; `cnn/cnn_tests.csv` |
+| Exploratory run, fine-tuned + temperature scaling | 1.062 (3 channels), 1.071 (5 channels); +0.046 (-0.011 to +0.086) and +0.054 (-0.002 to +0.094) vs baseline | `cnn/cnnx_scores.csv`; `cnn/cnnx_tests.csv` |
+| Exploratory run, no fine-tuning | 1.019 / 1.011; +0.002 (-0.030 to +0.033) and -0.005 (-0.036 to +0.028) | `cnn/cnnx_tests.csv` |
+| 5 vs 3 channels | +0.009 (-0.0004 to +0.019) fine-tuned; -0.007 (-0.016 to +0.005) zero-shot | `cnn/cnnx_tests.csv` |
 | Pre-training images | headline: 2,601 closed by the 31 Jul 2026 cut-off (of 6,519 built); exploratory: 24,154 (34% from the test period) | `cnn/image_counts.csv`; `cnn/image_counts_v3.csv` |
 
 Code: `tools/run_m4.py`, `run_m5.py`, `run_m6.py`, `run_m6_robustness.py`, `run_m7.py`, `run_m6b.py`;
