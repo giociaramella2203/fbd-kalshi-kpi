@@ -19,7 +19,7 @@ The median depends only on the two strikes around 50%, which are the most traded
 If more than half of the probability lies beyond the last strike, the median is not identified: we place it one grid step outside. Such events (26 of 237 in the full sample) are excluded from the main sample, because their "error" is censoring, not forecasting. The calibration tests (PIT, reliability) still use them correctly.
 
 **6. Your event-study coefficient is not significant in the main sample. Is there an effect or not?**
-The estimate is 1.2% per unit of surprise in the main sample (p 0.14, 125 events) and 1.7% in the full sample (p 0.08 with the cluster bootstrap, 265 events). Same sign and size, wide intervals. The mean signed announcement return is 2.4% with a BMP t of 2.4. We read it as: prices move with the crowd's surprise on the announcement, with modest statistical support. We do not claim more.
+The estimate is 1.3% per unit of surprise in the main sample (p 0.12, 128 events) and 1.7% in the full sample (p 0.08 with the cluster bootstrap, 265 events). Same sign and size, wide intervals. The mean signed announcement return is 2.4% with a BMP t of 2.4. We read it as: prices move with the crowd's surprise on the announcement, with modest statistical support. We do not claim more.
 
 **7. Why cluster by week and use a wild bootstrap?**
 Earnings releases bunch on the same days, so returns are correlated within a week. With 44 to 58 week clusters, standard cluster errors are too optimistic; the wild cluster bootstrap corrects that. It matters: in the full sample the plain cluster p is 0.02 and the bootstrap p is 0.08. A permutation test gives 0.003, but it treats events as exchangeable, so we quote the bootstrap.
@@ -31,7 +31,7 @@ The event-study table has about 50 regressions. Pre-specified, with the specific
 Partly unknowable with our data. With the EPS surprise in the regression the main-sample slope is 0.6% (p 0.46); in the full sample it stays at 1.9%. The incremental R² over EPS is 0.004 in the main sample and 0.030 in the full sample (Gómez-Cram et al. report 0.022 for an EPS market). Our EPS estimates are from Yahoo, with no documentation, so this is a weak control.
 
 **10. If the crowd is so accurate, why can't you trade on it?**
-Because accuracy about the KPI is not information about the stock that the stock market lacks. The crowd's revision in the last week does not predict the surprise or the return. The pre-specified rule (long if the crowd revised up) has a 46% hit rate and loses 1.1% per trade after the spread. The surprise itself moves the stock, but it is known only at the release.
+Because accuracy about the KPI is not information about the stock that the stock market lacks. The crowd's revision in the last week does not predict the surprise or the return. The pre-specified rule (long if the crowd revised up) has a 48% hit rate and loses 0.8% per trade after the spread (interval -2.1% to +0.7%, so we cannot rule out zero). The surprise itself moves the stock, but it is known only at the release.
 
 **11. Does the market leak the number before the release?**
 We tested it (pre-registered): does the implied median move towards the outcome in the final 24 hours more than in the same hours a week earlier? No: the difference is -0.003 (p 0.46, 37 events) and the error is not smaller at the last candle. Caveat: most release times are filing times, which can be minutes to hours late.

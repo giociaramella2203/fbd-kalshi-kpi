@@ -2,14 +2,14 @@
 
 State of the data: 54 events checked against filings by Claude (spot-check by a human pending); all other
 realised values are Kalshi settlements and all other release times are EDGAR filing times. Numbers are
-from the run of 16 Nov 2026 after the M9 review fix. Tables are in `reports/tables/`. "Main" = main sample
+from the run of 17 Nov 2026, after the M9 review fix and the five day-0 corrections of 17 Nov. Tables are in `reports/tables/`. "Main" = main sample
 (quality filter for accuracy; day 0 confident for the event study). p-values for regressions are from the
 wild cluster bootstrap by release week unless stated.
 
 | Result | Number | Source file (row) |
 |---|---|---|
 | **Sample** | | |
-| Company KPI ladder events | 338, in 135 firms; 304 with a distribution at T-1; main sample 210 (193 with a realised value) | `m4_sample_counts.csv` (T-1); `data/interim/events.parquet` |
+| Company KPI ladder events | 338, in 135 firms; 305 with a distribution at T-1; main sample 211 (193 with a realised value) | `m4_sample_counts.csv` (T-1); `data/interim/events.parquet` |
 | Release times checked | 57 (45 verified, 12 pending); 12 events with none; 15 excluded as resolved or suspect | `data/reference/release_overrides.csv`; `events.parquet` |
 | **Accuracy (M4)** | | |
 | Median absolute log error, T-1, level KPIs | **0.95%** main (160 events, 79 firms; mean 2.5%); 1.03% full (237 events) | `m4_crowd_accuracy.csv` |
@@ -20,7 +20,7 @@ wild cluster bootstrap by release week unless stated.
 | Against seasonal growth | 3.0% vs 12.6%; 11 events, 3 firms; DM p 0.013, block p 0.025 | `m4_benchmarks.csv` (seasonal, D10 main) |
 | **Calibration (M4)** | | |
 | PIT uniformity | chi-square p 0.75 (main, 193 events, 46 weeks); 0.89 (full, 278) | `m4_pit.csv` |
-| Reliability of strike prices | slope **1.05** (1.01 to 1.08), Brier 0.086, 1,823 strikes in 207 events (main) | `m4_reliability.csv` (row "all") |
+| Reliability of strike prices | slope **1.05** (1.01 to 1.08), Brier 0.086, 1,832 strikes in 208 events (main) | `m4_reliability.csv` (row "all") |
 | **Alt data (M5)**, mean absolute log error | | |
 | Coinbase, clean definition, 7 quarters | nowcast 1.9%, crowd 4.4%, random walk 41.8% | `m5_summary.csv` |
 | Uber, 4 quarters / Lyft, 3 quarters | nowcast 7.4% vs crowd 1.2% / 5.2% vs 1.6% | `m5_summary.csv` |
@@ -28,20 +28,20 @@ wild cluster bootstrap by release week unless stated.
 | Same-day FactSet consensus, crowd main sample | crowd closer in **15 of 21** (p 0.078); 1.9% vs 4.4%; DM p 0.048, week-block p 0.051; 8 of 21 are Tesla | `m4_analysts.csv` (headline, within 1 day, crowd main sample); `m4_analysts_events.csv` |
 | Same, all crowd densities | 15 of 23 (p 0.21); 5.8% vs 7.4% | `m4_analysts.csv` |
 | **Event study (M6)** | | |
-| CAR[0,+1] per unit of crowd surprise z | **1.24%** main (125 events, 44 weeks; SE 0.76, p 0.14); **1.72%** full (265 events; SE 0.72, p 0.08) | `m6_regressions.csv` (CAR on PIT surprise, all releases, car_0_1) |
-| Mean signed CAR[0,+1] | 2.4% main, BMP t 2.42 (p 0.017) and Kolari-Pynnonen-adjusted t 2.44 (p 0.017), 105 firm-days; 2.6% full, t 3.45 / 3.48 | `m6_rob_bmp_kp.csv` |
-| Pre-drift CAR[-10,-2] / post-drift CAR[+2,+20], main | 0.65% (p 0.41) / 0.48% (p 0.62) | `m6_regressions.csv` |
-| Day 0 placed correctly | mean absolute abnormal return 5.9-8.0% on day 0 (by release session) against about 2% on days -3 to -1 | `m6_abs_ar_by_day.csv` |
-| Placebos, main | window [-30,-20]: 0.4% (p 0.55); quarter shift: 0.3% (p 0.71) | `m6_regressions.csv`; `m6_rob_quarter_shift.csv` |
-| Each firm dropped | slope 1.0-1.5% (main), 1.5-2.1% (full) | `m6_rob_leave_one_firm_out.csv` |
-| Stock return on the crowd's T-7 to T-1 revision | -0.1% per SD (p 0.71, main, CAR[-7,-1]) | `m6_crowd_revision.csv` |
+| CAR[0,+1] per unit of crowd surprise z | **1.33%** main (128 events, 44 weeks; SE 0.76, p 0.12); **1.73%** full (265 events; SE 0.72, p 0.08) | `m6_regressions.csv` (CAR on PIT surprise, all releases, car_0_1) |
+| Mean signed CAR[0,+1] | 2.4% main, BMP t 2.37 (p 0.019) and Kolari-Pynnonen-adjusted t 2.39 (p 0.019), 107 firm-days; 2.5% full, t 3.39 / 3.42 | `m6_rob_bmp_kp.csv` |
+| Pre-drift CAR[-10,-2] / post-drift CAR[+2,+20], main | 0.42% (p 0.57) / 0.48% (p 0.62) | `m6_regressions.csv` |
+| Day 0 placed correctly | mean absolute abnormal return 5.9-8.2% on day 0 (by release session) against about 2% on days -3 to -1 | `m6_abs_ar_by_day.csv` |
+| Placebos, main | window [-30,-20]: 0.4% (p 0.49); quarter shift: 0.4% (p 0.61) | `m6_regressions.csv`; `m6_rob_quarter_shift.csv` |
+| Each firm dropped | slope 1.1-1.6% (main), 1.5-2.1% (full) | `m6_rob_leave_one_firm_out.csv` |
+| Stock return on the crowd's T-7 to T-1 revision | -0.1% per SD (p 0.76, main, CAR[-7,-1]) | `m6_crowd_revision.csv` |
 | **Trading rule (M7, pre-specified)** | | |
-| Main sample, 103 trades | hit rate 46% (36 to 56%); gross -0.19% (-1.46 to +1.25%); net **-1.06%** (-2.36 to +0.40%); placebo percentile 37; cost = Corwin-Schultz spread with the overnight-gap adjustment (0.87%) | `m7_rule_report.csv` |
+| Main sample, 107 trades | hit rate 48% (38 to 58%); gross +0.09% (-1.21 to +1.57%); net **-0.77%** (-2.07 to +0.73%); placebo percentile 49; cost = Corwin-Schultz spread with the overnight-gap adjustment (0.86%) | `m7_rule_report.csv` |
 | **Secondary analyses (M6b, pre-registered)** | | |
 | H1: error on ln(volume), level KPIs | -0.80 points per log unit, main (160 events; p 0.015); -0.45 full (p 0.17) | `m6b_1_regression.csv` (HEADLINE rows) |
 | Error by volume tercile, main | median 0.95 / 0.73 / 0.99%; mean 5.3 / 2.3 / 1.6% | `m6b_1_groups.csv` |
 | H2: final 24 hours vs placebo week | mean difference -0.0029 (p 0.46), 37 events in 20 weeks; share of the error closed -23% (-96 to +13%) | `m6b_2_summary.csv` |
-| R² of CAR[0,+1]: EPS alone, + crowd | 0.037 to 0.041, increment 0.004 (permutation p 0.51), main, 97 events; 0.002 to 0.032, increment 0.030 (p 0.15), full, 223 events | `m6b_3_r2.csv` |
+| R² of CAR[0,+1]: EPS alone, + crowd | 0.041 to 0.046, increment 0.005 (permutation p 0.50), main, 100 events; 0.002 to 0.032, increment 0.030 (p 0.15), full, 223 events | `m6b_3_r2.csv` |
 | Gómez-Cram et al. (2025), as quoted in methodology.md | 0.036 to 0.058 (not re-read in the paper) | `m6b_3_r2.csv` (last row) |
 | **CNN (M8)**, log score on 166 company test events, lower is better | | |
 | Class frequencies (baseline) | 1.016 | `cnn/cnn_scores.csv` |

@@ -178,8 +178,8 @@ KXSBUX-26JULSTORES,0.40800000000000003,Starbucks Corporation,SBUX,total global s
 KXSBUX-26JULTXGRW,0.5020000000000001,Starbucks Corporation,SBUX,company comparable transactions growth,percent,4.2,2026-07-29 20:06:12+00:00,5,True,False,2026Q3,2026-W31,True
 KXSBUXA-28JANCOMPTXN,0.278,Starbucks Corporation,SBUX,comparable transactions growth,percent,3.2,2026-10-29 20:07:14+00:00,6,True,False,2026Q4,2026-W44,False
 KXSBUXA-28JANSTORES,0.8,Starbucks Corporation,SBUX,total global stores,count,41607.0,2026-10-29 20:07:14+00:00,8,False,False,2026Q4,2026-W44,True
-KXSE-26NOVGMV,0.302,Sea Ltd,SE,shopee gmv,count,39700000000.0,2026-11-10 21:05:09+00:00,15,False,False,2026Q4,2026-W46,False
-KXSE-26NOVQPU,0.06339956600042082,Sea Ltd,SE,garena quarterly paying users,count,68600000.0,2026-11-10 21:05:09+00:00,5,False,False,2026Q4,2026-W46,False
+KXSE-26NOVGMV,0.302,Sea Ltd,SE,shopee gmv,count,39700000000.0,2026-11-10 10:30:00+00:00,15,False,False,2026Q4,2026-W46,False
+KXSE-26NOVQPU,0.06339956600042082,Sea Ltd,SE,garena quarterly paying users,count,68600000.0,2026-11-10 10:30:00+00:00,5,False,False,2026Q4,2026-W46,False
 KXSG-26AUGMARGIN,0.2869999999999999,Sweetgreen Inc.,SG,restaurant-level profit margin,percent,13.1,2026-08-06 20:13:06+00:00,8,True,False,2026Q3,2026-W32,True
 KXSG-26NOVMARGIN,0.8240000000000001,Sweetgreen Inc.,SG,restaurant-level profit margin,percent,10.4,2026-11-05 21:13:17+00:00,12,True,False,2026Q4,2026-W45,False
 KXSNAP-26OCTDAU,0.29500000000000004,Snap Inc.,SNAP,global daily active users,count,495000000.0,2026-11-04 21:11:55+00:00,11,False,False,2026Q4,2026-W45,True
@@ -194,7 +194,7 @@ KXSPOT-26OCTMAU,0.27,Spotify Technology S.A.,SPOT,monthly active users,count,788
 KXSPOT-26OCTPREMSUBS,0.62,Spotify Technology S.A.,SPOT,premium subscribers,count,306000000.0,2026-10-22 10:03:06+00:00,7,False,False,2026Q4,2026-W43,True
 KXSPOTIFYMAU-26JUL,0.376,Spotify Technology S.A.,SPOT,monthly active users,count,761000000.0,2026-04-28 10:07:00+00:00,9,False,True,2026Q2,2026-W18,True
 KXSPOTIFYMAU-26Q4,0.12881986907949605,Spotify Technology S.A.,SPOT,monthly active users,count,751000000.0,2026-02-10 11:05:10+00:00,5,False,False,2026Q1,2026-W07,False
-KXSPOTIFYSUBS-25-Q2,0.612,Spotify Technology S.A.,SPOT,premium subscribers,count,276000000.0,2025-07-29 20:53:57+00:00,5,False,False,2025Q3,2025-W31,False
+KXSPOTIFYSUBS-25-Q2,0.612,Spotify Technology S.A.,SPOT,premium subscribers,count,276000000.0,2025-07-29 10:00:00+00:00,5,False,False,2025Q3,2025-W31,False
 KXSTUB-26NOVGMS,0.894,"StubHub Holdings, Inc.",STUB,gross merchandise sales,count,2620000000.0,2026-11-10 21:24:38+00:00,5,False,False,2026Q4,2026-W46,False
 KXSTZ-26JUNBEER,0.803,"Constellation Brands, Inc.",STZ,"total beer shipments (24-pack, 12-oz case equivalents)",count,113300000.0,2026-06-30 20:08:55+00:00,9,False,False,2026Q2,2026-W27,True
 KXSTZ-26OCTBEER,0.76,"Constellation Brands, Inc.",STZ,total beer shipments,count,123900000.0,2026-10-06 20:18:54+00:00,8,False,False,2026Q4,2026-W41,True
