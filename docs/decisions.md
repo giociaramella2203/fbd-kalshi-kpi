@@ -821,6 +821,38 @@ Both runs (headline `train.py`, exploratory `train_extra.py`, kernel `giociara22
 - Pre-registration for the four additions: `docs/preregistration_17nov.md` (to be committed and tagged
   `frozen-2026-11-17` before any of its data is collected).
 
+## 17 Nov 2026 – A1 / A2 data collected (FactSet, Claude; after tag `frozen-2026-11-17`)
+Collected after the pre-registration commit `9095c27` (tag `frozen-2026-11-17`), as written in
+`docs/preregistration_17nov.md`. Nothing has been computed on these data.
+- **KPI consensus (A1).** 232 rows appended to `data/reference/factset_kpi_consensus_raw.csv` (now 286): one
+  for every event with a crowd density at T-1, a realised value and a release date, not `snap_excluded` or
+  `release_suspect`, and not in the 16 Nov file. **131 with a value**; 10 with a matching item but no estimate
+  at the date; 91 with no FactSet item matching the contract (e.g. headcounts, Robinhood Gold, Tesla
+  production, Southwest fares, Marriott rooms, customers above an ARR threshold). Item chosen from the
+  FactSet item list of each firm by matching the contract rules text; period = the latest FactSet fiscal
+  period that ends before the release date; value = last daily mean strictly before the release's ET date
+  (Estimate History table, the same data as the report page). Rows whose FactSet definition may differ are
+  noted "NOT COMPARABLE" (Coinbase Q1'26 volume, Etsy GMS) or "check definition" (generic "Nb of
+  Subscribers" items for Klarna, Clear, SoFi, Nu, SpaceX; Lululemon "Domestic" vs Americas; Petrobras
+  production with one estimate), so the existing note rule keeps them out of the headline. Three
+  fiscal-year events use the annual consensus (Affirm GMV, Starbucks stores; Starbucks annual comparable
+  transactions has none). Unit multipliers for the 131 rows appended to `factset_kpi_units.csv` (power of
+  1,000 matching the realised scale, as for the first batch; FactSet's AUTO display units differ from the
+  label for Coinbase MTU and Carvana units). `tools/build_analyst_consensus.py` runs: 167 rows with a value,
+  154 in the headline-by-note sample. **Disclosure:** the target list I worked from printed the realised
+  values next to each event; the item choice was made from the contract wording and the FactSet item
+  labels only.
+- **EPS consensus (A2).** New `data/reference/factset_eps_consensus_raw.csv`: 282 earnings-day events with
+  `event_study_ok` (245 firm-days, 117 firms). FactSet EPS daily mean (street basis) strictly before the
+  release date (snapshot 1 day before in the median, at most 4 calendar days over weekends), with n, low,
+  high, SD, and the FactSet actual on the consensus basis. 10 events have no actual (Carvana x2, Grindr,
+  Klarna Q1, MercadoLibre Q3, Nu x2, Shopify Q2); 25 events are noted "check actual basis" (actual far
+  outside the consensus range, e.g. Meta Q3'25 1.05 against 6.72, Alphabet and Amazon Q2'26), which points
+  to one-off or GAAP items; they stay in the file and are reported as a robustness row.
+- **Human spot-check (pre-registered):** 10 random new KPI rows (seed 20598) in
+  `reports/tables/verify/factset_batch2_spotcheck.csv`.
+- Next: Prompt 2 (code), then Prompt 4 (run A1 / A2 as pre-registered).
+
 ## Re-run after the 17 Nov day-0 corrections (17 Nov 2026; commit after tag `frozen-2026-11-17`)
 **Step 1.** Pre-registration, prompts file, decisions entry and the five overrides committed as `9095c27`; annotated tag `frozen-2026-11-17` created 2026-11-17 10:45 +0100 and pushed. `docs/preregistration_17nov.md` is not edited.
 **Step 2.** `python -m kpi.events` (338 events) compared with the previous table: **exactly five events differ, nothing else**: `KXSCHW-26OCTACCTS` day 0 16 -> 15 Oct 2026; `KXSE-26AUGQPU` 12 -> 11 Aug 2026 (also leaves `snap_excluded`); `KXSE-26NOVGMV` and `KXSE-26NOVQPU` 11 -> 10 Nov 2026; `KXSPOTIFYSUBS-25-Q2` 30 -> 29 Jul 2025. Then density, `run_m4`, `run_m6`, `run_m6_robustness`, `run_m7`, `audit_eps_alignment`, `run_m6b` (unchanged scripts); `events_to_verify.csv` restored from git (the rebuild strips its `cand_*` columns); 128 tests pass. The FactSet batch added to `data/reference` by another process at 10:58 was **not** used by these tables (`m4_analysts.csv`, `m6b_3_analysts.csv` identical to the committed ones) and is left uncommitted here.
