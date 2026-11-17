@@ -88,17 +88,21 @@ def after_cutoff(release_ts, cutoff_et="2026-11-17 18:00"):
 def oos_summary(abs_err, week, inside80, n_boot=9999, insample=IN_SAMPLE_MEDIAN):
     """A3 quantities: n events / weeks, median and mean absolute log error, week-block bootstrap 95% interval of the
     median, share of realised values inside the crowd's central 80% interval, and the pre-stated verdict
-    ("consistent with 0.95%" if 0.95% lies inside the interval). Fewer than 10 events or 5 weeks: descriptive only
-    (pre-registration: fewer than 10 events; common conventions of plan.md section 9: 10 events and 5 weeks for any test)."""
+    ("consistent with 0.95%" if 0.95% lies inside the interval). Decision of 17 Nov (decisions.md): the common rule applies,
+    10 events AND 5 weeks. With >= 10 events but fewer than 5 weeks the interval is still reported but there is NO verdict,
+    only "descriptive (fewer than 5 weeks)"; with fewer than 10 events there is no interval either."""
     t = pd.DataFrame({"e": np.asarray(abs_err, float), "week": np.asarray(week), "in80": np.asarray(inside80, bool)})
     out = dict(n_events=len(t), n_weeks=t.week.nunique(), median_abs_err=t.e.median(), mean_abs_err=t.e.mean(),
                median_ci95_lo=np.nan, median_ci95_hi=np.nan, share_inside_central_80=t.in80.mean() if len(t) else np.nan,
                in_sample_median=insample)
-    if len(t) < MIN_EVENTS or out["n_weeks"] < MIN_WEEKS:
-        out["verdict"] = f"descriptive only (fewer than {MIN_EVENTS} events or {MIN_WEEKS} weeks)"
+    if len(t) < MIN_EVENTS:
+        out["verdict"] = f"descriptive (fewer than {MIN_EVENTS} events)"
         return out
     lo, hi = np.percentile(ev.block_bootstrap(t, "week", lambda g: g.e.median(), n=n_boot, seed=SEED), [2.5, 97.5])
     out.update(median_ci95_lo=lo, median_ci95_hi=hi)
+    if out["n_weeks"] < MIN_WEEKS:                      # decisions.md, 17 Nov: interval reported, no verdict
+        out["verdict"] = f"descriptive (fewer than {MIN_WEEKS} weeks)"
+        return out
     out["verdict"] = "consistent with 0.95%" if lo <= insample <= hi else "not consistent with 0.95%"
     return out
 

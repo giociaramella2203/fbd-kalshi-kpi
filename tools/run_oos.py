@@ -17,7 +17,8 @@ of its own. Realised value = Kalshi's settlement (no verified fills for new even
 KPIs, not snap_excluded, a realised value, DKW density at T-1 with quality_ok (D21).
 
 Output (one file): one 'summary' row with the A3 quantities and the verdict ("consistent with 0.95%" if 0.95% lies inside
-the week-block bootstrap 95% interval of the median; fewer than 10 events: descriptive only), then one 'event' row per
+the week-block bootstrap 95% interval of the median; fewer than 5 weeks: "descriptive (fewer than 5 weeks)" with no verdict,
+fewer than 10 events: "descriptive (fewer than 10 events)" and no interval; decisions.md, 17 Nov), then one 'event' row per
 scored event with its error, PIT value and whether the realised value is inside the crowd's central 80% interval
 (q10 to q90 of the DKW density). Events skipped by the frozen rules are listed as 'skipped' rows with the reason.
 """

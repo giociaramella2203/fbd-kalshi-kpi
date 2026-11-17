@@ -40,7 +40,10 @@ snap_ts = pd.Timestamp(json.loads((RAWDIR / "snapshot.json").read_text())["snaps
 m = evt.load_markets(RAWDIR)
 cls = m.groupby("event_ticker").apply(lambda g: evt.classify(g.series_ticker.iloc[0], g.rules_primary.iloc[0])[0])
 m = m[m.event_ticker.isin(cls.index[cls == "kpi"])]
-event = a.event or pr.pick_live_market(m, after="2026-12-11")
+rule_pick = pr.pick_live_market(m, after="2026-12-11")
+event = a.event or rule_pick
+ILLUSTRATION = event != rule_pick      # decisions.md, 17 Nov: any other market (e.g. Tesla) is shown next to the rule's pick, labelled
+LABEL = "not pre-registered, illustration" if ILLUSTRATION else "pre-registered market (A4 rule)"
 g = m[m.event_ticker == event]
 series = g.series_ticker.iloc[0]
 
@@ -61,7 +64,7 @@ dkw = next(r for r in rows if r["method"] == "dkw")
 st = dn.snapshot_strikes(tickers, strikes, mult, candles, snap_ts)
 quotes = g.set_index("ticker")
 forecast = dict(
-    event_ticker=event, series_ticker=series, title=g.title.iloc[0], rules=g.rules_primary.iloc[0],
+    label=LABEL, rule_pick=rule_pick, event_ticker=event, series_ticker=series, title=g.title.iloc[0], rules=g.rules_primary.iloc[0],
     snapshot_utc=snap_ts.isoformat(), close_time_utc=g.close_time.max().isoformat(), kalshi_volume_contracts=float(g.vol.sum()),
     method="DKW, last trade carried forward (frozen kpi.density.density_rows, tag frozen-2026-11-17)",
     median=dkw["median"], q10=dkw["q10"], q90=dkw["q90"], quality_ok=bool(dkw["quality_ok"]), n_strikes_used=dkw["n_strikes_used"],
@@ -70,7 +73,7 @@ forecast = dict(
     note="One event says nothing about accuracy. Evaluation after the release: absolute log error of the median and the PIT value.")
 out = Path(a.out_dir)
 out.mkdir(parents=True, exist_ok=True)
-stem = out / f"{event}_{snap_ts.strftime('%Y%m%dT%H%MZ')}"
+stem = out / f"{event}_{snap_ts.strftime('%Y%m%dT%H%MZ')}{'_illustration' if ILLUSTRATION else ''}"
 Path(f"{stem}.json").write_text(json.dumps(forecast, indent=2, default=str), encoding="utf-8")
 g.drop(columns=["floor", "vol"]).to_csv(f"{stem}_markets.csv", index=False)
 candles.to_csv(f"{stem}_candles.csv", index=False)
@@ -84,9 +87,9 @@ for v, lab in ((forecast["q10"], "q10"), (forecast["median"], "median"), (foreca
 ax.set_ylim(0, 1.08)
 ax.set_xlabel("KPI value", fontsize=9)
 ax.set_ylabel("probability", fontsize=9)
-ax.set_title(f"{event}: crowd forecast at {snap_ts:%d %b %Y %H:%M} UTC (median {forecast['median']:,.0f})", fontsize=10, loc="left")
+ax.set_title(f"{event}: crowd forecast at {snap_ts:%d %b %Y %H:%M} UTC (median {forecast['median']:,.0f})\n[{LABEL}]", fontsize=10, loc="left")
 ax.legend(frameon=False, fontsize=8)
 fig.tight_layout()
 fig.savefig(f"{stem}.png", dpi=300)
-print(json.dumps({k: forecast[k] for k in ("event_ticker", "snapshot_utc", "median", "q10", "q90", "kalshi_volume_contracts", "quality_ok")}, indent=2, default=str))
+print(json.dumps({k: forecast[k] for k in ("label", "event_ticker", "snapshot_utc", "median", "q10", "q90", "kalshi_volume_contracts", "quality_ok")}, indent=2, default=str))
 print(f"written: {stem}.json / _markets.csv / _candles.csv / .png")

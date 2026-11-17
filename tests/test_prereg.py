@@ -84,10 +84,11 @@ def test_basis_flag():
 # ----------------------------------------------------------------------------- A3
 def test_oos_summary_descriptive_below_ten():
     r = pr.oos_summary(np.full(6, 0.01), [f"W{i}" for i in range(6)], np.ones(6, bool))
-    assert r["n_events"] == 6 and r["verdict"].startswith("descriptive only")
+    assert r["n_events"] == 6 and r["verdict"] == "descriptive (fewer than 10 events)" and np.isnan(r["median_ci95_lo"])
     assert r["share_inside_central_80"] == 1.0
     two_weeks = pr.oos_summary(np.full(16, 0.01), ["W1", "W2"] * 8, np.ones(16, bool))
-    assert two_weeks["verdict"].startswith("descriptive only")
+    assert two_weeks["verdict"] == "descriptive (fewer than 5 weeks)"      # no verdict, but the interval is reported
+    assert two_weeks["median_ci95_lo"] <= 0.01 <= two_weeks["median_ci95_hi"]
 
 
 def test_oos_summary_consistent_and_not():

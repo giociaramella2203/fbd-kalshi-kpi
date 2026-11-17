@@ -8,7 +8,8 @@ Pre-registration: `docs/preregistration_17nov.md`, tag `frozen-2026-11-17`. Rule
 - If a frozen function fails on a new event (a bug, not a choice): log the fix in `decisions.md` and report the event both ways.
 - Only events released **after 2026-11-17 18:00 ET** count (`--cutoff`, the default).
 - New firms: a series that is not in `data/reference/firm_map.csv` is skipped by the frozen rules and listed as a `skipped`
-  row. Adding a firm row is a data entry (name, stock ticker, CIK), not an estimation choice; if it is done, log it.
+  row. In the FINAL run, add such firms by hand before scoring (stock ticker and KPI name only, no result looked at) and
+  list them in the decisions entry of the run.
 - Release times: the frozen rule is the EDGAR filing time, with `data/reference/release_overrides.csv` on top. Overrides for
   new events may be added only from public sources, before looking at any error, and are logged.
 
@@ -38,8 +39,10 @@ Pre-registration: `docs/preregistration_17nov.md`, tag `frozen-2026-11-17`. Rule
 2. `python tools/run_oos.py` -> `reports/tables/oos_accuracy.csv` ("A3 FINAL (pre-registered)").
 3. Report exactly the summary row: n events / firms / weeks, median and mean absolute log error, the week-block bootstrap
    95% interval of the median, share inside the central 80% interval (expected 80%), the PIT values, and the verdict
-   ("consistent with 0.95%" if 0.95% is inside the interval; fewer than 10 events or 5 weeks: descriptive only). The event
-   study on these events is descriptive only.
+   ("consistent with 0.95%" if 0.95% is inside the interval). The window 17 Nov - 4 Dec spans at most 3 ISO weeks, so the
+   script prints "descriptive (fewer than 5 weeks)" and **no verdict**: report n, the median and mean absolute log error with
+   the bootstrap interval, the share inside the central 80% interval and the PIT values, nothing else. The event study on
+   these events is descriptive only.
 4. Commit the table and a `decisions.md` entry (old in-sample 0.95% against the new number), then update the slides.
 
 ## Live forecast (A4), 3-4 Dec 2026, only when the team says so
