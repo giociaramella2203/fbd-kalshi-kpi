@@ -796,3 +796,27 @@ Both runs (headline `train.py`, exploratory `train_extra.py`, kernel `giociara22
 - **Test set:** two events left (`KXLOW-26AUGTXN`, `KXSBUXA-26NOVHEAD`: now `snap_excluded`, their release dates come from a later 10-Q / 10-K, M9 critical 1) and two entered (`KXBA-26OCTDELIV`, `KXCTCQ-26AUGCOMP`: manual release times from the 54-event verification). n stays 166, 164 events are common.
 - **Effect of these 5 events on the scores** (log score, all 166 -> the other 161): class frequencies 1.016 -> 1.024; headline CNN 1.223 -> 1.223; exploratory 3 / 5 channels 1.062 -> 1.061, 1.071 -> 1.070. The ordering is the same and no model overtakes the class frequencies. Not re-tested with intervals (no new run was made).
 **Consequence for the comparison in the previous entry:** the "old -> new" score changes mix three causes: the rebuilt images (I10), the 3 relabelled override events, and the 2 swapped test events. They are not separable without re-running the old code on the new events; the five events account for at most 0.008 of the score of any model shown. The verdict is unchanged. Open point 3 of the earlier entry is closed.
+
+## 17 Nov 2026 – credibility checks (Claude, from public sources; spot-check pending)
+- **Four wrong day 0s fixed (review I2).** Five rows appended to `data/reference/release_overrides.csv`:
+  `KXSCHW-26OCTACCTS` (released 15 Oct before the open, not 16 Oct), `KXSE-26AUGQPU` (11 Aug pre-market),
+  `KXSE-26NOVGMV` and `KXSE-26NOVQPU` (10 Nov pre-market), `KXSPOTIFYSUBS-25-Q2` (29 Jul 2025 pre-market;
+  minute is a placeholder). In each case the EDGAR filing was a later 6-K / 8-K. All five agree with
+  `likely_day0_by_volume` where it exists. Post-hoc data corrections, labelled as such; all are full-sample
+  events. Needs a re-run of M4, M6, M7, M6b (no code change).
+- **Coinbase Q1 2026 (`KXCOINBASE-26MAYVOL`, review I4a): not a definition problem.** Kalshi settled at 202bn,
+  equal to crypto spot (192.5) + stablecoin trading (9.8) = 202.3, consistent with the Q4'25 settlement.
+  The 17% "miss" comes from the T-1 ladder itself: last trades of 0.65 at 200bn and 0.37 at 205bn (a median
+  near 203bn, i.e. right) but 0.58 at 210bn, 0.46 at 220bn and **0.94 at 230bn**, then 0.04 from 250bn.
+  The monotone repair keeps the 0.94 and moves the median to 240bn (isotonic 233, parametric 222). At T-3
+  the median was 202.5bn. So it is an incoherent ladder (stray last trades), not a definition break. **Kept
+  in the sample** (removing it now would be a post-hoc choice); worth one sentence in the Q&A as an example
+  of what the median rule cannot repair. Across all events the DKW and bid/ask-mid medians differ by more
+  than 5% in 12 of 271.
+- **Gómez-Cram, Guo, Jensen & Kung numbers re-read (review I8).** "Financial Prediction Markets: A New
+  Measure of Earnings Expectations", version of 7 Mar 2026 (first version 10 Dec 2025), Table 3, p. 14:
+  R² of the announcement return on the analyst SUE alone **0.036**, with the prediction-market surprise
+  added **0.058**; plain R², not adjusted. Our quoted numbers are correct. Source:
+  https://www.hhs.se/contentassets/fa9e2f0927584e4c8ba7b098a98ccf2a/financial_prediction_markets.pdf
+- Pre-registration for the four additions: `docs/preregistration_17nov.md` (to be committed and tagged
+  `frozen-2026-11-17` before any of its data is collected).
