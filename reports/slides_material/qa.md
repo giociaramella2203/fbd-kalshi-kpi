@@ -1,4 +1,4 @@
-# The 15 hardest questions, with short answers
+# The 16 hardest questions, with short answers
 
 Every team member should be able to give each answer. Numbers are in `results_summary.md`; the weak points
 are in `docs/review_m9.md`.
@@ -47,3 +47,6 @@ It is secondary. After a post-hoc look at 21 events we pre-registered the test (
 
 **15. What would change your conclusions?**
 (a) The human spot-check finding errors in the checked values or dates. (b) Wrong release dates among the 265 unchecked events: this would mostly add noise to the event study, and the guards above protect the accuracy numbers. (c) A different EPS source changing slide 9. The accuracy and calibration results rest on the largest samples and are the most robust; the event-study and analyst results are the most fragile.
+
+**16. Could you trade on the disagreement between the crowd and the analysts?**
+We tried once, as a secondary and exploratory test: the idea came after seeing that the crowd is usually closer than the analysts (A1), so we pre-registered the rule (18 Nov, tag `prereg-gaprule-2026-11-18`) before computing any return. Long the stock when the crowd's T-1 median is better news than the FactSet consensus, short otherwise; same entry, exit, beta hedge and Corwin-Schultz cost as M7. It does not make money: 62 trades in the main sample, hit rate 52%, net -1.83% per trade (-4.28 to +0.54%), placebo percentile 12. The first link works: the gap predicts on which side of the consensus the KPI lands in 60% of trades (66% of 134 in the full sample, p 0.0002). The second does not: the announcement return is unrelated to the gap (R2 0.005). Beating the analysts on a KPI is not the same as knowing what the stock price has not already priced; this matches M6b-3, where the analysts' KPI surprise explains almost nothing of the return.

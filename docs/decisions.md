@@ -930,3 +930,26 @@ Written before any new Kalshi download exists; supersedes the "fewer than 10 eve
 **Reading.** FactSet EPS explains more of the announcement return than Yahoo's (main-sample R2 0.071 against 0.041; Gomez-Cram et al. report 0.036 for analyst EPS in their sample), and the crowd's KPI surprise adds about the same small amount on top (0.008, not significant in the main sample; 0.035 in the full sample, where the permutation and wild-bootstrap p disagree as in review I5). The crowd slope with the EPS control is slightly larger than with Yahoo's. No conclusion of M6 changes. Yahoo is kept as robustness rows. M6b-3b (analysts' surprise next to EPS and the crowd, secondary, not pre-registered) now has 139 events instead of 19; its status text was corrected to say the EPS source is FactSet (`run_m6b.py`; the table's status column edited to the same text instead of a re-run).
 **Also changed.** `tools/reproduce_all.py` now defaults to `--eps factset` (the committed tables use it); `data/reference/eps_factset.csv` is committed. `results_summary.md`, `outline.md` (slide 7 now uses `crowd_vs_analysts.png`; size comparison; slide 12), `qa.md` (questions 9 and 14), `README.md` and `notebooks/walkthrough.ipynb` updated. Q&A 9 also had stale numbers from before the 17 Nov day-0 re-run (0.6%, 0.004); replaced.
 **Sanity check for the human.** `m4_analysts.csv`, row "A1 HEADLINE": n_events 80, mean_d -0.0227, dm_hln_p 0.0379, week_block_p 0.0513, verdict "no detectable difference". `m6b_3_r2.csv`, first row: r2_eps_alone 0.0708. Then do the 10-row spot-check.
+
+## 18 Nov 2026 – M7b – RESULT: crowd-vs-analysts gap rule (SECONDARY, EXPLORATORY: idea formed after A1)
+Pre-registered in `docs/preregistration_18nov_gaprule.md` (commit `ec1cf7a`, tag `prereg-gaprule-2026-11-18`, 18 Nov 21:10 CET) before
+any return was computed; run once with `tools/run_m7b.py`. **Secondary and exploratory:** the idea came after seeing the A1 accuracy
+comparison. Same code path as M7: the M7 trade loop was moved unchanged into `kpi.eventstudy.rule_trades` (plus
+`one_trade_per_firm_day`; new `gap_signal`; tests in `tests/test_eventstudy.py`), and `run_m7.py` re-run reproduces
+`m7_trades.csv` and `m7_rule_report.csv` byte for byte. Tables: `m7b_trades.csv`, `m7b_rule_report.csv`.
+
+| quantity | main (day 0 confident) | full |
+|---|---|---|
+| trades / weeks / firms / share long | 62 / 38 / 31 / 63% | 134 / 52 / 61 / 54% |
+| hit rate (Clopper-Pearson 95%) | 52% (39 to 65%) | 49% (40 to 57%) |
+| mean gross (week bootstrap 95%) | -1.01% (-3.43 to +1.36%) | -0.57% (-2.37 to +1.19%) |
+| mean cost / mean net | 0.82% / **-1.83% (-4.28 to +0.54%)** | 0.90% / -1.47% (-3.28 to +0.30%) |
+| placebo percentile of the gross mean | 12 | 31 |
+| link 1: sign(g) = sign of the KPI surprise vs consensus | 37 of 62 = 60% (binomial p 0.16) | 89 of 134 = 66% (p 0.0002) |
+| link 2: CAR[0,+1] on g | slope -0.049 (week SE 0.046; cluster p 0.30, wild p 0.30), R2 0.005 | +0.060 (SE 0.056; p 0.29, wild p 0.38), R2 0.005 |
+
+**Verdict by the pre-registered decision rule: not profitable** (the net interval includes zero and the placebo percentile, 12, is
+inside 2.5-97.5). As expected in the pre-registration: the gap points the right way on the KPI surprise more often than not
+(significantly in the full sample, 66%), but the stock does not move with it (link 2 is flat, R2 0.5%), so after one spread the
+rule loses about 1.5-1.8% per trade. Consistent with M6b-3 (the analysts' KPI surprise explains almost nothing of CAR[0,+1]) and
+M7. Holding periods: 59 trades [0,+1], 75 trades [-1,+1] (full).

@@ -187,6 +187,45 @@ def corwin_schultz(high, low, close=None):
     return float(np.nanmean(np.maximum(2 * (np.exp(a) - 1) / (1 + np.exp(a)), 0)))
 
 
+def one_trade_per_firm_day(t, volume):
+    """Keep one row per (stock_ticker, day0): the one with the largest `volume` (M7 and M7b: the event with the largest
+    Kalshi volume gives the signal)."""
+    return t.assign(kalshi_volume=volume).sort_values("kalshi_volume").drop_duplicates(["stock_ticker", "day0"], keep="last")
+
+
+def gap_signal(crowd, consensus, sign, percent):
+    """M7b signal (docs/preregistration_18nov_gaprule.md): good-news sign x (ln crowd - ln consensus) for level KPIs,
+    good-news sign x (crowd - consensus) / 100 for percent KPIs. NaN if a level is not positive."""
+    from kpi.evaluation import forecast_error
+    pct = np.asarray(percent, bool)
+    return np.asarray(sign, float) * forecast_error(crowd, consensus, pct) / np.where(pct, 100.0, 1.0)
+
+
+def rule_trades(t, events, prices):
+    """The M7 trades. `t`: one row per trade with event_ticker, stock_ticker, day0, week, day0_confident, beta and `signal`
+    (position = sign of the signal). Enter at the close of the T-1 snapshot day, exit at the close of day +1; hedged =
+    stock minus beta x SPY (no alpha); cost = one Corwin-Schultz spread over the 20 days to entry, overnight-gap adjusted."""
+    ret = daily_returns(prices)
+    spy = ret[["SPY"]]
+    high, low, close = (prices.pivot(index="date", columns="ticker", values=v).reindex(ret.index) for v in ("high", "low", "close"))
+    ev = events.set_index("event_ticker") if "event_ticker" in events else events
+    rows = []
+    for e in t.itertuples():
+        snap_day = ev.snap_headline_ts[e.event_ticker].tz_convert("America/New_York").tz_localize(None).normalize()
+        i0, entry = ret.index.get_indexer([e.day0])[0], ret.index.get_indexer([snap_day])[0]
+        assert 0 <= entry < i0, e.event_ticker                               # the signal is known before day 0
+        hedge = dict(alpha=0.0, beta=np.array([e.beta]))
+        hedged = car(ret[e.stock_ticker], spy, hedge, e.day0, (entry + 1 - i0, 1))
+        h, l, c = (x[e.stock_ticker].iloc[entry - 19:entry + 1] for x in (high, low, close))
+        rows.append(dict(event_ticker=e.event_ticker, stock_ticker=e.stock_ticker, day0=e.day0, week=e.week, entry_day=ret.index[entry],
+                         holding_days=f"[{entry + 1 - i0},+1]", day0_confident=e.day0_confident, signal=e.signal, position=np.sign(e.signal),
+                         hedged=hedged, cost=corwin_schultz(h, l, c)))
+    trades = pd.DataFrame(rows)
+    trades["gross"] = trades.position * trades.hedged
+    trades["net"] = trades.gross - trades.cost
+    return trades
+
+
 def kp_average_correlation(resid, day_pos):
     """Average cross-event correlation r_bar for the Kolari-Pynnonen adjustment of the BMP test, for CARs over [0,+1].
     `resid`: DataFrame with one column per event (estimation-window residuals, signed like the CARs, NaN elsewhere);

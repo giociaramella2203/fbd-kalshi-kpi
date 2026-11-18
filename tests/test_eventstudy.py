@@ -150,3 +150,20 @@ def test_kp_average_correlation_weights_adjacent_days_by_half():
     r = es.kp_average_correlation(resid, [5, 5, 6, 20])
     assert r["pairs_same_day"] == 1 and r["pairs_adjacent_day"] == 2
     assert r["r_bar"] == pytest.approx((1 * 1.0 + 0.5 * 1.0 + 0.5 * 1.0) / 6)    # n = 4 events, 6 pairs; the far event counts 0
+
+
+def test_gap_signal_level_and_percent():
+    # level KPI, good news = higher: crowd 110 vs consensus 100 -> ln(1.1); bad-news KPI flips the sign
+    assert es.gap_signal([110.0], [100.0], [1.0], [False])[0] == pytest.approx(np.log(1.1))
+    assert es.gap_signal([110.0], [100.0], [-1.0], [False])[0] == pytest.approx(-np.log(1.1))
+    # percent KPI: (crowd - consensus) / 100 in percentage points
+    assert es.gap_signal([12.5], [10.0], [1.0], [True])[0] == pytest.approx(0.025)
+    g = es.gap_signal([110.0, 12.5, 0.0], [100.0, 10.0, 5.0], [1.0, -1.0, 1.0], [False, True, False])
+    assert g[1] == pytest.approx(-0.025) and np.isnan(g[2])                     # non-positive level -> NaN (no trade)
+
+
+def test_one_trade_per_firm_day_keeps_the_largest_volume():
+    t = pd.DataFrame({"event_ticker": ["A1", "A2", "B1", "A3"], "stock_ticker": ["A", "A", "B", "A"],
+                      "day0": pd.to_datetime(["2026-01-05", "2026-01-05", "2026-01-05", "2026-01-06"])})
+    out = es.one_trade_per_firm_day(t, pd.Series([10, 50, 1, 3]))
+    assert sorted(out.event_ticker) == ["A2", "A3", "B1"]

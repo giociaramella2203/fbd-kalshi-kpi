@@ -25,6 +25,7 @@ the rest are Kalshi settlements and EDGAR filing times.**
 ## Backup slides
 
 - **Size comparison with Gomez-Cram et al. (2025)** (`m6b3_r2.png`, `m6b3_r2.csv`; secondary): R2 of the announcement return on the FactSet EPS surprise alone 0.071, with the crowd's KPI surprise 0.079 (main, 105 events; increment 0.008, permutation p 0.35); full sample 0.008 to 0.043 (increment 0.035, wild p of the crowd slope 0.11); Gomez-Cram et al. report 0.036 to 0.058 (re-read on 17 Nov); their market is on EPS itself, ours on a KPI. EPS from FactSet since A2 (Yahoo as robustness: 0.041 to 0.046).
+- **Trading on crowd-vs-analyst disagreement (M7b; secondary, exploratory, idea formed after A1)** (`m7b_rule_report.csv`): 62 trades (main), net -1.83% per trade (-4.28 to +0.54%), placebo percentile 12: not profitable. The gap predicts the direction of the surprise vs consensus (60% main, 66% of 134 full, p 0.0002) but not the stock's reaction (R2 0.005).
 - Final hours (`m6b2_final_hours.png`): error at release -24 h 1.72%, last candle 2.12%; share of the error closed -23% (-96 to +13%).
 - PIT histogram (`m4_pit_histogram.png`).
 - Robustness of the announcement result (`m6_rob_*.csv`): each firm dropped 1.1-1.6% (main), 1.5-2.1% (full); quarter-shifted placebo 0.4% (p 0.61).
