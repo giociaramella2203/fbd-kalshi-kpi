@@ -39,6 +39,7 @@ wild cluster bootstrap by release week unless stated.
 | **Trading rule (M7, pre-specified)** | | |
 | Main sample, 107 trades | hit rate 48% (38 to 58%); gross +0.09% (-1.21 to +1.57%); net **-0.77%** (-2.07 to +0.73%); placebo percentile 49; cost = Corwin-Schultz spread with the overnight-gap adjustment (0.86%) | `m7_rule_report.csv` |
 | M7b gap rule (secondary, exploratory: idea formed after A1; pre-registered 18 Nov) | long if the crowd's T-1 median is better news than the FactSet consensus, short otherwise: main 62 trades, hit rate 52% (39 to 65%); net **-1.83%** (-4.28 to +0.54%); placebo percentile 12: **not profitable**. Link 1 (gap predicts the sign of the surprise vs consensus) 60% (p 0.16), full 66% of 134 (p 0.0002); link 2 (CAR[0,+1] on the gap) slope -0.05 (wild p 0.30), R2 0.005 | `m7b_rule_report.csv` |
+| **Long shots (M7c, pre-registered 28 Nov, exploratory)** | sell yes at <= 10c, main: 567 contracts, 179 events; price 4.1c vs 2.7% resolving yes; net +1.18c per contract (-0.90 to +2.77, week-block): no reliable profit; mirror (buy at >= 90c) +0.80c (-1.07 to +2.61) | `m7c_longshot.csv` |
 | **Secondary analyses (M6b, pre-registered)** | | |
 | H1: error on ln(volume), level KPIs | -0.80 points per log unit, main (160 events; p 0.015); -0.45 full (p 0.17) | `m6b_1_regression.csv` (HEADLINE rows) |
 | Error by volume tercile, main | median 0.95 / 0.73 / 0.99%; mean 5.3 / 2.3 / 1.6% | `m6b_1_groups.csv` |

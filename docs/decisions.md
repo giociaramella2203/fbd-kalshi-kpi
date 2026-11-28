@@ -953,3 +953,24 @@ inside 2.5-97.5). As expected in the pre-registration: the gap points the right 
 (significantly in the full sample, 66%), but the stock does not move with it (link 2 is flat, R2 0.5%), so after one spread the
 rule loses about 1.5-1.8% per trade. Consistent with M6b-3 (the analysts' KPI surprise explains almost nothing of CAR[0,+1]) and
 M7. Holding periods: 59 trades [0,+1], 75 trades [-1,+1] (full).
+
+
+## M7c - RESULT: selling long shots on KPI ladders (28 Nov 2026; secondary, exploratory)
+Pre-registration: `docs/preregistration_28nov_longshot.md`, commit `7a9db66` (made before any profit was computed).
+Code: `tools/run_m7c.py`; output `reports/tables/m7c_longshot.csv`. Universe checked to be exactly the M4 reliability
+strikes (main: 1,832). Run once (Claude, 28 Nov).
+
+| main sample | sell "yes" at <= 10c (primary) | buy "yes" at >= 90c (mirror) |
+|---|---|---|
+| contracts / events / firms / weeks | 567 / 179 / 96 / 42 | 475 / 176 / 92 / 44 |
+| mean price vs share resolving yes | 4.1c vs 2.7% | 95.8c vs 96.8% |
+| gross profit per contract (week-block 95%) | +1.45c (-0.63 to +3.03) | +1.08c (-0.80 to +2.88) |
+| fee per contract | 0.27c (rounded up: 1.00c) | 0.28c (rounded up: 1.00c) |
+| net profit per contract | +1.18c (-0.90 to +2.77); rounded fee +0.45c | +0.80c (-1.07 to +2.61); rounded fee +0.08c |
+| net return on capital at risk | +1.2% | +0.8% |
+
+**Verdict by the pre-registered rule: no reliable profit** (the net interval includes zero on both sides; full sample
+the same). The favourite-longshot pattern points the expected way (cheap contracts win less often than priced,
+expensive ones a bit more), but the edge is about one cent per contract, is not distinguishable from zero with
+week-clustered intervals, and shrinks to almost nothing with per-contract fee rounding. Limits: last traded prices,
+not bids, so the gross edge is an upper bound; Kalshi is not accessible from Italy.
