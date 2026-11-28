@@ -20,7 +20,8 @@ Output (one file): one 'summary' row with the A3 quantities and the verdict ("co
 the week-block bootstrap 95% interval of the median; fewer than 5 weeks: "descriptive (fewer than 5 weeks)" with no verdict,
 fewer than 10 events: "descriptive (fewer than 10 events)" and no interval; decisions.md, 17 Nov), then one 'event' row per
 scored event with its error, PIT value and whether the realised value is inside the crowd's central 80% interval
-(q10 to q90 of the DKW density). Events skipped by the frozen rules are listed as 'skipped' rows with the reason.
+(q10 to q90 of the DKW density). A second, descriptive summary row (NOT pre-registered; decisions.md, 29 Nov) does the
+same for percent KPIs that pass the same filters, error in points, no verdict. Events skipped by the frozen rules are listed as 'skipped' rows with the reason.
 """
 import argparse
 import sys
@@ -105,24 +106,36 @@ for tk, g in st[st.snapshot == "T-1"].groupby("event_ticker"):        # as tools
         pit[tk] = dn.cdf(g.strike.values, g.s_dkw.values, fit, family or "lognormal")(x.realized[tk])
 x["pit"] = pd.Series(pit)
 main = x[x.quality_ok.fillna(False).astype(bool) & ~x.percent & x.abs_err.notna()]
+# decisions.md, 29 Nov (NOT pre-registered, added before any out-of-sample error was seen): percent KPIs that pass the same
+# filters get a separate descriptive row, error in points from the frozen forecast_error, as M4 reports them separately
+pct = x[x.quality_ok.fillna(False).astype(bool) & x.percent & x.abs_err.notna()]
+pct_label = "percent KPIs, not pre-registered, descriptive"
 skipped += [dict(event_ticker=t, reason="outside the M4 main sample (percent KPI, no realised value, or density quality filter)")
-            for t in x.index.difference(main.index)]
+            for t in x.index.difference(main.index).difference(pct.index)]
 
 s = pr.oos_summary(main.abs_err, main.week, main.inside_central_80)
 summary = dict(row_type="summary", label=label, cutoff_et=a.cutoff, n_firms=main.stock_ticker.nunique(), **s,
                pit_values=";".join(f"{v:.3f}" for v in main.pit.dropna().sort_values()))
-ev_rows = main.reset_index()[["event_ticker", "firm", "stock_ticker", "kpi", "release_ts", "week", "realized", "median", "q10", "q90",
-                               "err", "abs_err", "inside_central_80", "pit"]].assign(row_type="event", label=label)
+sp = pr.oos_summary(pct.abs_err, pct.week, pct.inside_central_80)     # errors in points; 0.95% does not apply: no verdict
+sp.update(in_sample_median=np.nan, verdict="descriptive (not pre-registered; error in points)")
+summary_pct = dict(row_type="summary", label=pct_label, cutoff_et=a.cutoff, n_firms=pct.stock_ticker.nunique(), **sp,
+                   pit_values=";".join(f"{v:.3f}" for v in pct.pit.dropna().sort_values()))
+cols = ["event_ticker", "firm", "stock_ticker", "kpi", "release_ts", "week", "realized", "median", "q10", "q90",
+        "err", "abs_err", "inside_central_80", "pit"]
+ev_rows = main.reset_index()[cols].assign(row_type="event", label=label)
+pct_rows = pct.reset_index()[cols].assign(row_type="event", label=pct_label)
 out.parent.mkdir(parents=True, exist_ok=True)
-pd.concat([pd.DataFrame([summary]), ev_rows, pd.DataFrame(skipped).assign(row_type="skipped", label=label)], ignore_index=True).to_csv(out, index=False)
-print(pd.Series(summary).to_string())
+pd.concat([pd.DataFrame([summary, summary_pct]), ev_rows, pct_rows, pd.DataFrame(skipped).assign(row_type="skipped", label=label)],
+          ignore_index=True).to_csv(out, index=False)
+print(pd.DataFrame([summary, summary_pct]).T.to_string())
 print(f"written: {out}")
 
 if a.check_m4:      # the same events in the in-sample M4 tables must give the same numbers
     fc = pd.read_parquet(ROOT / "data" / "processed" / "forecasts.parquet")
     m4 = fc[(fc.forecaster == "crowd_dkw") & (fc.snapshot == "T-1")].set_index("event_ticker")
     pv = pd.read_csv(ROOT / "reports" / "tables" / "m4_pit_values.csv").set_index("event_ticker").pit
-    c = main[["abs_err", "pit"]].join(m4[["abs_err", "quality_ok"]].rename(columns={"abs_err": "m4_abs_err"})).join(pv.rename("m4_pit"))
+    c = pd.concat([main, pct])[["percent", "abs_err", "pit"]].join(m4[["abs_err", "quality_ok"]].rename(columns={"abs_err": "m4_abs_err"})).join(pv.rename("m4_pit"))
     print(c.to_string())
-    print("max |abs_err - M4|:", float((c.abs_err - c.m4_abs_err).abs().max()), "| max |pit - M4|:", float((c.pit - c.m4_pit).abs().max()),
-          "| events missing in M4:", int(c.m4_abs_err.isna().sum()))
+    for k, t in c.groupby("percent"):
+        print("percent KPIs" if k else "level KPIs", f"({len(t)} events): max |abs_err - M4|:", float((t.abs_err - t.m4_abs_err).abs().max()),
+              "| max |pit - M4|:", float((t.pit - t.m4_pit).abs().max()), "| events missing in M4:", int(t.m4_abs_err.isna().sum()))

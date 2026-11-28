@@ -996,3 +996,21 @@ stock ticker and KPI name only). The scored rows have release_ts, realised value
 released before the cutoff; `density_oos.parquet` has T-1 DKW rows for all 11 non-excluded events. Open: KXURBN's release
 time comes from an 8-K accepted *after* the market closed (flags `filing_after_market_close`, `intraday_acceptance_may_lag_release`);
 a public release time can be added to `release_overrides.csv` before the final run, per the runbook.
+
+
+## A3 - before the final run: percent-KPI row and one firm-map row (29 Nov 2026; no out-of-sample error seen)
+**A3 percent-KPI row, NOT pre-registered, added before the final run and before any out-of-sample error was seen:**
+percent KPIs in the M4 main sample are scored with the frozen `forecast_error` (absolute error in points), reported as a
+separate descriptive row next to the pre-registered level-KPI row, as M4 reports percent KPIs separately. The level-KPI row
+stays the A3 headline.
+
+- `tools/run_oos.py`: same filters (`quality_ok`, a realised value) and the same frozen functions; percent KPIs that pass
+  them are no longer listed as `skipped` but get their own summary row and event rows, label "percent KPIs, not
+  pre-registered, descriptive". `oos_summary` is reused; its in-sample 0.95% and verdict do not apply to points, so that
+  row has `in_sample_median` empty and verdict "descriptive (not pre-registered; error in points)". The level row is computed
+  exactly as before.
+- Check (in-sample reproduction, `--raw data/raw/kalshi/company --cutoff "2026-11-03 18:00" --check-m4`): 16 level events
+  and 4 percent events (KXBROS, KXDKNG margin, KXMCD comp, KXMNDY NDR); max |abs_err - M4| = 0 and max |pit - M4| = 0 for both.
+- `data/reference/firm_map.csv`: added `KXZS` = Zscaler, Inc., ZS, CIK 1713683 (same firm as the existing `KXZSA`
+  row); KPI: customers with ARR of at least $1m. Stock ticker and KPI name only, no result looked at. No row for KXDISA
+  (released before the cutoff). No release-time overrides from press releases. The out-of-sample scoring was not run.
