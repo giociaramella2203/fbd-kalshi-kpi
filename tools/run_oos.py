@@ -24,6 +24,7 @@ scored event with its error, PIT value and whether the realised value is inside 
 """
 import argparse
 import sys
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -71,6 +72,9 @@ for c in ("realized_ladder_units", "realized_lo", "realized_hi"):
     e[c] = pd.to_numeric(e[c], errors="coerce")
 e["realized_kalshi"] = e.pop("realized_ladder_units") * e.strike_mult
 op = REFERENCE / "release_overrides.csv"
+# plumbing: data/raw/edgar is the in-sample cache (written before the tag) and never sees newer filings; the frozen
+# edgar_filings fetches into its own folder for this run (same function, only the cache location differs)
+evt.edgar_filings = partial(evt.edgar_filings, cache=work / f"edgar_{pd.Timestamp.now():%Y%m%d}")
 e = evt.add_release(e, env("SEC_USER_AGENT"), pd.read_csv(op).set_index("event_ticker"))
 keep = pr.after_cutoff(e.release_ts, a.cutoff)
 skipped += [dict(event_ticker=x, reason=f"release not after {a.cutoff} ET (or no release time)") for x in e.event_ticker[~keep]]

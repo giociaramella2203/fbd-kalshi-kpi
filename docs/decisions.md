@@ -974,3 +974,25 @@ the same). The favourite-longshot pattern points the expected way (cheap contrac
 expensive ones a bit more), but the edge is about one cent per contract, is not distinguishable from zero with
 week-clustered intervals, and shrinks to almost nothing with per-contract fee rounding. Limits: last traded prices,
 not bids, so the gross edge is an upper bound; Kalshi is not accessible from Italy.
+
+
+## A3 - dry run of the frozen out-of-sample pipeline (28 Nov 2026; checks the plumbing, NOT the result)
+Runbook `docs/oos_runbook.md`, section "Dry run". `git diff frozen-2026-11-17 -- src/` only adds code (three new functions
+in `eventstudy.py`, new `prereg.py`); no existing function is changed. Download: `push.py company_new 2026-11-17`
+(kernel complete, 26 events, 310 markets, none left), then `python tools/run_oos.py --dry-run`. The output
+`reports/tables/oos_dryrun.csv` (labelled "DRY RUN, NOT THE RESULT") is not committed, and its errors were not read.
+
+**Plumbing fix (one).** The first run stopped with `TypeError` in `prereg.after_cutoff` because every `release_ts` was NaT
+(`no_sec_filing_near_close` for all 15 events with a CIK). Cause: `edgar_filings` caches on disk in `data/raw/edgar`,
+and those files were written on 14 Nov, before any of the new filings existed. Fix in `tools/run_oos.py` only:
+the frozen `edgar_filings` is called unchanged, with its existing `cache=` argument pointed at a fresh folder for each
+run (`data/processed/oos/edgar_<YYYYMMDD>`). The in-sample cache was not touched. No estimation choice was changed.
+
+Checks (structure only): the script finishes; 18 KPI events (8 more events are non-KPI classes, as frozen); 2 scored;
+16 skipped, all for frozen reasons: 9 outside the M4 main sample (8 percent KPIs, KXZM density `quality_ok` False),
+3 released before the cutoff or with no release time (KXHD, KXKLAR on 17 Nov morning; KXLOB has no SEC registration),
+2 snap_excluded (KXFUTU, KXLOW-26NOVTXN), 2 with no firm-map row (**KXDISA, KXZS: add by hand before the final run**,
+stock ticker and KPI name only). The scored rows have release_ts, realised value, median, q10, q90 and pit filled; none was
+released before the cutoff; `density_oos.parquet` has T-1 DKW rows for all 11 non-excluded events. Open: KXURBN's release
+time comes from an 8-K accepted *after* the market closed (flags `filing_after_market_close`, `intraday_acceptance_may_lag_release`);
+a public release time can be added to `release_overrides.csv` before the final run, per the runbook.
