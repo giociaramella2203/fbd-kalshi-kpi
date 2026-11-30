@@ -16,7 +16,7 @@ Outputs (/kaggle/working):
             window_events.csv (every open event with its proxy and window status), live_strikes.csv (tidy, one row per
             strike of a window-eligible event), markets_part000.parquet + candles_part000.parquet (the layout of the
             in-sample downloads, so kpi.events.load_markets and kpi.density.company_candles read them unchanged)
-  settle:   raw_settle_markets.json, settle_markets.csv, settle.json
+  settle:   raw_settle_markets.json, settle_markets.csv (+ the same rows as markets_part000.parquet), settle.json
 """
 import json
 import os
@@ -132,9 +132,10 @@ def settle():
         raw[e] = ms
         if not ms:
             FAILED.append(dict(path="markets", params=e))
-        rows += [dict({k: m.get(k) for k in kd.MARKET_FIELDS}, series_ticker=e.split("-")[0]) for m in ms]
+        rows += [{k: m.get(k) for k in kd.MARKET_FIELDS} for m in ms]
     json.dump(raw, open(f"{OUT}/raw_settle_markets.json", "w"), indent=1)
     pd.DataFrame(rows).to_csv(f"{OUT}/settle_markets.csv", index=False)
+    pd.DataFrame(rows).to_parquet(f"{OUT}/markets_part000.parquet", index=False)   # read by kpi.events.load_markets
     json.dump(dict(fetched_utc=datetime.now(timezone.utc).isoformat(), events=EVENTS, markets=len(rows), failed_calls=FAILED),
               open(f"{OUT}/settle.json", "w"), indent=2)
     print(f"settle: {len(EVENTS)} events, {len(rows)} markets, {len(FAILED)} failed calls")

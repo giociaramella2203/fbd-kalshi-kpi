@@ -1014,3 +1014,39 @@ stays the A3 headline.
 - `data/reference/firm_map.csv`: added `KXZS` = Zscaler, Inc., ZS, CIK 1713683 (same firm as the existing `KXZSA`
   row); KPI: customers with ARR of at least $1m. Stock ticker and KPI name only, no result looked at. No row for KXDISA
   (released before the cutoff). No release-time overrides from press releases. The out-of-sample scoring was not run.
+
+
+## 30 Nov – live forecast (A5)
+**Why added.** A4 (Tesla Q4 2026, `docs/preregistration_17nov.md`, unchanged) resolves in January, after the talk. A5
+adds crowd forecasts that are published before the release and scored before the talk on 7-8 Dec 2026. The audience
+then sees the frozen method used on numbers nobody knew at the snapshot. Descriptive only: a handful of events says
+nothing about calibration.
+
+**Order (each step committed before the next).**
+1. The rules (`docs/preregistration_30nov_live.md`, tag `prereg-live-2026-11-30`, commit `541127d`, 16:42 UTC) were
+   committed **before any live price was seen**: no A5 kernel existed and no open market had been listed. This entry
+   and the scoring script were written while the snapshot kernel was running, before any of its output was downloaded.
+2. The code was committed in `d670f17` before the run:
+   - `kaggle/kalshi_live/live_kernel.py` + `push.py`: the snapshot / settle kernel. It reuses the API helpers of
+     `kaggle/kalshi_download/kalshi_download.py`, embedded unchanged, so A4's `company_open` mode is untouched.
+   - `tools/run_live_a5.py`: the forecasts.
+   - Tested offline on in-sample events (no network): three ladders (Tesla deliveries, AAL load factor in percent,
+     Coinbase volume in billions) time-shifted so their T-1 snapshot fell inside the window. Median, q10 and q90
+     equal `density.parquet`'s DKW T-1 rows exactly. The window statuses "outside window" and "unclear" and both
+     zero-event cases work.
+
+**Choices.**
+- **Release proxy:** the latest `close_time` of the event's open strikes. In-sample, close was a median 0.07 days after
+  the release, within 1 day in 84%, before it in 6.5%. `expected_expiration_time` is recorded only.
+- **Adapter (reformatting only):** `one_event` needs a firm row. For series missing from `firm_map.csv` it is built from
+  the rule text. An unreadable strike multiplier becomes 1 (ladder units), flagged.
+- **Method:** forecasts use the frozen `density_rows` (DKW).
+- **`quality_ok`:** recorded, not a filter.
+
+**Scoring.** `tools/score_live.py`, written and NOT run; it refuses to fetch outcomes before 5 Dec ET.
+- It pushes the settle kernel and parses settlements with the frozen `one_event`.
+- The human cross-check goes in `data/live/release_check.csv`.
+- Offline check on in-sample settled markets: outcomes equal `events.parquet` `realized_kalshi` (358,023; 83.4%;
+  $185bn).
+
+**Snapshot attempts:** logged in `data/live/attempts.csv`.
