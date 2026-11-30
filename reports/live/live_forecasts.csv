@@ -1,0 +1,1 @@
+event_ticker,company,kpi,expected_release_utc,snapshot_utc,horizon_days,n_strikes,volume,median,p10,p90,headline,unit,fiscal_period,n_strikes_priced,strike_mult,flags,quality_ok,status

@@ -1,0 +1,2 @@
+attempt,pushed_utc,kernel,kernel_version,snapshot_utc,finished_utc,outcome,failed_api_calls,used
+1,2026-11-30T16:49:34Z,giociara22/fbd-kalshi-live-snapshot,1,2026-11-30T16:49:49.203733+00:00,2026-11-30T17:02:39.049454+00:00,complete,0,yes (final snapshot)

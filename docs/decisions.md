@@ -1050,3 +1050,20 @@ nothing about calibration.
   $185bn).
 
 **Snapshot attempts:** logged in `data/live/attempts.csv`.
+
+**A5 snapshot and result (30 Nov 2026).**
+- **Snapshot:** one run, complete, 0 failed API calls, so it is final. Attempt 1 in `data/live/attempts.csv`:
+  `snapshot_utc` 2026-11-30 16:49:49 UTC.
+- **What it found:** 938 company series, 675 open events, 94 inside the window, 18 with an unclear date (FDA,
+  mergers, product launches: not KPI ladders).
+- **Eligible: zero.** Every one of the 94 window events fails the frozen `classify`:
+  - card-spend / point-of-sale indices: `third_party_altdata_index`
+  - GPU and memory prices: `gpu_memory_token_price`
+  - SpaceX launches: `launch_count`
+- **Pre-registered fallback applied:** zero reported, window not extended, nothing substituted.
+  `reports/live/live_forecasts.csv` has the header only. `reports/live/live_universe.csv` lists every open event
+  with its reason.
+- **Check (not a rule change):** the snapshot has 323 open company-KPI ladders, all outside the window. The
+  earliest close is 9 Mar 2027 (KXTOLA-26DECDELIV); they are on later quarters. In-sample, close was at most
+  3.4 days after the release, so the close-time proxy did not hide a release in the window.
+- **Scoring:** nothing to score. `tools/score_live.py` stops with "no forecasts to score". A4 is unaffected.
