@@ -9,3 +9,4 @@ __pycache__/
 kaggle.json
 .env
 kaggle/**/build/
+data/live/*/_repo/

@@ -1051,6 +1051,8 @@ nothing about calibration.
 
 **Snapshot attempts:** logged in `data/live/attempts.csv`.
 
+Folder data/live/2026-12-01/ and tag live-forecast-2026-12-01 are named for 1 Dec as planned; the actual snapshot was taken 2026-11-30 16:49:49 UTC. Release-date proxy confirmed: the event's latest market close time (median about 2 h after release in 326 past events).
+
 **A5 snapshot and result (30 Nov 2026).**
 - **Snapshot:** one run, complete, 0 failed API calls, so it is final. Attempt 1 in `data/live/attempts.csv`:
   `snapshot_utc` 2026-11-30 16:49:49 UTC.
