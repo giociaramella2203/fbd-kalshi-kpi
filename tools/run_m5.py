@@ -18,9 +18,9 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from kpi import altdata as ad
 from kpi import evaluation as ev
 from kpi.io import INTERIM, RAW, ROOT
+from kpi.plot_style import BASE, BG, INK, MAIN
 
 TAB, FIG = ROOT / "reports" / "tables", ROOT / "reports" / "figures"
-BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
 
 rep = pd.read_csv(ROOT / "data" / "reference" / "altdata_reported.csv", parse_dates=["release_ts"])
 rep["q"] = pd.PeriodIndex(rep.fiscal_period, freq="Q")
@@ -169,18 +169,18 @@ enc.to_csv(TAB / "m5_encompassing.csv", index=False)
 fig, axes = plt.subplots(1, 3, figsize=(13, 4), facecolor=BG, sharey=True)
 for ax, tk in zip(axes, FIRMS):
     g = t[(t.stock_ticker == tk) & t.in_comparison].reset_index(drop=True)
-    ax.axhline(0, color=MUTED, lw=1)
-    ax.plot(g.index, 100 * g.logerr_nowcast, color=ORANGE, lw=2, marker="s", ms=6, label="alt-data nowcast")
-    ax.plot(g.index, 100 * g.logerr_crowd, color=BLUE, lw=2, marker="o", ms=6, label="crowd median (T-1)")
+    ax.axhline(0, color=BASE, lw=1)
+    ax.plot(g.index, 100 * g.logerr_nowcast, color=BASE, lw=2, marker="s", ms=6, label="alt-data nowcast")
+    ax.plot(g.index, 100 * g.logerr_crowd, color=MAIN, lw=2, marker="o", ms=6, label="crowd median (T-1)")
     for i in g.index[~g.clean_definition]:
-        ax.annotate("def.", (i, 100 * g.logerr_crowd[i]), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=7, color=MUTED)
+        ax.annotate("def.", (i, 100 * g.logerr_crowd[i]), xytext=(0, 9), textcoords="offset points", ha="center", fontsize=7, color=INK)
     ax.set_xticks(g.index, [p[2:] for p in g.fiscal_period], fontsize=8, rotation=45)
     ax.set_title({"COIN": "Coinbase spot volume", "LYFT": "Lyft rides (TLC, 2 of 3 months)", "UBER": "Uber trips (TLC, partial coverage)"}[tk], fontsize=10, loc="left", color=INK)
     ax.set_facecolor(BG)
-    ax.tick_params(labelsize=8, colors=MUTED)
+    ax.tick_params(labelsize=8, colors=INK)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
-axes[0].set_ylabel("log error, % (reported minus forecast)", fontsize=9, color=MUTED)
+axes[0].set_ylabel("log error, % (reported minus forecast)", fontsize=9, color=INK)
 axes[0].legend(frameon=False, fontsize=8)
 fig.suptitle("Crowd vs alt-data nowcast, quarter by quarter ('def.' = Coinbase quarters with a changed definition)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.93))

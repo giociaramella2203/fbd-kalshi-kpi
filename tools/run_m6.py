@@ -26,9 +26,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from kpi import eventstudy as es
 from kpi.io import INTERIM, RAW, ROOT
+from kpi.plot_style import BASE, BG, INK, MAIN, SECOND
 
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
-BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
 WINDOWS = {"car_0_1": (0, 1), "car_m10_m2": (-10, -2), "car_2_20": (2, 20), "car_m1_1": (-1, 1), "car_m30_m20": (-30, -20), "car_m7_m1": (-7, -1)}
 N_DRAWS = 9999
 
@@ -217,27 +217,27 @@ rev.to_csv(TAB / "m6_crowd_revision.csv", index=False)
 main = t[t.day0_confident & t.z_pit.notna() & t.car_0_1.notna()]
 fig, axes = plt.subplots(1, 2, figsize=(12, 4.3), facecolor=BG, gridspec_kw=dict(width_ratios=[1.25, 1]))
 ax = axes[0]
-for mask, color, label in ((~main.standalone, BLUE, "with earnings"), (main.standalone, ORANGE, "standalone KPI release")):
+for mask, color, label in ((~main.standalone, MAIN, "with earnings"), (main.standalone, SECOND, "standalone KPI release")):
     ax.scatter(main.z_pit[mask], 100 * main.car_0_1[mask], s=22, color=color, alpha=0.7, lw=0, label=f"{label} ({mask.sum()})")
 b = np.polyfit(main.z_pit, 100 * main.car_0_1, 1)
 xs = np.array([main.z_pit.min(), main.z_pit.max()])
-ax.plot(xs, b[1] + b[0] * xs, color=INK, lw=1.5)
-ax.axhline(0, color=MUTED, lw=0.8)
-ax.set_xlabel("PIT surprise z (positive = better than the crowd expected)", fontsize=9, color=MUTED)
-ax.set_ylabel("CAR[0,+1], %", fontsize=9, color=MUTED)
+ax.plot(xs, b[1] + b[0] * xs, color=SECOND, lw=1.5)
+ax.axhline(0, color=BASE, lw=0.8)
+ax.set_xlabel("PIT surprise z (positive = better than the crowd expected)", fontsize=9, color=INK)
+ax.set_ylabel("CAR[0,+1], %", fontsize=9, color=INK)
 ax.set_title(f"Announcement return on the crowd surprise: slope {b[0]:.2f}% per unit of z", fontsize=10, loc="left", color=INK)
 ax.legend(frameon=False, fontsize=8)
 ax = axes[1]
 k = regs[(regs.spec == "CAR on PIT surprise") & (regs["sample"] == "main (day 0 confident)") & (regs.group == "all releases")].set_index("y")
 names = ["car_m10_m2", "car_0_1", "car_2_20"]
-ax.bar(range(3), 100 * k.beta[names], yerr=100 * 1.96 * k.se[names], color=[MUTED, BLUE, MUTED], width=0.55, error_kw=dict(ecolor=INK, lw=1, capsize=3))
-ax.axhline(0, color=MUTED, lw=0.8)
+ax.bar(range(3), 100 * k.beta[names], yerr=100 * 1.96 * k.se[names], color=[BASE, MAIN, BASE], width=0.55, error_kw=dict(ecolor=INK, lw=1, capsize=3))
+ax.axhline(0, color=BASE, lw=0.8)
 ax.set_xticks(range(3), [f"pre-drift [-10,-2]\nn={k.n[names[0]]}", f"announcement [0,+1]\nn={k.n[names[1]]}", f"post-drift [+2,+20]\nn={k.n[names[2]]}"], fontsize=8)
-ax.set_ylabel("slope on z, % (bars: 1.96 x week-clustered SE)", fontsize=9, color=MUTED)
+ax.set_ylabel("slope on z, % (bars: 1.96 x week-clustered SE)", fontsize=9, color=INK)
 ax.set_title("Slope by window", fontsize=10, loc="left", color=INK)
 for a in axes:
     a.set_facecolor(BG)
-    a.tick_params(labelsize=8, colors=MUTED)
+    a.tick_params(labelsize=8, colors=INK)
     for sp in ("top", "right"):
         a.spines[sp].set_visible(False)
 fig.suptitle("Event study, main sample (day 0 confident). 54 events checked against filings (spot-check pending)", fontsize=11, x=0.01, ha="left", color=INK)

@@ -9,6 +9,7 @@ Copies the final figures of reports/figures/ (the run scripts save them at 300 d
 Every number drawn comes from a table in reports/tables/.
 """
 import shutil
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -17,9 +18,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+from kpi.plot_style import BASE, BG, INK, MAIN, SECOND
+
 ROOT = Path(__file__).resolve().parents[1]
 TAB, FIG, OUT = ROOT / "reports" / "tables", ROOT / "reports" / "figures", ROOT / "reports" / "slides_material" / "figures"
-BLUE, ORANGE, INK, MUTED, GRID, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#e4e3de", "#fcfcfb"
 OUT.mkdir(parents=True, exist_ok=True)
 for f in sorted(FIG.glob("*.png")):
     shutil.copy2(f, OUT / f.name)
@@ -27,11 +30,11 @@ for f in sorted(FIG.glob("*.png")):
 
 def style(ax):
     ax.set_facecolor(BG)
-    ax.tick_params(labelsize=9, colors=MUTED)
+    ax.tick_params(labelsize=9, colors=INK)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     for sp in ("left", "bottom"):
-        ax.spines[sp].set_color("#c9c8c2")
+        ax.spines[sp].set_color(INK)
 
 
 # ----------------------------------------------------------------------------- analysts vs crowd: one dot per event
@@ -39,18 +42,18 @@ j = pd.read_csv(TAB / "m4_analysts_events.csv").dropna(subset=["analysts", "crow
 j = j[~j.percent & j.headline_sample & j.quality_ok & (j.gap_days_vs_crowd.abs() <= 1) & (j.analysts > 0) & (j.crowd > 0)]
 fig, ax = plt.subplots(figsize=(6.4, 5.6), facecolor=BG)
 lim = [0.0005, 1.0]
-ax.plot(lim, lim, color=MUTED, lw=1, ls="--")
-ax.text(0.30, 0.36, "equal error", rotation=45, fontsize=8, color=MUTED, ha="center", va="bottom")
+ax.plot(lim, lim, color=BASE, lw=1, ls="--")
+ax.text(0.30, 0.36, "equal error", rotation=45, fontsize=8, color=INK, ha="center", va="bottom")
 tesla = j.stock_ticker == "TSLA"
-for mask, col, label in ((tesla, ORANGE, "Tesla deliveries"), (~tesla, BLUE, "other firms")):
+for mask, col, label in ((tesla, SECOND, "Tesla deliveries"), (~tesla, MAIN, "other firms")):
     ax.scatter(j.analysts[mask], j.crowd[mask], s=46, color=col, edgecolor=BG, linewidth=1.5, label=f"{label} ({int(mask.sum())})", zorder=3)
 closer = int((j.crowd < j.analysts).sum())
 ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lim); ax.set_ylim(lim)
 ticks = [0.001, 0.01, 0.1, 1.0]
 ax.set_xticks(ticks, ["0.1%", "1%", "10%", "100%"]); ax.set_yticks(ticks, ["0.1%", "1%", "10%", "100%"])
-ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
-ax.set_xlabel("analysts' absolute error (FactSet consensus, day before the release)", fontsize=9, color=MUTED)
-ax.set_ylabel("crowd's absolute error (Kalshi median, day before the release)", fontsize=9, color=MUTED)
+ax.grid(axis="both")
+ax.set_xlabel("analysts' absolute error (FactSet consensus, day before the release)", fontsize=9, color=INK)
+ax.set_ylabel("crowd's absolute error (Kalshi median, day before the release)", fontsize=9, color=INK)
 ax.text(0.97, 0.05, f"below the line: crowd closer\n{closer} of {len(j)} events", transform=ax.transAxes, ha="right", va="bottom", fontsize=9, color=INK)
 ax.legend(frameon=False, fontsize=9, loc="upper left")
 ax.set_title("Crowd vs analysts, same-day forecasts (secondary, small sample)", fontsize=10, loc="left", color=INK)
@@ -70,10 +73,10 @@ assert len(h) == row.n_events, "hero figure sample differs from the A1 headline 
 FLOOR = 0.0005
 fig, ax = plt.subplots(figsize=(6.6, 6.0), facecolor=BG)
 lim = [FLOOR * 0.8, 1.0]
-ax.plot(lim, lim, color=MUTED, lw=1, ls="--")
-ax.text(0.30, 0.36, "equal error", rotation=45, fontsize=8, color=MUTED, ha="center", va="bottom")
+ax.plot(lim, lim, color=BASE, lw=1, ls="--")
+ax.text(0.30, 0.36, "equal error", rotation=45, fontsize=8, color=INK, ha="center", va="bottom")
 tesla = h.stock_ticker == "TSLA"
-for mask, col, label in ((~tesla, BLUE, "other firms"), (tesla, ORANGE, "Tesla deliveries")):
+for mask, col, label in ((~tesla, MAIN, "other firms"), (tesla, SECOND, "Tesla deliveries")):
     ax.scatter(h.analysts[mask].clip(lower=FLOOR), h.crowd[mask].clip(lower=FLOOR), s=46, color=col, edgecolor=BG, linewidth=1.5,
                label=f"{label} ({int(mask.sum())})", zorder=3)
 closer = int((h.crowd < h.analysts).sum())
@@ -81,9 +84,9 @@ n_floor = int(((h.analysts < FLOOR) | (h.crowd < FLOOR)).sum())
 ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lim); ax.set_ylim(lim)
 ticks = [0.001, 0.01, 0.1, 1.0]
 ax.set_xticks(ticks, ["0.1%", "1%", "10%", "100%"]); ax.set_yticks(ticks, ["0.1%", "1%", "10%", "100%"])
-ax.grid(color=GRID, lw=0.6); ax.set_axisbelow(True)
-ax.set_xlabel("analysts' absolute log error (FactSet consensus, day before the release)", fontsize=9, color=MUTED)
-ax.set_ylabel("crowd's absolute log error (Kalshi T-1 median)", fontsize=9, color=MUTED)
+ax.grid(axis="both")
+ax.set_xlabel("analysts' absolute log error (FactSet consensus, day before the release)", fontsize=9, color=INK)
+ax.set_ylabel("crowd's absolute log error (Kalshi T-1 median)", fontsize=9, color=INK)
 ax.text(0.97, 0.05, f"below the line: crowd closer\n{closer} of {len(h)} events" + (f"\n{n_floor} error(s) < 0.05% drawn at 0.05%" if n_floor else ""),
         transform=ax.transAxes, ha="right", va="bottom", fontsize=8.5, color=INK)
 ax.legend(frameon=False, fontsize=9, loc="upper left")
@@ -108,20 +111,20 @@ prior = s.log_score["prior_class_frequencies"]
 fig, ax = plt.subplots(figsize=(8.6, 4.8), facecolor=BG)
 for i, (m, label, expl) in enumerate(ROWS[::-1]):
     d = s.log_score[m] - prior
-    col = ORANGE if expl else BLUE
+    col = SECOND if expl else MAIN
     if m in t.index:                                              # exploratory models: week-block bootstrap interval from cnnx_tests.csv
         ax.plot([t.ci_low[m], t.ci_high[m]], [i, i], color=INK, lw=1, zorder=2)
     ax.scatter([d], [i], s=60, color=col, edgecolor=BG, linewidth=1.5, zorder=3)
     ax.text(max(d, t.ci_high[m] if m in t.index else d) + 0.012, i, f"{d:+.3f}", va="center", fontsize=9, color=INK)
-ax.axvline(0, color=MUTED, lw=1)
-ax.text(0.002, len(ROWS) - 0.45, f"class frequencies ({prior:.3f})", fontsize=8, color=MUTED, va="bottom")
+ax.axvline(0, color=BASE, lw=1)
+ax.text(0.002, len(ROWS) - 0.45, f"class frequencies ({prior:.3f})", fontsize=8, color=INK, va="bottom")
 ax.set_yticks(range(len(ROWS)), [r[1] for r in ROWS[::-1]], fontsize=9)
 ax.set_ylim(-0.6, len(ROWS) - 0.1)
 ax.set_xlim(-0.08, 0.32)
-ax.set_xlabel("log score minus the class-frequency baseline (right of zero = worse)\n166 company test events", fontsize=9, color=MUTED)
-ax.scatter([], [], s=60, color=BLUE, label="pre-specified (headline run)"); ax.scatter([], [], s=60, color=ORANGE, label="exploratory run (bar: 95% week-block bootstrap)")
+ax.set_xlabel("log score minus the class-frequency baseline (right of zero = worse)\n166 company test events", fontsize=9, color=INK)
+ax.scatter([], [], s=60, color=MAIN, label="pre-specified (headline run)"); ax.scatter([], [], s=60, color=SECOND, label="exploratory run (bar: 95% week-block bootstrap)")
 ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
-ax.grid(axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
+ax.grid(axis="y", visible=False); ax.grid(axis="x")
 ax.set_title("No CNN beats the class frequencies on company events", fontsize=10, loc="left", color=INK)
 style(ax)
 fig.tight_layout()

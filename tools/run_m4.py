@@ -20,9 +20,9 @@ from kpi import density as dn
 from kpi import evaluation as ev
 from kpi import prereg as pr
 from kpi.io import INTERIM, RAW, ROOT
+from kpi.plot_style import BASE, BG, INK, MAIN, SECOND
 
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
-BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
 SNAPS = ["T-7", "T-3", "T-1"]
 
 # ----------------------------------------------------------------------------- inputs
@@ -243,22 +243,22 @@ def style(ax):
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     for sp in ("left", "bottom"):
-        ax.spines[sp].set_color("#c9c8c2")
-    ax.tick_params(labelsize=9, colors=MUTED)
+        ax.spines[sp].set_color(INK)
+    ax.tick_params(labelsize=9, colors=INK)
 
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), facecolor=BG, sharey=True)
 for ax, sample in zip(axes, ("main", "full")):
     sh, lo, hi, n = pit_plot[sample]
-    ax.bar(np.arange(5) + 0.5, sh, width=0.92, color=BLUE)
+    ax.bar(np.arange(5) + 0.5, sh, width=0.92, color=MAIN)
     ax.errorbar(np.arange(5) + 0.5, sh, yerr=[sh - lo, hi - sh], fmt="none", ecolor=INK, lw=1, capsize=3)
-    ax.axhline(0.2, color=MUTED, lw=1, ls="--")
-    ax.text(4.95, 0.205, "uniform", ha="right", va="bottom", fontsize=8, color=MUTED)
+    ax.axhline(0.2, color=BASE, lw=1, ls="--")
+    ax.text(4.95, 0.205, "uniform", ha="right", va="bottom", fontsize=8, color=INK)
     ax.set_xticks(range(6), ["0", "0.2", "0.4", "0.6", "0.8", "1"])
     ax.set_title(f"{sample.capitalize()} sample, {n} events", fontsize=10, loc="left", color=INK)
-    ax.set_xlabel("PIT = crowd CDF at the realised KPI", fontsize=9, color=MUTED)
+    ax.set_xlabel("PIT = crowd CDF at the realised KPI", fontsize=9, color=INK)
     style(ax)
-axes[0].set_ylabel("share of events", fontsize=9, color=MUTED)
+axes[0].set_ylabel("share of events", fontsize=9, color=INK)
 fig.suptitle("PIT histogram at T-1 (bars: 95% interval from a bootstrap by release week)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.94))
 fig.savefig(FIG / "m4_pit_histogram.png", dpi=300)
@@ -267,22 +267,22 @@ fig, axes = plt.subplots(1, 2, figsize=(10, 4.6), facecolor=BG, sharey=True)
 for ax, sample in zip(axes, ("main", "full")):
     cur, lo, hi = rel_plot[sample]
     i = cur.bin.astype(int).values
-    ax.plot([0, 1], [0, 1], color=MUTED, lw=1, ls="--")
-    ax.errorbar(cur.mean_price, cur.share_yes, yerr=[cur.share_yes - lo[i], hi[i] - cur.share_yes], color=BLUE, lw=2, marker="o", ms=6, capsize=3, ecolor=INK, elinewidth=1)
+    ax.plot([0, 1], [0, 1], color=BASE, lw=1, ls="--")
+    ax.errorbar(cur.mean_price, cur.share_yes, yerr=[cur.share_yes - lo[i], hi[i] - cur.share_yes], color=MAIN, lw=2, marker="o", ms=6, capsize=3, ecolor=INK, elinewidth=1)
     for _, b in cur.iterrows():
-        ax.annotate(f"{int(b.n)}", (b.mean_price, 0.0), xytext=(0, -2), textcoords="offset points", ha="center", va="top", fontsize=7, color=MUTED)
+        ax.annotate(f"{int(b.n)}", (b.mean_price, 0.0), xytext=(0, -2), textcoords="offset points", ha="center", va="top", fontsize=7, color=INK)
     ax.set_title(f"{sample.capitalize()} sample, {int(cur.n.sum())} strikes", fontsize=10, loc="left", color=INK)
-    ax.set_xlabel("price of the 'above strike' contract at T-1 (strikes per bin below)", fontsize=9, color=MUTED)
+    ax.set_xlabel("price of the 'above strike' contract at T-1 (strikes per bin below)", fontsize=9, color=INK)
     ax.set_xlim(-0.03, 1.03); ax.set_ylim(-0.08, 1.03)
     style(ax)
-axes[0].set_ylabel("share that resolved yes", fontsize=9, color=MUTED)
+axes[0].set_ylabel("share that resolved yes", fontsize=9, color=INK)
 fig.suptitle("Reliability diagram at T-1 (bars: 95% interval from a bootstrap by event)", fontsize=11, x=0.01, ha="left", color=INK)
 fig.tight_layout(rect=(0, 0, 1, 0.94))
 fig.savefig(FIG / "m4_reliability.png", dpi=300)
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), facecolor=BG)
 for ax, k, unit in zip(axes, ("level (log error)", "percent (error in points)"), ("median absolute log error", "median absolute error, points")):
-    for sample, col in (("main", BLUE), ("full", ORANGE)):
+    for sample, col in (("main", MAIN), ("full", SECOND)):
         t = hz.get((sample, k))
         if t is None or len(t) < 5:
             continue
@@ -293,8 +293,8 @@ for ax, k, unit in zip(axes, ("level (log error)", "percent (error in points)"),
     ax.set_xticks(range(3), SNAPS)
     ax.set_ylim(bottom=0)
     ax.set_title(k.split(" (")[0].capitalize() + " KPIs", fontsize=10, loc="left", color=INK)
-    ax.set_ylabel(unit, fontsize=9, color=MUTED)
-    ax.set_xlabel("snapshot (trading days before the release)", fontsize=9, color=MUTED)
+    ax.set_ylabel(unit, fontsize=9, color=INK)
+    ax.set_xlabel("snapshot (trading days before the release)", fontsize=9, color=INK)
     ax.legend(frameon=False, fontsize=8)
     style(ax)
 fig.suptitle("Crowd accuracy by horizon, same events at every snapshot (bars: 95% bootstrap by week)", fontsize=11, x=0.01, ha="left", color=INK)

@@ -26,9 +26,9 @@ from kpi import density as dn
 from kpi import evaluation as ev
 from kpi import eventstudy as es
 from kpi.io import INTERIM, ROOT
+from kpi.plot_style import BASE, BG, INK, MAIN, SECOND
 
 PROC, TAB, FIG = ROOT / "data" / "processed", ROOT / "reports" / "tables", ROOT / "reports" / "figures"
-BLUE, ORANGE, INK, MUTED, BG = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e", "#fcfcfb"
 N_DRAWS = 9999
 EPS_MAIN = sys.argv[sys.argv.index("--eps-main") + 1] if "--eps-main" in sys.argv else "yahoo"
 assert EPS_MAIN in ("yahoo", "factset"), "--eps-main must be yahoo or factset"
@@ -37,7 +37,7 @@ ET = "America/New_York"
 
 def style(ax):
     ax.set_facecolor(BG)
-    ax.tick_params(labelsize=8, colors=MUTED)
+    ax.tick_params(labelsize=8, colors=INK)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
 
@@ -147,7 +147,7 @@ reg_tab.to_csv(TAB / "m6b_1_regression.csv", index=False)
 # figure: accuracy by volume
 fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), facecolor=BG)
 ax = axes[0]
-for k, (sname, col) in enumerate((("main", BLUE), ("full", ORANGE))):
+for k, (sname, col) in enumerate((("main", MAIN), ("full", SECOND))):
     t = SAMPLES1[sname]
     t = t[~t.percent]
     labels = sorted(t.volume_tercile.unique())
@@ -159,17 +159,17 @@ for k, (sname, col) in enumerate((("main", BLUE), ("full", ORANGE))):
 ax.set_xticks(range(len(labels)), [f"{g[2:]}\n(n main / full: {(SAMPLES1['main'].query('~percent').volume_tercile == g).sum()} / "
                                    f"{(SAMPLES1['full'].query('~percent').volume_tercile == g).sum()})" for g in labels], fontsize=8)
 ax.set_ylim(bottom=0)
-ax.set_xlabel("Kalshi volume traded up to the T-1 snapshot (terciles of the full sample)", fontsize=9, color=MUTED)
-ax.set_ylabel("median absolute log error, %", fontsize=9, color=MUTED)
+ax.set_xlabel("Kalshi volume traded up to the T-1 snapshot (terciles of the full sample)", fontsize=9, color=INK)
+ax.set_ylabel("median absolute log error, %", fontsize=9, color=INK)
 ax.set_title("Level KPIs: error by volume tercile (bars: 95% bootstrap by week)", fontsize=10, loc="left", color=INK)
 ax.legend(frameon=False, fontsize=8)
 ax = axes[1]
 t = c[~c.percent & (c.abs_err > 0) & c.ln_vol.notna()]
-for mask, col, label in ((~t.quality_ok, ORANGE, "full sample only"), (t.quality_ok, BLUE, "main sample")):
+for mask, col, label in ((~t.quality_ok, SECOND, "full sample only"), (t.quality_ok, MAIN, "main sample")):
     ax.scatter(t.volume_to_snap[mask], 100 * t.abs_err[mask], s=14, color=col, alpha=0.6, lw=0, label=f"{label} ({mask.sum()})")
 ax.set_xscale("log"); ax.set_yscale("log")
-ax.set_xlabel("contracts traded up to the T-1 snapshot (log scale)", fontsize=9, color=MUTED)
-ax.set_ylabel("absolute log error, % (log scale)", fontsize=9, color=MUTED)
+ax.set_xlabel("contracts traded up to the T-1 snapshot (log scale)", fontsize=9, color=INK)
+ax.set_ylabel("absolute log error, % (log scale)", fontsize=9, color=INK)
 ax.set_title("Level KPIs: each event", fontsize=10, loc="left", color=INK)
 ax.legend(frameon=False, fontsize=8)
 for a in axes:
@@ -250,12 +250,12 @@ fh_sum.to_csv(TAB / "m6b_2_summary.csv", index=False)
 if not fh.empty:                                                          # figure only when there is something to show
     f = fh[(fh.group == "regular") & ~fh.percent & fh.abs_err_m24h.notna() & fh.abs_err_m0h.notna()]
     fig, ax = plt.subplots(figsize=(6.5, 4), facecolor=BG)
-    for w, col in (("final", BLUE), ("placebo", MUTED)):
+    for w, col in (("final", MAIN), ("placebo", BASE)):
         g = f[f.window == w]
         ax.plot(range(4), [100 * g[f"abs_err_m{h}h"].mean() for h in ev.HOURS], color=col, marker="o", lw=2,
                 label=f"{'final 24 hours' if w == 'final' else 'placebo: same hours one week earlier'} ({len(g)} events)")
     ax.set_xticks(range(4), ["release - 24 h", "- 6 h", "- 1 h", "last candle\nbefore release"], fontsize=8)
-    ax.set_ylabel("mean absolute log error of the implied median, %", fontsize=9, color=MUTED)
+    ax.set_ylabel("mean absolute log error of the implied median, %", fontsize=9, color=INK)
     ax.set_ylim(bottom=0)
     ax.legend(frameon=False, fontsize=8)
     style(ax)
@@ -319,20 +319,20 @@ r2_tab = pd.DataFrame(rows)
 r2_tab.to_csv(TAB / "m6b_3_r2.csv", index=False)
 
 fig, ax = plt.subplots(figsize=(8.5, 4.2), facecolor=BG)
-bars = [("EPS surprise alone", MUTED, 0), ("crowd KPI surprise alone", ORANGE, 1), ("both", BLUE, 2)]
+bars = [("EPS surprise alone", BASE, 0), ("crowd KPI surprise alone", MAIN, 1), ("both", SECOND, 2)]
 for i, sname in enumerate(("main (day 0 confident)", "full")):
     point, lo, hi, n = r2_plot[(sname, "event")]
     for label, col, k in bars:
         ax.bar(i + (k - 1) * 0.25, point[k], width=0.23, color=col, label=label if i == 0 else None)
         ax.errorbar(i + (k - 1) * 0.25, point[k], yerr=[[point[k] - lo[k]], [hi[k] - point[k]]], ecolor=INK, lw=1, capsize=3)
         ax.text(i + (k - 1) * 0.25, hi[k] + 0.004, f"{point[k]:.3f}", ha="center", fontsize=8, color=INK)
-ax.bar(2 - 0.25, GC["r2_eps_alone"], width=0.23, color=MUTED)
-ax.bar(2 + 0.25, GC["r2_both"], width=0.23, color=BLUE)
+ax.bar(2 - 0.25, GC["r2_eps_alone"], width=0.23, color=BASE)
+ax.bar(2 + 0.25, GC["r2_both"], width=0.23, color=SECOND)
 for x, v in ((2 - 0.25, GC["r2_eps_alone"]), (2 + 0.25, GC["r2_both"])):
     ax.text(x, v + 0.004, f"{v:.3f}", ha="center", fontsize=8, color=INK)
 ax.set_xticks(range(3), [f"ours, main sample\n({r2_plot[('main (day 0 confident)', 'event')][3]} events)", f"ours, full sample\n({r2_plot[('full', 'event')][3]} events)",
                          "Gómez-Cram et al. (2025)\nanalyst EPS, + Polymarket EPS-beat"], fontsize=8)
-ax.set_ylabel("R² of CAR[0,+1] (bars: 95% week-block bootstrap)", fontsize=9, color=MUTED)
+ax.set_ylabel("R² of CAR[0,+1] (bars: 95% week-block bootstrap)", fontsize=9, color=INK)
 ax.legend(frameon=False, fontsize=8, loc="upper right")
 style(ax)
 ax.set_title("M6b-3 (secondary): how much of the announcement return do the surprises explain? PROVISIONAL", fontsize=10, loc="left", color=INK)
