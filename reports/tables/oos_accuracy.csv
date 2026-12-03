@@ -1,0 +1,25 @@
+row_type,label,cutoff_et,n_firms,n_events,n_weeks,median_abs_err,mean_abs_err,median_ci95_lo,median_ci95_hi,share_inside_central_80,in_sample_median,verdict,pit_values,event_ticker,firm,stock_ticker,kpi,release_ts,week,realized,median,q10,q90,err,abs_err,inside_central_80,pit,reason
+summary,A3 FINAL (pre-registered),2026-11-17 18:00,3.0,3.0,3.0,0.005284623429169406,0.0046498206151363315,,,1.0,0.0095,descriptive (fewer than 10 events),0.278;0.488;0.768,,,,,,,,,,,,,,,
+summary,"percent KPIs, not pre-registered, descriptive",2026-11-17 18:00,3.0,4.0,2.0,0.8829326923076919,0.9753949175824174,,,0.75,,descriptive (not pre-registered; error in points),0.620;0.675;0.756;0.935,,,,,,,,,,,,,,,
+event,A3 FINAL (pre-registered),,,,,,,,,,,,,KXBULL-26NOVFUNDED,Webull CORP,BULL,funded accounts,2026-11-19 21:30:37+00:00,2026-W47,5180000.0,5207446.808510638,5156578.947368421,5250000.0,-0.005284623429169406,0.005284623429169406,True,0.278,
+event,A3 FINAL (pre-registered),,,,,,,,,,,,,KXGTLB-26DECCUST100K,GitLab Inc.,GTLB,customers with arr over $100k,2026-12-01 21:13:10+00:00,2026-W49,1643.0,1629.0740740740741,1612.7777777777778,1650.8823529411766,0.00851203835482225,0.00851203835482225,True,0.768,
+event,A3 FINAL (pre-registered),,,,,,,,,,,,,KXURBN-26NOVSTORES,Urban Outfitters Inc.,URBN,total urbn stores,2026-11-25 16:22:15+00:00,2026-W48,818.0,818.125,811.6666666666666,823.7931034482758,-0.0001528000614173403,0.0001528000614173403,True,0.488,
+event,"percent KPIs, not pre-registered, descriptive",,,,,,,,,,,,,KXBBY-26NOVDOMCOMP,"Best Buy Co., Inc.",BBY,domestic comparable store sales,2026-11-24 12:00:31+00:00,2026-W48,6.2,4.214285714285714,2.0000000000000027,5.642857142857143,1.9857142857142858,1.9857142857142858,False,0.9351237642046791,
+event,"percent KPIs, not pre-registered, descriptive",,,,,,,,,,,,,KXTGT-26NOVCOMP,Target Corporation,TGT,comparable sales growth,2026-11-18 11:46:59+00:00,2026-W47,5.6,4.615384615384616,3.6,5.91304347826087,0.9846153846153838,0.9846153846153838,True,0.7559999999999998,
+event,"percent KPIs, not pre-registered, descriptive",,,,,,,,,,,,,KXTGT-27MARTXCHG,Target Corporation,TGT,comparable transactions change (yoy),2026-11-18 11:46:59+00:00,2026-W47,5.0,4.21875,3.0833333333333335,7.444444444444442,0.78125,0.78125,True,0.62,
+event,"percent KPIs, not pre-registered, descriptive",,,,,,,,,,,,,KXWMT-26NOVUSCOMP,Walmart Inc.,WMT,walmart us comparable sales growth (ex-fuel),2026-11-19 11:58:52+00:00,2026-W47,2.9,2.75,2.3428571428571425,4.0,0.1499999999999999,0.1499999999999999,True,0.675,
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXDISA-26NOVATTEND,,,,,,,,,,,,,,series not in data/reference/firm_map.csv (needs a human row; frozen rules)
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXHD-26NOVTXN,,,,,,,,,,,,,,release not after 2026-11-17 18:00 ET (or no release time)
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXKLAR-26NOVCONS,,,,,,,,,,,,,,release not after 2026-11-17 18:00 ET (or no release time)
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXLOB-26NOVSSSG,,,,,,,,,,,,,,release not after 2026-11-17 18:00 ET (or no release time)
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXFUTU-26NOVFUNDED,,,,,,,,,,,,,,"snap_excluded (ladder looked resolved, or release time suspect)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXLOW-26NOVTXN,,,,,,,,,,,,,,"snap_excluded (ladder looked resolved, or release time suspect)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXDKS-26NOVCOMP,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXFIVE-26DECSTORES,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXLOW-26NOVCOMP,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXMDT-26DECCARDGROW,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXOKTA-26DECCUST100K,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXSNOWFLAKE-26NOVCUST1M,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXWSM-26NOVCOMP,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXZM-26NOVCUST100K,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"
+skipped,A3 FINAL (pre-registered),,,,,,,,,,,,,KXZS-26NOVCUST1M,,,,,,,,,,,,,,"outside the M4 main sample (percent KPI, no realised value, or density quality filter)"

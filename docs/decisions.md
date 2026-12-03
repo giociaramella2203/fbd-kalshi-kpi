@@ -1069,3 +1069,49 @@ Folder data/live/2026-12-01/ and tag live-forecast-2026-12-01 are named for 1 De
   earliest close is 9 Mar 2027 (KXTOLA-26DECDELIV); they are on later quarters. In-sample, close was at most
   3.4 days after the release, so the close-time proxy did not hide a release in the window.
 - **Scoring:** nothing to score. `tools/score_live.py` stops with "no forecasts to score". A4 is unaffected.
+
+
+## A3 FINAL and A4 live forecast (3 Dec 2026; pre-registered, `docs/preregistration_17nov.md`, tag `frozen-2026-11-17`)
+Runbook `docs/oos_runbook.md`, "Final run" and "Live forecast (A4)"; the team said go for A4.
+
+**Frozen-code check.** `git diff frozen-2026-11-17 -- src/` only adds code (three new functions in `eventstudy.py`, new
+`prereg.py` and `plot_style.py`); no existing function changed. No frozen function failed on a new event, so no fix and no
+"both ways" reporting was needed. `pytest -q`: 147 passed.
+
+**Downloads (Kaggle; nothing called Kalshi from this machine).** `push.py company_new 2026-11-17`: complete
+2026-12-03 10:02 UTC, 45 events, 569 markets, none left. `push.py company_open`: complete, snapshot
+2026-12-03 09:56:33 UTC, 620 events, 7,005 markets, none left. The dry-run files in `data/raw/kalshi/company_new/` and
+`reports/tables/oos_dryrun.csv` were deleted first (user approval).
+
+**Reference additions, made before scoring, no result looked at.**
+- `firm_map.csv`: `KXFIVE` = Five Below, Inc., FIVE, CIK 1177609 (SEC `company_tickers.json`); KPI: total stores (Q3 2026).
+  The only other KPI series without a row, KXDISA, closed 17 Nov 15:01 UTC, before the cutoff (no row, as on 29 Nov).
+- Release-time overrides: none added (the frozen EDGAR rule applies to every new event).
+
+**A3 RESULT (level KPIs, the pre-registered row; `reports/tables/oos_accuracy.csv`).** 3 events, 3 firms, 3 ISO weeks
+(KXBULL funded accounts, KXURBN total stores, KXGTLB customers > $100k). Median absolute log error of the T-1 median
+**0.53%** (in-sample M4: **0.95%**), mean 0.47%. Share of realised values inside the central 80% interval: 3/3 (100%).
+PIT values 0.278, 0.488, 0.768. Label: **"descriptive (fewer than 10 events)"**: with fewer than 10 events the frozen
+`oos_summary` computes no bootstrap interval and gives no verdict (the runbook expected the "fewer than 5 weeks" label;
+the event count binds first). Three events cannot confirm or contradict 0.95%; the slide says so.
+
+**Percent KPIs (not pre-registered, descriptive; error in points).** 4 events, 3 firms, 2 weeks (BBY, TGT x2, WMT):
+median absolute error 0.88 pt, mean 0.98 pt, 3/4 inside the central 80%, PIT 0.620, 0.675, 0.756, 0.935.
+
+**Skipped (all frozen rules).** 1 no firm-map row (KXDISA); 3 released before the cutoff or no release time (KXHD,
+KXKLAR, KXLOB); 2 snap_excluded (KXFUTU, KXLOW-26NOVTXN); 9 outside the main sample, all because the DKW T-1 density
+failed `quality_ok` (KXDKS, KXFIVE, KXLOW comp, KXMDT, KXOKTA, KXSNOWFLAKE, KXWSM, KXZM, KXZS; every one had a realised
+value). Unusual: the quality filter removes 9 of the 16 scorable events, a much larger share than in-sample.
+
+**A4 live forecast (`reports/live_forecast/KXBAA-28JANDELIV_20261203T0956Z.*`).** The rule (`pick_live_market`, highest
+volume among open KPI ladders closing after 11 Dec 2026) picked **KXBAA-28JANDELIV: Boeing commercial airplane deliveries
+in 2026** (not Tesla Q4, as expected after the 30 Nov snapshot). Snapshot 2026-12-03 09:56:33 UTC; Kalshi volume 607,989
+contracts; 10 strikes (560 to 700), `quality_ok` True. Crowd **median 631**, q10 610, q90 648. Unusual, reported as is:
+the ticker reads `28JAN` and Kalshi's close time is 2028-03-31, while the title is full-year 2026 deliveries; Boeing
+usually publishes Q4/full-year deliveries in early-to-mid January, so the evaluation (absolute log error, PIT) is
+expected in January 2027. Several strikes' last trades are over a week old (stale_hours up to 343 h; bid/ask in the JSON).
+One event says nothing about accuracy.
+
+**Sanity check for the human.** Open the three A3 event rows and check the realised values against the companies'
+releases (BULL 5.18m funded accounts, URBN 818 stores, GTLB 1,643 customers > $100k); check that the Boeing figure and the
+JSON match the Kalshi page.

@@ -1,0 +1,100 @@
+{
+  "label": "pre-registered market (A4 rule)",
+  "rule_pick": "KXBAA-28JANDELIV",
+  "event_ticker": "KXBAA-28JANDELIV",
+  "series_ticker": "KXBAA",
+  "title": "Will Boeing Company (The) report Above 560 commercial airplane deliveries in 2026?",
+  "rules": "If Boeing Company (The) reports Above 560 commercial airplane deliveries in 2026, then the market resolves to Yes.",
+  "snapshot_utc": "2026-12-03T09:56:33.527289+00:00",
+  "close_time_utc": "2028-03-31T05:00:00+00:00",
+  "kalshi_volume_contracts": 607989.11,
+  "method": "DKW, last trade carried forward (frozen kpi.density.density_rows, tag frozen-2026-11-17)",
+  "median": 631.1428571428571,
+  "q10": 610.0,
+  "q90": 648.1818181818181,
+  "quality_ok": true,
+  "n_strikes_used": 10,
+  "p_above": [
+    {
+      "strike": 560.0,
+      "p_above_repaired": 0.99,
+      "last_trade": 0.99,
+      "stale_hours": 184.94264646916668,
+      "yes_bid": "0.9800",
+      "yes_ask": "0.9900"
+    },
+    {
+      "strike": 580.0,
+      "p_above_repaired": 0.99,
+      "last_trade": 0.98,
+      "stale_hours": 185.94264646916668,
+      "yes_bid": "0.9800",
+      "yes_ask": "0.9900"
+    },
+    {
+      "strike": 600.0,
+      "p_above_repaired": 0.99,
+      "last_trade": 0.99,
+      "stale_hours": 28.942646469166668,
+      "yes_bid": "0.9800",
+      "yes_ask": "0.9900"
+    },
+    {
+      "strike": 620.0,
+      "p_above_repaired": 0.81,
+      "last_trade": 0.81,
+      "stale_hours": 75.94264646916666,
+      "yes_bid": "0.7700",
+      "yes_ask": "0.8200"
+    },
+    {
+      "strike": 630.0,
+      "p_above_repaired": 0.54,
+      "last_trade": 0.54,
+      "stale_hours": 39.94264646916666,
+      "yes_bid": "0.5400",
+      "yes_ask": "0.5600"
+    },
+    {
+      "strike": 640.0,
+      "p_above_repaired": 0.19,
+      "last_trade": 0.19,
+      "stale_hours": 12.942646469166666,
+      "yes_bid": "0.1500",
+      "yes_ask": "0.1800"
+    },
+    {
+      "strike": 650.0,
+      "p_above_repaired": 0.08,
+      "last_trade": 0.08,
+      "stale_hours": 330.9426464691667,
+      "yes_bid": "0.0800",
+      "yes_ask": "0.0900"
+    },
+    {
+      "strike": 660.0,
+      "p_above_repaired": 0.02,
+      "last_trade": 0.02,
+      "stale_hours": 342.9426464691667,
+      "yes_bid": "0.0200",
+      "yes_ask": "0.0300"
+    },
+    {
+      "strike": 680.0,
+      "p_above_repaired": 0.02,
+      "last_trade": 0.02,
+      "stale_hours": 157.94264646916668,
+      "yes_bid": "0.0200",
+      "yes_ask": "0.0300"
+    },
+    {
+      "strike": 700.0,
+      "p_above_repaired": 0.02,
+      "last_trade": 0.02,
+      "stale_hours": 175.94264646916668,
+      "yes_bid": "0.0100",
+      "yes_ask": "0.0200"
+    }
+  ],
+  "note": "One event says nothing about accuracy. Evaluation after the release: absolute log error of the median and the PIT value."
+}
