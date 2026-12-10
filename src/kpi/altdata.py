@@ -6,6 +6,22 @@ Every function takes the snapshot time `as_of` and uses only data that existed t
   reported KPIs:                   only values whose release_ts is before the snapshot.
 The nowcast is always  signal of the quarter x mean(reported / signal) over the previous quarters,
 so the coverage ratio is estimated on past quarters only.
+
+Why a city signal for a company-wide number (design note added 10 Dec 2026; documentation only, no function changed):
+  - The TARGET is forced. Kalshi settles on the figure the company reports: Uber "Trips" are worldwide and include
+    Delivery; Lyft "Rides" are mostly US and Canada and include bikes and scooters. A city-level forecast could not be
+    compared with the crowd, so every nowcast here predicts the reported company total.
+  - The INPUT is forced. The question of M5 is whether FREE data beat the crowd. NYC TLC is the only free source found
+    that splits trips by company every month (license numbers HV0003 Uber, HV0005 Lyft). Chicago publishes every
+    rideshare trip but without the company; Massachusetts and California publish by-company figures only yearly and
+    with long delays (checked 10 Dec 2026, docs/decisions.md).
+  - The METHOD is the standard alt-data one: a sample that moves with the whole (cf. Froot, Kang, Ozik & Sadka 2017).
+    The city gives the movement; the ratio reported / signal, estimated on past quarters only, gives the level. It
+    assumes the city's share of the company total is stable from quarter to quarter.
+  - That assumption is exactly what fails for Uber and Lyft. NYC is about 7% of Lyft's rides and a smaller share of
+    Uber's global trips, and the share drifts (other regions and Delivery grow faster; NYC-specific rules such as
+    congestion pricing). Coinbase is the contrast: the public exchange data cover about 90% of reported volume.
+    Results and the comparison with a random walk are in tools/run_m5.py and reports/tables/m5_summary.csv.
 """
 import numpy as np
 import pandas as pd

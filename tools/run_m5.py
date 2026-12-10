@@ -4,6 +4,19 @@ Writes reports/tables/m5_*.csv and reports/figures/m5_errors_by_quarter.png.
 Targets are the values the firms reported (data/reference/altdata_reported.csv, read from the earnings
 releases), not Kalshi's settlement strings. Snapshot = the T-1 snapshot of the Kalshi event; for quarters
 without a Kalshi event, 20:00 UTC on the day before the release (nowcast-only context rows).
+
+How to read the result (note added 10 Dec 2026; documentation only, nothing recomputed). Why a city signal is used
+for a company total: see the module docstring of src/kpi/altdata.py. Errors are ln(reported / forecast), mean
+absolute value on the Kalshi quarters (m5_summary.csv, "Kalshi quarters, clean definition"):
+  - Coinbase (7 quarters): nowcast 1.9%, crowd 4.4%, random walk 41.8%. Coverage about 90%: free data win.
+  - Uber (4 quarters):     nowcast 7.4%, crowd 1.2%, random walk 5.1%. The nowcast is worse than a random walk and
+                           too LOW in every quarter (mean signed error = mean absolute error = +7.4%): Uber's total
+                           grew faster than its NYC trips, so NYC's share of the total kept falling.
+  - Lyft (3 quarters):     nowcast 5.2%, crowd 1.6%, random walk 5.7%; over all 12 quarters with a nowcast, 7.8% vs
+                           4.2% for the random walk. Too low on average as well (mean signed error +3.4%).
+Reading: free data beat the crowd only where they cover most of the KPI. With 3 firms the results are reported per
+firm, with no pooled p-value; Uber is a labelled stress test (methodology Step 5). The specification was not changed
+after seeing these numbers; a drifting-share model or a multi-city panel is future work.
 """
 import sys
 from pathlib import Path

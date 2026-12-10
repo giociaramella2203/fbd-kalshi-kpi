@@ -1115,3 +1115,37 @@ One event says nothing about accuracy.
 **Sanity check for the human.** Open the three A3 event rows and check the realised values against the companies'
 releases (BULL 5.18m funded accounts, URBN 818 stores, GTLB 1,643 customers > $100k); check that the Boeing figure and the
 JSON match the Kalshi page.
+
+## 10 Dec 2026 – M5 alt data: why a city signal for a company total (documentation only; nothing recomputed)
+
+**Question raised before submission.** The Uber and Lyft nowcasts use New York City data to forecast company-wide
+numbers. Is that defensible? Decision: **keep the specification as run**, and document the reasoning. Changing the
+model now would mean choosing a fix after seeing the errors, which the project's pre-registration practice avoids.
+
+**Why the design is what it is.**
+- *Target.* Kalshi settles on the company's reported figure: Uber Trips (worldwide, including Delivery), Lyft Rides
+  (mostly US and Canada, including bikes and scooters; possibly FREENOW after 2025, unverified). The nowcast must
+  predict that total to be comparable with the crowd.
+- *Input.* M5 asks whether FREE data beat the crowd. Sources checked on 10 Dec 2026:
+  - NYC TLC high-volume for-hire trip records: monthly, split by company (license number). Used.
+  - Chicago Transportation Network Providers trips (data.cityofchicago.org, dataset n26f-ihde): every trip, but the
+    24 columns contain no company field, so Uber and Lyft cannot be separated.
+  - Massachusetts DPU rideshare data report: published once a year, organised by town.
+  - California CPUC TNC annual reports (as used by the San Francisco County Transportation Authority): by company,
+    but annual and public years later (trips Sep 2019 – Aug 2020 analysed in a 2023 report).
+  - Not used, possible future work: trip data of the bike-share systems Lyft operates (Citi Bike, Divvy and others),
+    monthly and company-specific, but only the bike part of Lyft's Rides; whether they are counted in Rides is
+    unverified.
+- *Method.* nowcast = NYC trips of the quarter x mean(reported / NYC trips) over previous quarters, months used only
+  once published (end of month m+2). The standard alt-data logic: the sample gives the movement, the past ratio the
+  level (Froot, Kang, Ozik & Sadka 2017).
+
+**What the results say** (`reports/tables/m5_summary.csv`, Kalshi quarters, mean absolute log error):
+Coinbase nowcast 1.9% vs crowd 4.4% (coverage about 90%); Uber 7.4% vs crowd 1.2% and random walk 5.1%, too low in
+every quarter (signed mean +7.4%); Lyft 5.2% vs crowd 1.6% and random walk 5.7% (all 12 nowcast quarters: 7.8% vs
+4.2%). The stable-share assumption fails because NYC's share of the company total drifts down. Free data beat the
+crowd only where they cover most of the KPI.
+
+**Changed in this commit:** docstrings of `src/kpi/altdata.py` (module docstring only; no function, so
+`git diff frozen-2026-11-17 -- src/` shows no change to an existing function) and `tools/run_m5.py`, one README row,
+this entry. No table or figure was recomputed.
