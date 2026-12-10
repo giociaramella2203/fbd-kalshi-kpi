@@ -42,6 +42,21 @@ forecast (A4). Details: `docs/preregistration_17nov.md`, `docs/oos_runbook.md`.
 
 A 10-minute tour with figures: `notebooks/walkthrough.ipynb` (loads the tables and figures above, computes nothing).
 
+## Data and licences
+
+- **FactSet analyst and EPS consensus data are licensed** (Bocconi academic access) and are **not included** in this repository,
+  in its current files or in its history. The files removed are the raw FactSet exports and everything built from them per event
+  (`data/reference/factset_*`, `eps_factset.csv`, `analyst_kpi_consensus.csv`, `reports/tables/m4_analysts_events.csv`,
+  `reports/tables/verify/factset_batch2_spotcheck.csv`); `reports/tables/m7b_trades.csv` is kept without its `consensus` and
+  `surprise_vs_consensus` columns.
+- The A1, A2 and M7b tables in `reports/tables` (`m4_analysts.csv`, `m6b_3_analysts.csv`, `m6b_3_r2.csv`, `m7b_rule_report.csv`) are
+  **aggregate results**, with no per-event FactSet value.
+- **Reproducing them needs your own FactSet access**: the code that reads the exports is kept (`tools/build_analyst_consensus.py`,
+  `tools/build_eps_factset.py`); how the exports were collected is described in `docs/decisions.md`. Without FactSet, `--eps yahoo` runs
+  the EPS steps on free Yahoo estimates.
+- **Kalshi data come from Kalshi's public API** (downloaded by the Kaggle kernels in `kaggle/`). Prices, TLC, Coinbase and EDGAR data
+  are free public sources, downloaded by `tools/reproduce_all.py --with-downloads`.
+
 ## Reproduce
 
 Raw data are not in the repository (`data/raw`, `data/interim`, `data/processed` are git-ignored). Python 3.12.
@@ -90,7 +105,7 @@ src/kpi/                   io, events (event table), density, benchmarks, altdat
 tools/                     downloads, run_m4 ... run_m7, run_m6b, run_oos, live_forecast, reproduce_all, figure scripts
 kaggle/                    Kaggle kernels: kalshi_download, pretrain_filter, cnn_images, cnn_train, cnn_train_extra
 tests/                     pytest, on synthetic or hand-checked inputs
-data/reference/            small hand-checked inputs that ARE committed: release overrides, verified values, FactSet files, firm map
+data/reference/            small hand-checked inputs that ARE committed: release overrides, verified values, firm map (FactSet files not included: see "Data and licences")
 reports/tables, figures    every table and figure;  reports/slides_material/  results_summary.md, outline.md, qa.md, slide figures
 notebooks/walkthrough.ipynb   read-only tour of the results
 ```
